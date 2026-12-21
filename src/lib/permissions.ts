@@ -7,23 +7,26 @@ type User = {
   [key: string]: any;
 };
 
-type Membership = {
-  role: string;
-  [key: string]: any;
-} | null | undefined;
+type Membership =
+  | {
+      role: string;
+      [key: string]: any;
+    }
+  | null
+  | undefined;
 
 /**
  * Check if a user is a site administrator
  */
 export function isSiteAdmin(user: User | null | undefined): boolean {
-  return user?.role === 'admin';
+  return user?.role === "admin";
 }
 
 /**
- * Check if a user is an ensemble administrator
+ * Check if a user is an ensemble administrator. A pending membership never counts.
  */
 export function isEnsembleAdmin(membership: Membership): boolean {
-  return membership?.role === 'admin';
+  return membership?.role === "admin" && membership.status === "active";
 }
 
 /**
@@ -31,12 +34,4 @@ export function isEnsembleAdmin(membership: Membership): boolean {
  */
 export function canManageEnsemble(user: User | null | undefined, membership: Membership): boolean {
   return isSiteAdmin(user) || isEnsembleAdmin(membership);
-}
-
-/**
- * Check if a user is an ensemble administrator (for backwards compatibility)
- * @deprecated Use isEnsembleAdmin instead
- */
-export function isEnsembleAdminRole(role: string | undefined): boolean {
-  return role === 'admin';
 }

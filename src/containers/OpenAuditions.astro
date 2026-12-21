@@ -28,29 +28,26 @@ if (open.length === 0) return;
 >
   <Table className="is-hoverable">
     <tbody>
-      {
-        open.map((a) => (
-          <tr>
-            <td>
-              <a
-                href={`/ensembles/${canonicalId}/auditions#audition-${a.id}`}
-                class="has-text-weight-semibold"
-              >
-                {a.title}
-              </a>
-              <p class="is-size-7 has-text-grey">
-                {a.songName ?? ""}
-                {a.songName && a.signupDeadline && " · "}
-                {a.signupDeadline &&
-                  `Sign up by ${formatZonedDate(a.signupDeadline, timeZone)}`}
-              </p>
-            </td>
-            <td class="has-text-right" style="vertical-align: middle;">
-              {a.mySignup && <Tag color="success">Signed up</Tag>}
-            </td>
-          </tr>
-        ))
-      }
+      {open.map((a) => (
+        <tr>
+          <td>
+            <a
+              href={`/ensembles/${canonicalId}/auditions#audition-${a.id}`}
+              class="has-text-weight-semibold"
+            >
+              {a.title}
+            </a>
+            <p class="is-size-7 has-text-grey">
+              {a.songName ?? ""}
+              {a.songName && a.signupDeadline && " · "}
+              {a.signupDeadline && `Sign up by ${formatZonedDate(a.signupDeadline, timeZone)}`}
+            </p>
+          </td>
+          <td class="has-text-right" style="vertical-align: middle;">
+            {a.mySignup && <Tag color="success">Signed up</Tag>}
+          </td>
+        </tr>
+      ))}
     </tbody>
   </Table>
 </DashboardSection>

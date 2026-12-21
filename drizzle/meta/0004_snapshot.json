@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "1e08f442-a2cc-4cea-94be-9321798625a4",
+  "id": "cb144f80-ca31-47df-8adc-ff37d4a5887d",
   "prevId": "a7e858ad-fa49-42e0-bd09-1bdab3457e16",
   "tables": {
     "Announcement": {
@@ -39,7 +39,7 @@
           "name": "createdBy",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "createdAt": {
@@ -59,7 +59,15 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "Announcement_ensembleId_idx": {
+          "name": "Announcement_ensembleId_idx",
+          "columns": [
+            "ensembleId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "Announcement_ensembleId_Ensemble_id_fk": {
           "name": "Announcement_ensembleId_Ensemble_id_fk",
@@ -71,7 +79,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "Announcement_createdBy_User_id_fk": {
@@ -84,7 +92,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -132,7 +140,23 @@
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "Attendance_eventId_userId_unique": {
+          "name": "Attendance_eventId_userId_unique",
+          "columns": [
+            "eventId",
+            "userId"
+          ],
+          "isUnique": true
+        },
+        "Attendance_userId_idx": {
+          "name": "Attendance_userId_idx",
+          "columns": [
+            "userId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "Attendance_eventId_Event_id_fk": {
           "name": "Attendance_eventId_Event_id_fk",
@@ -144,7 +168,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "Attendance_userId_User_id_fk": {
@@ -157,192 +181,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "Audition": {
-      "name": "Audition",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "ensembleId": {
-          "name": "ensembleId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "songId": {
-          "name": "songId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "signupDeadline": {
-          "name": "signupDeadline",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'open'"
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "CURRENT_TIMESTAMP"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "Audition_ensembleId_Ensemble_id_fk": {
-          "name": "Audition_ensembleId_Ensemble_id_fk",
-          "tableFrom": "Audition",
-          "tableTo": "Ensemble",
-          "columnsFrom": [
-            "ensembleId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "Audition_songId_Song_id_fk": {
-          "name": "Audition_songId_Song_id_fk",
-          "tableFrom": "Audition",
-          "tableTo": "Song",
-          "columnsFrom": [
-            "songId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "AuditionSignup": {
-      "name": "AuditionSignup",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "auditionId": {
-          "name": "auditionId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "userId": {
-          "name": "userId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "selected": {
-          "name": "selected",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "CURRENT_TIMESTAMP"
-        }
-      },
-      "indexes": {
-        "AuditionSignup_auditionId_userId": {
-          "name": "AuditionSignup_auditionId_userId",
-          "columns": [
-            "auditionId",
-            "userId"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "AuditionSignup_auditionId_Audition_id_fk": {
-          "name": "AuditionSignup_auditionId_Audition_id_fk",
-          "tableFrom": "AuditionSignup",
-          "tableTo": "Audition",
-          "columnsFrom": [
-            "auditionId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "AuditionSignup_userId_User_id_fk": {
-          "name": "AuditionSignup_userId_User_id_fk",
-          "tableFrom": "AuditionSignup",
-          "tableTo": "User",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -411,6 +250,13 @@
             "token"
           ],
           "isUnique": true
+        },
+        "EmailChangeToken_userId_idx": {
+          "name": "EmailChangeToken_userId_idx",
+          "columns": [
+            "userId"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -424,7 +270,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -486,6 +332,13 @@
             "token"
           ],
           "isUnique": true
+        },
+        "EmailVerificationToken_userId_idx": {
+          "name": "EmailVerificationToken_userId_idx",
+          "columns": [
+            "userId"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -499,7 +352,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -594,7 +447,7 @@
           "name": "createdBy",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "createdAt": {
@@ -626,7 +479,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -662,7 +515,7 @@
           "name": "createdBy",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "expiresAt": {
@@ -688,6 +541,13 @@
             "code"
           ],
           "isUnique": true
+        },
+        "EnsembleInvite_ensembleId_idx": {
+          "name": "EnsembleInvite_ensembleId_idx",
+          "columns": [
+            "ensembleId"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -701,7 +561,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "EnsembleInvite_createdBy_User_id_fk": {
@@ -714,7 +574,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -770,7 +630,15 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "EnsembleLink_ensembleId_idx": {
+          "name": "EnsembleLink_ensembleId_idx",
+          "columns": [
+            "ensembleId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "EnsembleLink_ensembleId_Ensemble_id_fk": {
           "name": "EnsembleLink_ensembleId_Ensemble_id_fk",
@@ -782,7 +650,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -846,7 +714,23 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "EnsembleMember_ensembleId_userId_unique": {
+          "name": "EnsembleMember_ensembleId_userId_unique",
+          "columns": [
+            "ensembleId",
+            "userId"
+          ],
+          "isUnique": true
+        },
+        "EnsembleMember_userId_idx": {
+          "name": "EnsembleMember_userId_idx",
+          "columns": [
+            "userId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "EnsembleMember_ensembleId_Ensemble_id_fk": {
           "name": "EnsembleMember_ensembleId_Ensemble_id_fk",
@@ -858,7 +742,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "EnsembleMember_userId_User_id_fk": {
@@ -871,7 +755,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -984,6 +868,27 @@
             "checkInCode"
           ],
           "isUnique": true
+        },
+        "Event_ensembleId_idx": {
+          "name": "Event_ensembleId_idx",
+          "columns": [
+            "ensembleId"
+          ],
+          "isUnique": false
+        },
+        "Event_seasonId_idx": {
+          "name": "Event_seasonId_idx",
+          "columns": [
+            "seasonId"
+          ],
+          "isUnique": false
+        },
+        "Event_groupId_idx": {
+          "name": "Event_groupId_idx",
+          "columns": [
+            "groupId"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -997,7 +902,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "Event_seasonId_Season_id_fk": {
@@ -1023,7 +928,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -1101,7 +1006,22 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "EventProgram_eventId_idx": {
+          "name": "EventProgram_eventId_idx",
+          "columns": [
+            "eventId"
+          ],
+          "isUnique": false
+        },
+        "EventProgram_songId_idx": {
+          "name": "EventProgram_songId_idx",
+          "columns": [
+            "songId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "EventProgram_eventId_Event_id_fk": {
           "name": "EventProgram_eventId_Event_id_fk",
@@ -1113,7 +1033,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "EventProgram_songId_Song_id_fk": {
@@ -1126,7 +1046,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1174,7 +1094,23 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "EventRsvp_eventId_userId_unique": {
+          "name": "EventRsvp_eventId_userId_unique",
+          "columns": [
+            "eventId",
+            "userId"
+          ],
+          "isUnique": true
+        },
+        "EventRsvp_userId_idx": {
+          "name": "EventRsvp_userId_idx",
+          "columns": [
+            "userId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "EventRsvp_eventId_Event_id_fk": {
           "name": "EventRsvp_eventId_Event_id_fk",
@@ -1186,7 +1122,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "EventRsvp_userId_User_id_fk": {
@@ -1199,7 +1135,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1255,7 +1191,15 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "Group_ensembleId_idx": {
+          "name": "Group_ensembleId_idx",
+          "columns": [
+            "ensembleId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "Group_ensembleId_Ensemble_id_fk": {
           "name": "Group_ensembleId_Ensemble_id_fk",
@@ -1267,7 +1211,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1315,7 +1259,23 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "GroupMembership_groupId_userId_unique": {
+          "name": "GroupMembership_groupId_userId_unique",
+          "columns": [
+            "groupId",
+            "userId"
+          ],
+          "isUnique": true
+        },
+        "GroupMembership_userId_idx": {
+          "name": "GroupMembership_userId_idx",
+          "columns": [
+            "userId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "GroupMembership_groupId_Group_id_fk": {
           "name": "GroupMembership_groupId_Group_id_fk",
@@ -1327,7 +1287,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "GroupMembership_userId_User_id_fk": {
@@ -1340,7 +1300,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1373,7 +1333,23 @@
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "MemberPart_membershipId_partId_unique": {
+          "name": "MemberPart_membershipId_partId_unique",
+          "columns": [
+            "membershipId",
+            "partId"
+          ],
+          "isUnique": true
+        },
+        "MemberPart_partId_idx": {
+          "name": "MemberPart_partId_idx",
+          "columns": [
+            "partId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "MemberPart_membershipId_EnsembleMember_id_fk": {
           "name": "MemberPart_membershipId_EnsembleMember_id_fk",
@@ -1385,7 +1361,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "MemberPart_partId_Part_id_fk": {
@@ -1398,7 +1374,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1447,7 +1423,15 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "Part_ensembleId_idx": {
+          "name": "Part_ensembleId_idx",
+          "columns": [
+            "ensembleId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "Part_ensembleId_Ensemble_id_fk": {
           "name": "Part_ensembleId_Ensemble_id_fk",
@@ -1459,7 +1443,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1521,6 +1505,13 @@
             "token"
           ],
           "isUnique": true
+        },
+        "PasswordResetToken_userId_idx": {
+          "name": "PasswordResetToken_userId_idx",
+          "columns": [
+            "userId"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -1534,7 +1525,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1597,7 +1588,15 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "Season_ensembleId_idx": {
+          "name": "Season_ensembleId_idx",
+          "columns": [
+            "ensembleId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "Season_ensembleId_Ensemble_id_fk": {
           "name": "Season_ensembleId_Ensemble_id_fk",
@@ -1609,7 +1608,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1650,7 +1649,23 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "SeasonMembership_seasonId_userId_unique": {
+          "name": "SeasonMembership_seasonId_userId_unique",
+          "columns": [
+            "seasonId",
+            "userId"
+          ],
+          "isUnique": true
+        },
+        "SeasonMembership_userId_idx": {
+          "name": "SeasonMembership_userId_idx",
+          "columns": [
+            "userId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "SeasonMembership_seasonId_Season_id_fk": {
           "name": "SeasonMembership_seasonId_Season_id_fk",
@@ -1662,7 +1677,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "SeasonMembership_userId_User_id_fk": {
@@ -1675,7 +1690,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1716,7 +1731,23 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "SeasonSong_seasonId_songId_unique": {
+          "name": "SeasonSong_seasonId_songId_unique",
+          "columns": [
+            "seasonId",
+            "songId"
+          ],
+          "isUnique": true
+        },
+        "SeasonSong_songId_idx": {
+          "name": "SeasonSong_songId_idx",
+          "columns": [
+            "songId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "SeasonSong_seasonId_Season_id_fk": {
           "name": "SeasonSong_seasonId_Season_id_fk",
@@ -1728,7 +1759,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "SeasonSong_songId_Song_id_fk": {
@@ -1741,7 +1772,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1859,7 +1890,15 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "Song_ensembleId_idx": {
+          "name": "Song_ensembleId_idx",
+          "columns": [
+            "ensembleId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "Song_ensembleId_Ensemble_id_fk": {
           "name": "Song_ensembleId_Ensemble_id_fk",
@@ -1871,7 +1910,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1922,7 +1961,7 @@
           "name": "uploadedBy",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "uploadedAt": {
@@ -1934,7 +1973,15 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "SongFile_songId_idx": {
+          "name": "SongFile_songId_idx",
+          "columns": [
+            "songId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "SongFile_songId_Song_id_fk": {
           "name": "SongFile_songId_Song_id_fk",
@@ -1946,7 +1993,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "SongFile_uploadedBy_User_id_fk": {
@@ -1959,7 +2006,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -1992,7 +2039,23 @@
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "SongPart_songId_partId_unique": {
+          "name": "SongPart_songId_partId_unique",
+          "columns": [
+            "songId",
+            "partId"
+          ],
+          "isUnique": true
+        },
+        "SongPart_partId_idx": {
+          "name": "SongPart_partId_idx",
+          "columns": [
+            "partId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "SongPart_songId_Song_id_fk": {
           "name": "SongPart_songId_Song_id_fk",
@@ -2004,7 +2067,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "SongPart_partId_Part_id_fk": {
@@ -2017,7 +2080,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -2080,7 +2143,22 @@
           "default": "CURRENT_TIMESTAMP"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "Task_ensembleId_idx": {
+          "name": "Task_ensembleId_idx",
+          "columns": [
+            "ensembleId"
+          ],
+          "isUnique": false
+        },
+        "Task_seasonId_idx": {
+          "name": "Task_seasonId_idx",
+          "columns": [
+            "seasonId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "Task_ensembleId_Ensemble_id_fk": {
           "name": "Task_ensembleId_Ensemble_id_fk",
@@ -2092,7 +2170,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "Task_seasonId_Season_id_fk": {
@@ -2105,7 +2183,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -2149,11 +2227,27 @@
           "name": "completedBy",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "TaskCompletion_taskId_userId_unique": {
+          "name": "TaskCompletion_taskId_userId_unique",
+          "columns": [
+            "taskId",
+            "userId"
+          ],
+          "isUnique": true
+        },
+        "TaskCompletion_userId_idx": {
+          "name": "TaskCompletion_userId_idx",
+          "columns": [
+            "userId"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "TaskCompletion_taskId_Task_id_fk": {
           "name": "TaskCompletion_taskId_Task_id_fk",
@@ -2165,7 +2259,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "TaskCompletion_userId_User_id_fk": {
@@ -2178,7 +2272,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "TaskCompletion_completedBy_User_id_fk": {
@@ -2191,7 +2285,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
