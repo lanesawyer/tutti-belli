@@ -6,6 +6,7 @@ CREATE TABLE `Audition` (
 	`description` text,
 	`signupDeadline` text,
 	`status` text DEFAULT 'open' NOT NULL,
+	`closedAt` text,
 	`createdAt` text DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	FOREIGN KEY (`ensembleId`) REFERENCES `Ensemble`(`id`) ON UPDATE no action ON DELETE cascade,
 	FOREIGN KEY (`songId`) REFERENCES `Song`(`id`) ON UPDATE no action ON DELETE set null

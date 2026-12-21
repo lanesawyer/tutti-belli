@@ -1,6 +1,6 @@
 ---
 import { Table, Tag } from "astro-bulma";
-import { getAuditions } from "@lib/auditions";
+import { getAuditions, isCurrentAudition } from "@lib/auditions";
 import { formatZonedDate } from "@lib/timezone";
 import DashboardSection from "@components/DashboardSection.astro";
 
@@ -14,21 +14,21 @@ interface Props {
 
 const { ensembleId, canonicalId, userId, isAdmin, timeZone } = Astro.props;
 
-const open = (await getAuditions({ ensembleId, userId, isAdmin })).filter(
-  (a) => a.acceptingSignups,
+const current = (await getAuditions({ ensembleId, userId, isAdmin })).filter((a) =>
+  isCurrentAudition(a),
 );
-if (open.length === 0) return;
+if (current.length === 0) return;
 ---
 
 <DashboardSection
-  title="Open Auditions"
+  title="Auditions"
   icon="fa-microphone"
   viewAllHref={`/ensembles/${canonicalId}/auditions`}
   viewAllColor="primary"
 >
   <Table className="is-hoverable">
     <tbody>
-      {open.map((a) => (
+      {current.map((a) => (
         <tr>
           <td>
             <a
@@ -39,12 +39,24 @@ if (open.length === 0) return;
             </a>
             <p class="is-size-7 has-text-grey">
               {a.songName ?? ""}
-              {a.songName && a.signupDeadline && " · "}
-              {a.signupDeadline && `Sign up by ${formatZonedDate(a.signupDeadline, timeZone)}`}
+              {a.songName && a.acceptingSignups && a.signupDeadline && " · "}
+              {a.acceptingSignups &&
+                a.signupDeadline &&
+                `Sign up by ${formatZonedDate(a.signupDeadline, timeZone)}`}
             </p>
           </td>
           <td class="has-text-right" style="vertical-align: middle;">
-            {a.mySignup && <Tag color="success">Signed up</Tag>}
+            {a.status === "closed" ? (
+              a.mySignup?.selected ? (
+                <Tag color="success">You were selected!</Tag>
+              ) : (
+                <Tag color="info">Results posted</Tag>
+              )
+            ) : !a.acceptingSignups ? (
+              <Tag color="warning">Awaiting results</Tag>
+            ) : (
+              a.mySignup && <Tag color="success">Signed up</Tag>
+            )}
           </td>
         </tr>
       ))}

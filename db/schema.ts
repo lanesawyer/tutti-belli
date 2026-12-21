@@ -488,6 +488,7 @@ export const Audition = sqliteTable(
     status: text("status", { enum: ["open", "closed"] })
       .notNull()
       .default("open"),
+    closedAt: date("closedAt"), // When results were posted; null while open
     createdAt: date("createdAt").notNull().default(NOW),
   },
   (t) => [

@@ -11,6 +11,7 @@ import {
   editAudition,
   getAuditions,
   isAcceptingSignups,
+  isCurrentAudition,
   setAuditionStatus,
   setSignupSelected,
   signUpForAudition,
@@ -36,6 +37,20 @@ const view = async (ensembleId: string, userId: string, isAdmin: boolean) =>
   (await getAuditions({ ensembleId, userId, isAdmin }))[0];
 
 describe("auditions", () => {
+  it("keeps an audition current until two weeks after its results are posted", async () => {
+    const { ensemble, alto, auditionId } = await setup();
+    expect(isCurrentAudition(await view(ensemble.id, alto.id, false))).toBe(true);
+
+    await setAuditionStatus(auditionId, "closed");
+    const closed = await view(ensemble.id, alto.id, false);
+    const daysLater = (days: number) => new Date(closed.closedAt!.getTime() + days * 86_400_000);
+    expect(isCurrentAudition(closed, daysLater(13))).toBe(true);
+    expect(isCurrentAudition(closed, daysLater(14))).toBe(false);
+
+    await setAuditionStatus(auditionId, "open");
+    expect((await view(ensemble.id, alto.id, false)).closedAt).toBeNull();
+  });
+
   it("lets members sign up, update their note, and withdraw", async () => {
     const { ensemble, alto, auditionId } = await setup();
 

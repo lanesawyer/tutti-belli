@@ -12,6 +12,19 @@ export function isAcceptingSignups(
   return audition.status === "open" && (!audition.signupDeadline || audition.signupDeadline > now);
 }
 
+const RESULTS_ON_DASHBOARD_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** Worth showing on the dashboard: not closed yet, or its results were posted in the last two weeks. */
+export function isCurrentAudition(
+  audition: Pick<AuditionRow, "status" | "closedAt">,
+  now = new Date(),
+): boolean {
+  if (audition.status === "open") return true;
+  return (
+    !!audition.closedAt && now.getTime() - audition.closedAt.getTime() < RESULTS_ON_DASHBOARD_MS
+  );
+}
+
 export interface AuditionSignupView {
   id: string;
   userId: string;
@@ -139,7 +152,10 @@ export async function setAuditionStatus(
   auditionId: string,
   status: "open" | "closed",
 ): Promise<void> {
-  await db.update(Audition).set({ status }).where(eq(Audition.id, auditionId));
+  await db
+    .update(Audition)
+    .set({ status, closedAt: status === "closed" ? new Date() : null })
+    .where(eq(Audition.id, auditionId));
 }
 
 export async function deleteAudition(auditionId: string): Promise<void> {

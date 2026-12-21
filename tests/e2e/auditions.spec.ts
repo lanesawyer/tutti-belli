@@ -59,6 +59,9 @@ test("admin posts an audition, a member signs up, and sees they were selected", 
   await member.goto(AUDITIONS_URL);
   await expect(auditionBox(member, title)).toContainText("You were selected!");
   await expect(auditionBox(member, title)).toContainText("Selected: Test User");
+
+  await member.goto("/ensembles/chamber-orchestra");
+  await expect(member.locator("tr", { hasText: title })).toContainText("You were selected!");
   await memberContext.close();
 
   await page.goto(AUDITIONS_URL);
