@@ -194,7 +194,7 @@ function deadlineInputs(a: AuditionView) {
                     ) : (
                       <Tag color="warning">Deadline passed</Tag>
                     )}
-                    {(isAdmin || a.acceptingSignups) && <Tag light>{a.signupCount} signed up</Tag>}
+                    {(isAdmin || a.acceptingSignups) && <Tag>{a.signupCount} signed up</Tag>}
                   </div>
                 </div>
                 {deadline && (
