@@ -881,7 +881,7 @@ export const matrix: Record<string, MatrixEntry> = {
   },
   "auditions.signUp": {
     access: "member",
-    fields: (w) => ({ ensembleId: w.a.ensemble.id, auditionId: w.a.auditionId, note: "Pick me" }),
+    fields: (w) => ({ ensembleId: w.a.ensemble.id, auditionId: w.a.auditionId }),
     foreign: { auditionId: (w) => w.b.auditionId },
     verify: async (w) => {
       const signup = await db
@@ -889,7 +889,7 @@ export const matrix: Record<string, MatrixEntry> = {
         .from(AuditionSignup)
         .where(eq(AuditionSignup.userId, w.a.member.id))
         .get();
-      expect(signup).toMatchObject({ auditionId: w.a.auditionId, note: "Pick me" });
+      expect(signup).toMatchObject({ auditionId: w.a.auditionId });
     },
   },
   "auditions.withdraw": {

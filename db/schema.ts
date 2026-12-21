@@ -507,7 +507,6 @@ export const AuditionSignup = sqliteTable(
     userId: text("userId")
       .notNull()
       .references(() => User.id, { onDelete: "cascade" }),
-    note: text("note"),
     selected: integer("selected", { mode: "boolean" }).notNull().default(false),
     createdAt: date("createdAt").notNull().default(NOW),
   },

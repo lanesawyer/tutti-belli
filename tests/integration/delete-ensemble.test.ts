@@ -64,7 +64,6 @@ async function fullEnsemble(adminId: string, memberId: string) {
   await signUpForAudition(
     await createAudition(ensembleId, { title: "Solo", songId: song!.id }),
     memberId,
-    "pick me",
   );
   const task = await createTask(ensembleId, { seasonId: season!.id });
   await createTaskCompletion(task!.id, memberId, adminId);

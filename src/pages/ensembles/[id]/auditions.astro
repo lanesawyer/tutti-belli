@@ -227,50 +227,24 @@ function deadlineInputs(a: AuditionView) {
                 </div>
               )}
 
-              {canSignUp && a.acceptingSignups && (
+              {canSignUp && a.acceptingSignups && !a.mySignup && (
                 <form method="POST" action={actions.auditions.signUp} class="mt-4">
                   <input type="hidden" name="ensembleId" value={ensemble.id} />
                   <input type="hidden" name="auditionId" value={a.id} />
-                  {a.mySignup && (
-                    <p class="mb-2">
-                      <Icon icon="fa-check" color="success" />
-                      <strong>You're signed up.</strong>
-                    </p>
-                  )}
-                  <Textarea
-                    name="note"
-                    label="Note for the directors"
-                    placeholder="Optional, e.g. availability or what you'll sing"
-                    rows={2}
-                    value={a.mySignup?.note ?? ""}
-                  />
-                  <div class="buttons">
-                    <Button type="submit" color={a.mySignup ? "link" : "primary"}>
-                      <Icon icon={a.mySignup ? "fa-save" : "fa-hand-paper"} />
-                      <span>{a.mySignup ? "Update Note" : "Sign Up"}</span>
-                    </Button>
-                    {a.mySignup && (
-                      <Button
-                        type="submit"
-                        color="danger"
-                        outlined
-                        formaction={actions.auditions.withdraw}
-                      >
-                        <Icon icon="fa-times" />
-                        <span>Withdraw</span>
-                      </Button>
-                    )}
-                  </div>
+                  <Button type="submit" color="primary">
+                    <Icon icon="fa-hand-paper" />
+                    <span>Sign Up</span>
+                  </Button>
                 </form>
               )}
 
-              {!a.acceptingSignups && a.status === "open" && a.mySignup && (
+              {a.status === "open" && a.mySignup && (
                 <form method="POST" action={actions.auditions.withdraw} class="mt-4">
                   <input type="hidden" name="ensembleId" value={ensemble.id} />
                   <input type="hidden" name="auditionId" value={a.id} />
                   <p class="mb-2">
                     <Icon icon="fa-check" color="success" />
-                    You signed up. Results will be posted here.
+                    <strong>You're signed up.</strong> Results will be posted here.
                   </p>
                   <Button type="submit" color="danger" outlined size="small">
                     <Icon icon="fa-times" />
@@ -288,7 +262,6 @@ function deadlineInputs(a: AuditionView) {
                       <thead>
                         <tr>
                           <th>Name</th>
-                          <th>Note</th>
                           <th>Selected</th>
                           <th />
                         </tr>
@@ -297,7 +270,6 @@ function deadlineInputs(a: AuditionView) {
                         {a.signups.map((s) => (
                           <tr>
                             <td>{s.name}</td>
-                            <td style="white-space: pre-line;">{s.note ?? ""}</td>
                             <td>
                               <form method="POST" action={actions.auditions.setSelected}>
                                 <input type="hidden" name="ensembleId" value={ensemble.id} />

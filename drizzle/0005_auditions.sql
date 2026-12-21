@@ -18,7 +18,6 @@ CREATE TABLE `AuditionSignup` (
 	`id` text PRIMARY KEY NOT NULL,
 	`auditionId` text NOT NULL,
 	`userId` text NOT NULL,
-	`note` text,
 	`selected` integer DEFAULT false NOT NULL,
 	`createdAt` text DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	FOREIGN KEY (`auditionId`) REFERENCES `Audition`(`id`) ON UPDATE no action ON DELETE cascade,

@@ -51,19 +51,18 @@ describe("auditions", () => {
     expect((await view(ensemble.id, alto.id, false)).closedAt).toBeNull();
   });
 
-  it("lets members sign up, update their note, and withdraw", async () => {
+  it("lets members sign up once and withdraw", async () => {
     const { ensemble, alto, auditionId } = await setup();
 
-    expect(await signUpForAudition(auditionId, alto.id, "first")).toEqual({ type: "success" });
-    expect(await signUpForAudition(auditionId, alto.id, " second ")).toEqual({ type: "success" });
+    expect(await signUpForAudition(auditionId, alto.id)).toEqual({ type: "success" });
+    expect(await signUpForAudition(auditionId, alto.id)).toEqual({ type: "success" });
     const signups = await db
       .select()
       .from(AuditionSignup)
       .where(eq(AuditionSignup.auditionId, auditionId))
       .all();
     expect(signups).toHaveLength(1);
-    expect(signups[0].note).toBe("second");
-    expect((await view(ensemble.id, alto.id, false)).mySignup?.note).toBe("second");
+    expect((await view(ensemble.id, alto.id, false)).mySignup).not.toBeNull();
 
     expect(await withdrawFromAudition(auditionId, alto.id)).toEqual({ type: "success" });
     expect((await view(ensemble.id, alto.id, false)).mySignup).toBeNull();
@@ -71,8 +70,8 @@ describe("auditions", () => {
 
   it("hides other signups from members until the audition closes, then shows only who was selected", async () => {
     const { ensemble, alto, tenor, auditionId } = await setup();
-    await signUpForAudition(auditionId, alto.id, undefined);
-    await signUpForAudition(auditionId, tenor.id, undefined);
+    await signUpForAudition(auditionId, alto.id);
+    await signUpForAudition(auditionId, tenor.id);
     const altoSignup = (await view(ensemble.id, alto.id, true)).signups.find(
       (s) => s.userId === alto.id,
     )!;
@@ -94,14 +93,14 @@ describe("auditions", () => {
 
   it("refuses signups after closing or past the deadline, and withdrawals only after closing", async () => {
     const { ensemble, alto, tenor, auditionId } = await setup();
-    await signUpForAudition(auditionId, alto.id, undefined);
+    await signUpForAudition(auditionId, alto.id);
     await setAuditionStatus(auditionId, "closed");
-    expect((await signUpForAudition(auditionId, tenor.id, undefined)).type).toBe("error");
+    expect((await signUpForAudition(auditionId, tenor.id)).type).toBe("error");
     expect((await withdrawFromAudition(auditionId, alto.id)).type).toBe("error");
 
     await setAuditionStatus(auditionId, "open");
     await editAudition(auditionId, ensemble.id, { title: "Alto solo", deadlineDate: "2020-01-01" });
-    expect((await signUpForAudition(auditionId, tenor.id, undefined)).type).toBe("error");
+    expect((await signUpForAudition(auditionId, tenor.id)).type).toBe("error");
     expect((await view(ensemble.id, tenor.id, false)).acceptingSignups).toBe(false);
     expect(await withdrawFromAudition(auditionId, alto.id)).toEqual({ type: "success" });
   });
@@ -130,7 +129,7 @@ describe("auditions", () => {
 
   it("cleans up a deleted user's signups and keeps auditions whose song is deleted", async () => {
     const { alto, song, auditionId } = await setup();
-    await signUpForAudition(auditionId, alto.id, undefined);
+    await signUpForAudition(auditionId, alto.id);
     expect((await deleteAccount(alto.id, "user", "test123")).type).toBe("redirect");
     expect(
       await db.select().from(AuditionSignup).where(eq(AuditionSignup.userId, alto.id)).all(),

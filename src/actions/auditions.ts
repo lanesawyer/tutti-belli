@@ -80,14 +80,13 @@ export const auditions = {
     input: z.object({
       ensembleId: z.string(),
       auditionId: z.string(),
-      note: z.string().optional(),
     }),
-    handler: async ({ ensembleId, auditionId, note }, context) => {
+    handler: async ({ ensembleId, auditionId }, context) => {
       const user = context.locals.user;
       if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
       await assertEnsembleMember(ensembleId, user);
       await assertInEnsemble("audition", auditionId, ensembleId);
-      const result = await signUpForAudition(auditionId, user.id, note);
+      const result = await signUpForAudition(auditionId, user.id);
       if (result.type === "error")
         throw new ActionError({ code: "BAD_REQUEST", message: result.message });
     },

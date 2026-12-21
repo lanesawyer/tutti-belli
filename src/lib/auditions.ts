@@ -29,7 +29,6 @@ export interface AuditionSignupView {
   id: string;
   userId: string;
   name: string;
-  note: string | null;
   selected: boolean;
 }
 
@@ -72,7 +71,6 @@ export async function getAuditions(params: {
       auditionId: AuditionSignup.auditionId,
       userId: AuditionSignup.userId,
       name: User.name,
-      note: AuditionSignup.note,
       selected: AuditionSignup.selected,
     })
     .from(AuditionSignup)
@@ -90,7 +88,7 @@ export async function getAuditions(params: {
   return rows.map(({ audition, songName }) => {
     const forAudition = signups
       .filter((s) => s.auditionId === audition.id)
-      .map(({ id, userId, name, note, selected }) => ({ id, userId, name, note, selected }));
+      .map(({ id, userId, name, selected }) => ({ id, userId, name, selected }));
     const visible = isAdmin
       ? forAudition
       : audition.status === "closed"
@@ -162,11 +160,10 @@ export async function deleteAudition(auditionId: string): Promise<void> {
   await db.delete(Audition).where(eq(Audition.id, auditionId));
 }
 
-/** Signs the user up, or updates their note if they already are. */
+/** Signs the user up. Does nothing if they already are. */
 export async function signUpForAudition(
   auditionId: string,
   userId: string,
-  note: string | undefined,
 ): Promise<{ type: "success" } | { type: "error"; message: string }> {
   const audition = await db.select().from(Audition).where(eq(Audition.id, auditionId)).get();
   if (!audition || !isAcceptingSignups(audition)) {
@@ -174,11 +171,8 @@ export async function signUpForAudition(
   }
   await db
     .insert(AuditionSignup)
-    .values({ id: crypto.randomUUID(), auditionId, userId, note: note?.trim() || null })
-    .onConflictDoUpdate({
-      target: [AuditionSignup.auditionId, AuditionSignup.userId],
-      set: { note: note?.trim() || null },
-    });
+    .values({ id: crypto.randomUUID(), auditionId, userId })
+    .onConflictDoNothing({ target: [AuditionSignup.auditionId, AuditionSignup.userId] });
   return { type: "success" };
 }
 

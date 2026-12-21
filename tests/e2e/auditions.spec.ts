@@ -27,14 +27,13 @@ test("admin posts an audition, a member signs up, and sees they were selected", 
   const memberContext = await browser.newContext({ storageState: "tests/e2e/.auth/user.json" });
   const member = await memberContext.newPage();
   await member.goto(AUDITIONS_URL);
-  await auditionBox(member, title).locator('textarea[name="note"]').fill("Happy to sing it");
   await auditionBox(member, title).getByRole("button", { name: "Sign Up" }).click();
   await expect(member.locator(".notification.is-success")).toContainText("You're signed up.");
   await expect(auditionBox(member, title)).not.toContainText("Test User");
 
   await page.goto(AUDITIONS_URL);
   const signupRow = auditionBox(page, title).locator("tr", { hasText: "Test User" });
-  await expect(signupRow).toContainText("Happy to sing it");
+  await expect(signupRow).toBeVisible();
 
   const ensembleId = await page.locator('input[name="ensembleId"]').first().inputValue();
   const signupId = await signupRow.locator('input[name="signupId"]').first().inputValue();
