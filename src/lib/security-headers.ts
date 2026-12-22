@@ -1,7 +1,8 @@
 // External origins: Font Awesome's stylesheet and webfonts (cdnjs), YouTube embeds on song
-// links. data: is the check-in QR code and legacy base64 images. object-src 'self' is the inline
-// PDF <embed> from /files. style="" attributes are allowed; <style> blocks and inline scripts
-// are not, apart from the one hashed below.
+// links. data: is the check-in QR code and legacy base64 images. object-src and frame-src 'self'
+// are the inline PDF <embed>s: Chrome shows a PDF in a frame, so it checks both. style=""
+// attributes are allowed; <style> blocks and inline scripts are not, apart from the one hashed
+// below.
 
 // astro-bulma's ThemeToggle sets the theme in an inline script before first paint. The hash is of
 // that script's exact text, so an astro-bulma upgrade that changes it fails the unit test.
@@ -16,7 +17,7 @@ const CONTENT_SECURITY_POLICY = [
   "img-src 'self' data:",
   "media-src 'self'",
   "object-src 'self'",
-  "frame-src https://www.youtube.com",
+  "frame-src 'self' https://www.youtube.com",
   "connect-src 'self'",
   "form-action 'self'",
   "base-uri 'self'",

@@ -362,14 +362,6 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
           }
         });
       }
-
-      document.querySelectorAll("details").forEach((details) => {
-        const arrow = details.querySelector(".pdf-arrow") as HTMLElement | null;
-        if (!arrow) return;
-        details.addEventListener("toggle", () => {
-          arrow.style.transform = details.open ? "rotate(90deg)" : "";
-        });
-      });
     });
   </script>
 

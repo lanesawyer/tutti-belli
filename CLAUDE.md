@@ -131,6 +131,7 @@ File-based routing under `src/pages/`. Ensemble pages live under `ensembles/[id]
 
 - `auth.ts` — password hashing/verification
 - `session.ts` — JWT creation, validation, user lookup from session
+- `file-response.ts` — streams a stored file with range support and the headers inline PDFs need
 - `upload.ts` — image upload validation (type and size)
 - `avatar.ts` — generates initials and consistent colors from user names
 - `permissions.ts` — role-checking helpers
