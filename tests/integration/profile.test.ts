@@ -43,6 +43,7 @@ import {
   sendEmailChangeRequestedEmail,
   sendEmailChangeVerificationEmail,
   sendEmailVerificationEmail,
+  sendNewSignupEmail,
 } from "../../src/lib/email.ts";
 
 // Mock email module — we don't want to call the real Resend API in tests
@@ -52,6 +53,7 @@ vi.mock("../../src/lib/email.ts", () => ({
   sendEmailChangeVerificationEmail: vi.fn().mockResolvedValue({ success: true }),
   sendEmailChangeRequestedEmail: vi.fn().mockResolvedValue({ success: true }),
   sendEmailChangedEmail: vi.fn().mockResolvedValue({ success: true }),
+  sendNewSignupEmail: vi.fn().mockResolvedValue({ success: true }),
   sendPasswordResetEmail: vi.fn().mockResolvedValue({ success: true }),
   sendAnnouncementEmail: vi.fn().mockResolvedValue({ success: true }),
 }));
@@ -171,6 +173,57 @@ describe("registerUser", () => {
     expect(
       await registerUser({ name: "Casey 2", email: "casey@test.com", password: "password123" }),
     ).toEqual({ userId });
+  });
+
+  it("tells every site admin, and nobody else, about a new account", async () => {
+    await createUser({ name: "Admin One", email: "admin1@test.com", role: "admin" });
+    await createUser({ name: "Admin Two", email: "admin2@test.com", role: "admin" });
+    await createUser({ name: "Regular", email: "regular@test.com" });
+    vi.mocked(sendNewSignupEmail).mockClear();
+
+    await registerUser({ name: "Newcomer", email: "New@test.com", password: "password123" });
+
+    await vi.waitFor(() => expect(sendNewSignupEmail).toHaveBeenCalledTimes(1));
+    const [admins, newUser] = vi.mocked(sendNewSignupEmail).mock.lastCall!;
+    expect(admins).toHaveLength(2);
+    expect(admins).toEqual(
+      expect.arrayContaining([
+        { name: "Admin One", email: "admin1@test.com" },
+        { name: "Admin Two", email: "admin2@test.com" },
+      ]),
+    );
+    expect(newUser).toEqual({ name: "Newcomer", email: "new@test.com" });
+  });
+
+  it("does not tell site admins when the address already has an account", async () => {
+    await createUser({ email: "admin@test.com", role: "admin" });
+    await createUser({ email: "taken@test.com" });
+    vi.mocked(sendNewSignupEmail).mockClear();
+
+    await registerUser({ name: "Again", email: "taken@test.com", password: "password123" });
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sendNewSignupEmail).not.toHaveBeenCalled();
+  });
+
+  it("still registers when notifying the site admins fails", async () => {
+    vi.mocked(sendNewSignupEmail).mockRejectedValueOnce(new Error("provider down"));
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const { userId } = await registerUser({
+      name: "Resilient",
+      email: "resilient@test.com",
+      password: "password123",
+    });
+
+    expect(userId).toBeDefined();
+    await vi.waitFor(() =>
+      expect(logged).toHaveBeenCalledWith(
+        expect.stringContaining("Sign-up notification threw"),
+        expect.any(Error),
+      ),
+    );
+    logged.mockRestore();
   });
 
   it("rejects a password shorter than 8 or longer than 72 bytes", async () => {
