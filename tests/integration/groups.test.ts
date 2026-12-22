@@ -7,7 +7,7 @@ import {
   getEnsembleMembersBasic,
   getGroupMembershipsWithUsers,
   setGroupMemberRole,
-  toggleGroupMember,
+  setGroupMember,
   updateGroup,
 } from "@lib/groups";
 import {
@@ -60,14 +60,29 @@ describe("createGroup / updateGroup / getEnsembleGroups", () => {
   });
 });
 
-describe("toggleGroupMember", () => {
+describe("setGroupMember", () => {
   it("adds a member who is not in the group, then removes them", async () => {
     const { group, member } = await setup();
 
-    await toggleGroupMember(group.id, member.id);
+    await setGroupMember(group.id, member.id, true);
     expect((await membershipsOf(group.id)).map((row) => row.userId)).toEqual([member.id]);
 
-    await toggleGroupMember(group.id, member.id);
+    await setGroupMember(group.id, member.id, false);
+    expect(await membershipsOf(group.id)).toHaveLength(0);
+  });
+});
+
+describe("setGroupMember, repeated", () => {
+  // It used to toggle, so a dialog showing old state did the opposite of what it said.
+  it("changes nothing the second time, and keeps the member's role", async () => {
+    const { group, member } = await setup();
+    await createGroupMembership(group.id, member.id, { role: "lead" });
+
+    await setGroupMember(group.id, member.id, true);
+    expect(await membershipsOf(group.id)).toMatchObject([{ userId: member.id, role: "lead" }]);
+
+    await setGroupMember(group.id, member.id, false);
+    await setGroupMember(group.id, member.id, false);
     expect(await membershipsOf(group.id)).toHaveLength(0);
   });
 });

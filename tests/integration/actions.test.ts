@@ -730,19 +730,21 @@ describe("pending memberships and link URLs", () => {
       }),
     ],
     [
-      "groups.toggleMember",
+      "groups.setMember",
       (world) => ({
         ensembleId: world.a.ensemble.id,
         groupId: world.a.group.id,
         userId: world.a.pending.id,
+        member: "true",
       }),
     ],
     [
-      "seasons.toggleMember",
+      "seasons.setMember",
       (world) => ({
         ensembleId: world.a.ensemble.id,
         seasonId: world.a.season.id,
         userId: world.a.pending.id,
+        member: "true",
       }),
     ],
     ["tasks.markComplete", (world) => ({ taskId: world.a.task.id, userId: world.a.pending.id })],
