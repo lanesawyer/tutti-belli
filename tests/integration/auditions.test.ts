@@ -7,6 +7,7 @@ vi.mock("../../src/lib/storage.ts", () => ({
 }));
 
 import {
+  addSignup,
   createAudition,
   editAudition,
   getAuditions,
@@ -84,6 +85,20 @@ describe("auditions", () => {
     expect(adminView.signupCount).toBe(0);
     await setAuditionStatus(auditionId, "closed");
     expect((await view(ensemble.id, tenor.id, false)).signups).toEqual([]);
+  });
+
+  it("lets an admin add someone after signups have closed, once", async () => {
+    const { ensemble, alto, tenor, auditionId } = await setup();
+    await editAudition(auditionId, ensemble.id, { title: "Alto solo", deadlineDate: "2020-01-01" });
+    expect((await signUpForAudition(auditionId, alto.id)).type).toBe("error");
+
+    await addSignup(auditionId, alto.id);
+    const [signup] = (await view(ensemble.id, tenor.id, true)).signups;
+    await setSignupSelected(signup.id, true);
+    await addSignup(auditionId, alto.id);
+    expect((await view(ensemble.id, tenor.id, true)).signups).toEqual([
+      { id: signup.id, userId: alto.id, name: "Alto", selected: true },
+    ]);
   });
 
   it("refuses a deadline time without a date", async () => {

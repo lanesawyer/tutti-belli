@@ -924,6 +924,23 @@ export const matrix: Record<string, MatrixEntry> = {
     verify: async (w) =>
       expect((await find(AuditionSignup, w.a.auditionSignupId))?.selected).toBe(true),
   },
+  "auditions.addSignup": {
+    access: "ensembleAdmin",
+    fields: (w) => ({
+      ensembleId: w.a.ensemble.id,
+      auditionId: w.a.auditionId,
+      userId: w.a.member.id,
+    }),
+    foreign: { auditionId: (w) => w.b.auditionId, userId: (w) => w.b.member.id },
+    verify: async (w) => {
+      const signup = await db
+        .select()
+        .from(AuditionSignup)
+        .where(eq(AuditionSignup.userId, w.a.member.id))
+        .get();
+      expect(signup).toMatchObject({ auditionId: w.a.auditionId });
+    },
+  },
   "auditions.removeSignup": {
     access: "ensembleAdmin",
     fields: (w) => ({ ensembleId: w.a.ensemble.id, signupId: w.a.auditionSignupId }),

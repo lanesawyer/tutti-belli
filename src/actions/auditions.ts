@@ -1,6 +1,7 @@
 import { defineAction, ActionError } from "astro:actions";
 import { z } from "astro/zod";
 import {
+  addSignup,
   createAudition,
   editAudition,
   deleteAudition,
@@ -14,6 +15,7 @@ import {
   assertEnsembleAdmin,
   assertEnsembleMember,
   assertInEnsemble,
+  assertUserInEnsemble,
   throwUserError,
 } from "./utils";
 
@@ -135,6 +137,19 @@ export const auditions = {
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("auditionSignup", signupId, ensembleId);
       await setSignupSelected(signupId, selected === "true");
+    },
+  }),
+
+  addSignup: defineAction({
+    accept: "form",
+    input: z.object({ ensembleId: z.string(), auditionId: z.string(), userId: z.string() }),
+    handler: async ({ ensembleId, auditionId, userId }, context) => {
+      const user = context.locals.user;
+      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      await assertEnsembleAdmin(ensembleId, user);
+      await assertInEnsemble("audition", auditionId, ensembleId);
+      await assertUserInEnsemble(userId, ensembleId);
+      await addSignup(auditionId, userId);
     },
   }),
 

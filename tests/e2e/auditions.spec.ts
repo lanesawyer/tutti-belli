@@ -55,6 +55,15 @@ test("admin posts an audition, a member signs up, and sees they were selected", 
   );
   expect(memberSelectStatus).toBe(403);
 
+  page.once("dialog", (dialog) => dialog.accept());
+  await signupRow.getByRole("button", { name: "Remove signup" }).click();
+  await expect(page.locator(".notification.is-success")).toContainText("Signup removed.");
+  await auditionBox(page, title)
+    .getByLabel("Add someone who didn't sign up")
+    .selectOption({ label: "Test User" });
+  await auditionBox(page, title).getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.locator(".notification.is-success")).toContainText("Person added.");
+
   await signupRow.getByRole("button", { name: "Select" }).click();
   await expect(page.locator(".notification.is-success")).toContainText("Selection saved.");
   await auditionBox(page, title).getByRole("button", { name: "Close & Post Results" }).click();

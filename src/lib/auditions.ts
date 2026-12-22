@@ -202,7 +202,15 @@ export async function deleteAudition(auditionId: string): Promise<void> {
   await db.delete(Audition).where(eq(Audition.id, auditionId));
 }
 
-/** Signs the user up. Does nothing if they already are. */
+/** Adds the user even when signups are closed. Does nothing if they are already signed up. */
+export async function addSignup(auditionId: string, userId: string): Promise<void> {
+  await db
+    .insert(AuditionSignup)
+    .values({ id: crypto.randomUUID(), auditionId, userId })
+    .onConflictDoNothing({ target: [AuditionSignup.auditionId, AuditionSignup.userId] });
+}
+
+/** Signs the user up, while signups are open. */
 export async function signUpForAudition(
   auditionId: string,
   userId: string,
@@ -211,10 +219,7 @@ export async function signUpForAudition(
   if (!audition || !isAcceptingSignups(audition)) {
     return { type: "error", message: "Signups for this audition are closed." };
   }
-  await db
-    .insert(AuditionSignup)
-    .values({ id: crypto.randomUUID(), auditionId, userId })
-    .onConflictDoNothing({ target: [AuditionSignup.auditionId, AuditionSignup.userId] });
+  await addSignup(auditionId, userId);
   return { type: "success" };
 }
 

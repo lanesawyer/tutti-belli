@@ -1,9 +1,9 @@
 ---
-import { Box, Button, Icon, Notification, Table, Tag, Title } from "astro-bulma";
+import { Box, Button, Icon, Notification, Select, Table, Tag, Title } from "astro-bulma";
 import AuditionFields from "@components/AuditionFields.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
-import { loadEnsemblePage } from "@lib/ensemble";
+import { getActiveEnsembleMembers, loadEnsemblePage } from "@lib/ensemble";
 import {
   getAuditions,
   signupCutoff,
@@ -30,6 +30,7 @@ const results = [
   [actions.auditions.signUp, "You're signed up."],
   [actions.auditions.withdraw, "You've withdrawn."],
   [actions.auditions.setSelected, "Selection saved."],
+  [actions.auditions.addSignup, "Person added."],
   [actions.auditions.removeSignup, "Signup removed."],
 ] as const;
 
@@ -59,6 +60,9 @@ const groups: [string, AuditionView[]][] = [
   ["Closed", auditions.filter((a) => a.status === "closed")],
 ];
 const songs = isAdmin ? await getAuditionSongOptions(ensemble.id) : [];
+const members = isAdmin
+  ? (await getActiveEnsembleMembers(ensemble.id)).sort((a, b) => a.name.localeCompare(b.name))
+  : [];
 const preselectedSongId = Astro.url.searchParams.get("song") ?? "";
 
 function whenLabel(instant: Date) {
@@ -109,6 +113,7 @@ function whenLabel(instant: Date) {
         </Title>
         {list.map((a) => {
           const cutoff = signupCutoff(a);
+          const notSignedUp = members.filter((m) => !a.signups.some((s) => s.userId === m.id));
           const selectedNames = a.signups.filter((s) => s.selected);
           return (
             <Box id={`audition-${a.id}`}>
@@ -279,6 +284,36 @@ function whenLabel(instant: Date) {
                         ))}
                       </tbody>
                     </Table>
+                  )}
+
+                  {notSignedUp.length > 0 && (
+                    <form method="POST" action={actions.auditions.addSignup} class="mt-3">
+                      <input type="hidden" name="ensembleId" value={ensemble.id} />
+                      <input type="hidden" name="auditionId" value={a.id} />
+                      <label class="label is-small" for={`${a.id}-userId`}>
+                        Add someone who didn't sign up
+                      </label>
+                      <div class="field has-addons">
+                        <Select
+                          id={`${a.id}-userId`}
+                          name="userId"
+                          size="small"
+                          required
+                          standalone
+                        >
+                          <option value="">Choose a member</option>
+                          {notSignedUp.map((m) => (
+                            <option value={m.id}>{m.name}</option>
+                          ))}
+                        </Select>
+                        <div class="control">
+                          <Button type="submit" size="small">
+                            <Icon icon="fa-user-plus" />
+                            <span>Add</span>
+                          </Button>
+                        </div>
+                      </div>
+                    </form>
                   )}
 
                   <div class="buttons mt-3">
