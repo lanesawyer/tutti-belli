@@ -18,40 +18,30 @@ import {
 } from "astro-bulma";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import { actions } from "astro:actions";
+import { actionMessage, actionSucceeded } from "@lib/action-result";
 import { getMembershipsWithParts } from "@lib/profile";
 import { getUserTasksAcrossEnsembles } from "@lib/tasks";
 
 const user = Astro.locals.user!;
 
-const updateNameResult = Astro.getActionResult(actions.profile.updateName);
-const updatePhoneResult = Astro.getActionResult(actions.profile.updatePhone);
-const updateInfoResult = Astro.getActionResult(actions.profile.updateInfo);
-const updatePartsResult = Astro.getActionResult(actions.profile.updateParts);
-const changeEmailResult = Astro.getActionResult(actions.profile.changeEmail);
-const deleteAccountResult = Astro.getActionResult(actions.profile.deleteAccount);
-const signOutOtherDevicesResult = Astro.getActionResult(actions.profile.signOutOtherDevices);
-
-if (deleteAccountResult && !deleteAccountResult.error) {
-  return Astro.redirect("/");
+if (actionSucceeded(Astro, [actions.profile.deleteAccount])) return Astro.redirect("/");
+if (actionSucceeded(Astro, [actions.profile.updateInfo, actions.profile.updateParts])) {
+  return Astro.redirect("/profile?saved=1");
+}
+if (actionSucceeded(Astro, [actions.profile.changeEmail])) {
+  return Astro.redirect("/profile?emailChangePending=1");
+}
+if (actionSucceeded(Astro, [actions.profile.signOutOtherDevices])) {
+  return Astro.redirect("/profile?signedOutOthers=1");
 }
 
-if (updateNameResult && !updateNameResult.error) return Astro.redirect("/profile?saved=1");
-if (updatePhoneResult && !updatePhoneResult.error) return Astro.redirect("/profile?saved=1");
-if (updateInfoResult && !updateInfoResult.error) return Astro.redirect("/profile?saved=1");
-if (updatePartsResult && !updatePartsResult.error) return Astro.redirect("/profile?saved=1");
-if (changeEmailResult && !changeEmailResult.error)
-  return Astro.redirect("/profile?emailChangePending=1");
-if (signOutOtherDevicesResult && !signOutOtherDevicesResult.error)
-  return Astro.redirect("/profile?signedOutOthers=1");
-
-const errorResult =
-  updateNameResult?.error ||
-  updatePhoneResult?.error ||
-  updateInfoResult?.error ||
-  updatePartsResult?.error ||
-  changeEmailResult?.error ||
-  deleteAccountResult?.error ||
-  signOutOtherDevicesResult?.error;
+const { message: actionError } = actionMessage(Astro, [
+  [actions.profile.updateInfo, null],
+  [actions.profile.updateParts, null],
+  [actions.profile.changeEmail, null],
+  [actions.profile.deleteAccount, null],
+  [actions.profile.signOutOtherDevices, null],
+]);
 
 const emailChangePending = Astro.url.searchParams.get("emailChangePending") === "1";
 const saved = Astro.url.searchParams.get("saved") === "1";
@@ -67,7 +57,7 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
 
     {saved && <Notification color="success">Changes saved successfully.</Notification>}
 
-    {errorResult && <Notification color="danger">{errorResult.message}</Notification>}
+    {actionError && <Notification color="danger">{actionError}</Notification>}
 
     <Columns>
       <Column size="half">

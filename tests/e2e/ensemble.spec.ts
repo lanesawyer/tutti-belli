@@ -68,3 +68,16 @@ test("invite join page loads", async ({ page }) => {
   expect(response?.status()).toBeLessThan(500);
   await expect(page.locator("body")).not.toContainText("Internal Server Error");
 });
+
+test("an unanswerable dashboard request says so", async ({ page }) => {
+  await page.goto("/ensembles");
+  await page.locator(".card").filter({ hasText: "Chamber Orchestra" }).locator("a").first().click();
+  await expect(page).toHaveURL(/\/ensembles\/.+/);
+  await page.getByRole("button", { name: "Generate Code" }).click();
+  await expect(page.locator(".notification.is-success")).toContainText("Invite code created");
+
+  const form = page.locator('form[action*="ensembles.deleteInvite"]').last();
+  await form.locator('input[name="inviteId"]').evaluate((el: HTMLInputElement) => (el.value = "x"));
+  await form.locator("button").click();
+  await expect(page.locator(".notification.is-danger")).toContainText("couldn't be found");
+});

@@ -13,6 +13,7 @@ import {
 } from "astro-bulma";
 import PageLayout from "@layouts/PageLayout.astro";
 import { actions } from "astro:actions";
+import { actionMessage } from "@lib/action-result";
 import { getActiveBanner } from "@lib/banner";
 import { getAllEnsembles, getAllUsers } from "@lib/admin";
 
@@ -22,48 +23,18 @@ if (!user || user.role !== "admin") {
   return Astro.redirect("/");
 }
 
-const createResult = Astro.getActionResult(actions.admin.createEnsemble);
-const deleteEnsembleResult = Astro.getActionResult(actions.admin.deleteEnsemble);
-const toggleAdminResult = Astro.getActionResult(actions.admin.toggleAdmin);
-const deleteUserResult = Astro.getActionResult(actions.admin.deleteUser);
-const setBannerResult = Astro.getActionResult(actions.admin.setBanner);
-const clearBannerResult = Astro.getActionResult(actions.admin.clearBanner);
-
-let message = "";
-let messageType: "success" | "danger" = "success";
-
-if (createResult?.data) {
-  message = `Ensemble created successfully!`;
-} else if (createResult?.error) {
-  message = createResult.error.message;
-  messageType = "danger";
-} else if (deleteEnsembleResult && !deleteEnsembleResult.error) {
-  message = "Ensemble deleted successfully!";
-} else if (deleteEnsembleResult?.error) {
-  message = deleteEnsembleResult.error.message;
-  messageType = "danger";
-} else if (toggleAdminResult?.data) {
-  const { name, newRole } = toggleAdminResult.data;
-  message = `User ${name} is now ${newRole === "admin" ? "a site admin" : "a regular user"}`;
-} else if (toggleAdminResult?.error) {
-  message = toggleAdminResult.error.message;
-  messageType = "danger";
-} else if (deleteUserResult?.data) {
-  message = `User "${deleteUserResult.data.name}" has been deleted.`;
-} else if (deleteUserResult?.error) {
-  message = deleteUserResult.error.message;
-  messageType = "danger";
-} else if (setBannerResult && !setBannerResult.error) {
-  message = "Site banner updated.";
-} else if (setBannerResult?.error) {
-  message = setBannerResult.error.message;
-  messageType = "danger";
-} else if (clearBannerResult && !clearBannerResult.error) {
-  message = "Site banner cleared.";
-} else if (clearBannerResult?.error) {
-  message = clearBannerResult.error.message;
-  messageType = "danger";
-}
+const { message, messageType } = actionMessage(Astro, [
+  [actions.admin.createEnsemble, "Ensemble created successfully!"],
+  [actions.admin.deleteEnsemble, "Ensemble deleted successfully!"],
+  [
+    actions.admin.toggleAdmin,
+    ({ name, newRole }) =>
+      `User ${name} is now ${newRole === "admin" ? "a site admin" : "a regular user"}`,
+  ],
+  [actions.admin.deleteUser, ({ name }) => `User "${name}" has been deleted.`],
+  [actions.admin.setBanner, "Site banner updated."],
+  [actions.admin.clearBanner, "Site banner cleared."],
+]);
 
 const allEnsembles = await getAllEnsembles();
 const allUsers = await getAllUsers();

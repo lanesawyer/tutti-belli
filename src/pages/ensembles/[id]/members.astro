@@ -2,6 +2,7 @@
 import { Box, Button, Icon, Modal, Notification, Select, Table, TextInput } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
+import { actionErrorMessage, actionMessage, actionSucceeded } from "@lib/action-result";
 import MemberRow from "@components/MemberRow.astro";
 import {
   loadEnsemblePage,
@@ -28,19 +29,12 @@ const viewAsBlocked = isSiteAdmin(user) ? await getSiteAdminIds() : null;
 const canAddMembers = isSiteAdmin(user);
 const addResult = Astro.getActionResult(actions.members.add);
 
-const removeResult = Astro.getActionResult(actions.members.remove);
-const promoteResult = Astro.getActionResult(actions.members.promote);
-const demoteResult = Astro.getActionResult(actions.members.demote);
-
-if (
-  (removeResult || promoteResult || demoteResult) &&
-  !removeResult?.error &&
-  !promoteResult?.error &&
-  !demoteResult?.error
-) {
-  return Astro.redirect(`/ensembles/${canonicalId}/members`);
-}
-const memberActionError = removeResult?.error ?? promoteResult?.error ?? demoteResult?.error;
+const changes = [actions.members.remove, actions.members.promote, actions.members.demote];
+if (actionSucceeded(Astro, changes)) return Astro.redirect(`/ensembles/${canonicalId}/members`);
+const { message: memberActionError } = actionMessage(
+  Astro,
+  changes.map((action) => [action, null] as const),
+);
 
 const membersData = await getEnsembleMembersWithUsers(ensemble.id);
 const allParts = await getEnsembleParts(ensemble.id);
@@ -104,12 +98,12 @@ const members = membersData;
 
   {memberActionError && (
     <Notification color="danger" light>
-      {memberActionError.message}
+      {memberActionError}
     </Notification>
   )}
   {addResult?.error && (
     <Notification color="danger" light>
-      {addResult.error.message || "Couldn't add that member."}
+      {actionErrorMessage(addResult.error)}
     </Notification>
   )}
   {addResult?.data && (

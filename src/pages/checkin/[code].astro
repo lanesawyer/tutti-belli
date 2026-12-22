@@ -2,6 +2,7 @@
 import { Box, Button, Content, Icon, Notification, Subtitle, Title } from "astro-bulma";
 import SingleColumnLayout from "@layouts/SingleColumnLayout.astro";
 import { actions } from "astro:actions";
+import { actionMessage } from "@lib/action-result";
 import { getCheckInPageData } from "@lib/ensemble/check-in";
 import { DEFAULT_TIMEZONE, formatZonedDate, formatZonedTime } from "@lib/timezone";
 
@@ -25,7 +26,9 @@ const { event, ensemble, canCheckIn, isTooEarly, isTooLate } = checkInData;
 
 const result = Astro.getActionResult(actions.events.checkInByCode);
 const success = result && !result.error;
-const message = result?.error?.message ?? (success ? "Successfully checked in!" : "");
+const { message } = actionMessage(Astro, [
+  [actions.events.checkInByCode, "Successfully checked in!"],
+]);
 
 const scheduledDate = new Date(event.scheduledAt);
 const timeZone = ensemble?.timezone ?? DEFAULT_TIMEZONE;
