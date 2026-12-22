@@ -1,0 +1,18 @@
+---
+import Disclosure from "./Disclosure.astro";
+
+interface Props {
+  src: string;
+}
+
+const { src } = Astro.props;
+---
+
+<Disclosure label="Show PDF">
+  <embed
+    src={src}
+    type="application/pdf"
+    class="mt-2"
+    style="width: 100%; height: 80vh; min-height: 600px;"
+  />
+</Disclosure>

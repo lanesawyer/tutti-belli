@@ -1,0 +1,42 @@
+---
+/** A small "Show …" toggle that keeps its content collapsed until opened. */
+interface Props {
+  label: string;
+  class?: string;
+}
+
+const { label, class: className } = Astro.props;
+---
+
+<details class={className}>
+  <summary class="is-clickable has-text-grey is-size-7">
+    <span class="arrow" aria-hidden="true">
+      ▶
+    </span>
+    <span>{label}</span>
+  </summary>
+  <slot />
+</details>
+
+<style>
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    width: fit-content;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .arrow {
+    display: inline-block;
+    transition: transform 0.15s;
+  }
+
+  details[open] > summary .arrow {
+    transform: rotate(90deg);
+  }
+</style>

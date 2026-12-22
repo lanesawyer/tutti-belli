@@ -13,6 +13,7 @@ overrides:
   picomatch@<2.3.2: 2.3.2
   ws@>=8.0.0 <8.23.0: 8.23.2
   source-map-js@>=1.0.0 <1.2.2: 1.2.2
+  domutils@>=1.3.0 <4.0.3: 4.1.2
 
 # astro2tsx does not declare @emnapi/runtime, so pnpm fills the peer with rolldown's 2.0 beta, which crashes it.
 packageExtensions:

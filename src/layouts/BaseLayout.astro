@@ -147,6 +147,24 @@ const viewedUser = Astro.locals.viewingAs ? Astro.locals.user : null;
       :global(.table.is-vcentered th) {
         vertical-align: middle;
       }
+
+      /* Bulma keeps page titles and breadcrumbs on one line, so a long one runs off the page. */
+      :global(main .level-left),
+      :global(main .level-left > .level-item) {
+        flex-shrink: 1;
+        overflow-wrap: anywhere;
+      }
+      :global(main .breadcrumb) {
+        white-space: normal;
+      }
+
+      /* Modal's footer slot arrives in a wrapper <div>, which hides Bulma's gap from the buttons. */
+      :global(.modal-card-foot > div) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+
       #site-banner {
         padding: 0.6rem 1.5rem;
         text-align: center;
