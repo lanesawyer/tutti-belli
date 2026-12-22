@@ -46,6 +46,7 @@ vi.mock("@lib/email", () => ({
   sendEmailChangeVerificationEmail: vi.fn().mockResolvedValue({ success: true }),
   sendEmailChangeRequestedEmail: vi.fn().mockResolvedValue({ success: true }),
   sendEmailVerificationEmail: vi.fn().mockResolvedValue({ success: true }),
+  sendNewSignupEmail: vi.fn().mockResolvedValue({ success: true }),
   sendPasswordResetEmail: vi.fn().mockResolvedValue({ success: true }),
   sendWelcomeEmail: vi.fn().mockResolvedValue({ success: true }),
   sendAddedToEnsembleEmail: vi.fn().mockResolvedValue({ success: true }),

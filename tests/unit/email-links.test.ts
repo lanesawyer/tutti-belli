@@ -28,6 +28,7 @@ import {
   sendAnnouncementEmail,
   sendEmailChangeVerificationEmail,
   sendEmailVerificationEmail,
+  sendNewSignupEmail,
   sendPasswordResetEmail,
   sendWelcomeEmail,
   sendAddedToEnsembleEmail,
@@ -56,6 +57,10 @@ async function sendAll(name: string, ensembleName: string, title: string, conten
     name,
   );
   await sendAccountExistsEmail("g@example.com", name);
+  await sendNewSignupEmail([{ email: "h@example.com", name: "Admin" }], {
+    name,
+    email: "new@example.com",
+  });
 }
 
 describe("escapeHtml / textToHtml / emailSubject", () => {
@@ -89,7 +94,7 @@ describe("email links", () => {
     vi.stubEnv("SITE_URL", SITE);
     await sendAll("A", "Choir", "Title", "Body");
 
-    expect(sent).toHaveLength(7);
+    expect(sent).toHaveLength(8);
     for (const email of sent) {
       expect(email.from).toBe("noreply@tuttibelli.org");
       const links = hrefs(email.html);
@@ -100,6 +105,8 @@ describe("email links", () => {
     expect(sent[3].html).toContain(`${SITE}/reset-password?token=welcome-token`);
     expect(sent[5].html).toContain(`${SITE}/ensembles/choir/announcements`);
     expect(hrefs(sent[6].html)).toEqual([`${SITE}/login`, `${SITE}/forgot-password`]);
+    expect(hrefs(sent[7].html)).toEqual([`${SITE}/admin`]);
+    expect(sent[7].html).toContain("new@example.com");
   });
 
   it("follow SITE_URL for a preview", async () => {
@@ -162,7 +169,7 @@ describe("email escaping", () => {
   it("escapes names, ensemble names, titles and announcement content in every email", async () => {
     await sendAll(EVIL, EVIL, EVIL, `${EVIL}\nsecond line`);
 
-    expect(sent).toHaveLength(7);
+    expect(sent).toHaveLength(8);
     sent.forEach((email, index) => {
       expect(email.html).not.toContain("<img");
       // The two verification emails go to unproven addresses and take no typed text at all.
