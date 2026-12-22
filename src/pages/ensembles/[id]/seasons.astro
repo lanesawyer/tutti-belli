@@ -13,12 +13,8 @@ import {
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
-import { loadEnsemblePage } from "@lib/ensemble";
-import {
-  getEnsembleSeasons,
-  getSeasonMembershipsWithUsers,
-  getEnsembleMembersBasic,
-} from "@lib/seasons";
+import { getActiveEnsembleMembers, loadEnsemblePage } from "@lib/ensemble";
+import { getEnsembleSeasons, getSeasonMembershipsWithUsers } from "@lib/seasons";
 
 const user = Astro.locals.user!;
 
@@ -58,7 +54,7 @@ if (createResult?.error) {
 }
 
 const seasons = await getEnsembleSeasons(ensemble.id);
-const allMembers = await getEnsembleMembersBasic(ensemble.id);
+const allMembers = await getActiveEnsembleMembers(ensemble.id);
 const seasonMemberships = await getSeasonMembershipsWithUsers(ensemble.id);
 
 const membershipsBySeasonId = seasonMemberships.reduce(

@@ -14,12 +14,8 @@ import {
 } from "astro-bulma";
 import type { Color } from "@lib/bulma";
 import { actions } from "astro:actions";
-import { loadEnsemblePage } from "@lib/ensemble";
-import {
-  getEnsembleGroups,
-  getGroupMembershipsWithUsers,
-  getEnsembleMembersBasic,
-} from "@lib/groups";
+import { getActiveEnsembleMembers, loadEnsemblePage } from "@lib/ensemble";
+import { getEnsembleGroups, getGroupMembershipsWithUsers } from "@lib/groups";
 
 const user = Astro.locals.user!;
 
@@ -59,7 +55,7 @@ if (createResult?.error) {
 }
 
 const groups = await getEnsembleGroups(ensemble.id);
-const allMembers = await getEnsembleMembersBasic(ensemble.id);
+const allMembers = await getActiveEnsembleMembers(ensemble.id);
 const groupMemberships = await getGroupMembershipsWithUsers(ensemble.id);
 
 const membershipsByGroupId = groupMemberships.reduce(

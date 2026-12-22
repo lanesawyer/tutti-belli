@@ -28,7 +28,9 @@ const page = await loadEnsemblePage(user, {
   pathname: Astro.url.pathname,
 });
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { ensemble, canonicalId, membership, isAdmin } = page;
+// A site admin can open any ensemble, but only its members RSVP.
+const isMember = membership?.status === "active";
 
 const createResult = Astro.getActionResult(actions.events.create);
 const deleteResult = Astro.getActionResult(actions.events.delete);
@@ -154,7 +156,7 @@ const pastEvents = allEvents.filter((e) => {
             <tbody>
               {upcomingEvents.map((event) => {
                 const scheduledDate = new Date(event.scheduledAt);
-                const rsvpOn = isRsvpEnabled(event);
+                const rsvpOn = isMember && isRsvpEnabled(event);
                 const userRsvp = rsvpOn ? (userRsvpMap.get(event.id) ?? null) : null;
                 return (
                   <tr>

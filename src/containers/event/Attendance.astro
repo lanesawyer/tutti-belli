@@ -25,7 +25,7 @@ const rsvpByUserId = new Map(rsvpRecords.map((r) => [r.userId, r.response as "ye
 
 const rsvpYesCount = rsvpRecords.filter((r) => r.response === "yes").length;
 const rsvpNoCount = rsvpRecords.filter((r) => r.response === "no").length;
-const rsvpNoResponseCount = allMembers.length - rsvpYesCount - rsvpNoCount;
+const rsvpNoResponseCount = allMembers.filter((m) => !rsvpByUserId.has(m.id)).length;
 ---
 
 <Box>
