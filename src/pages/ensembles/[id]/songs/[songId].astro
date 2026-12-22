@@ -14,6 +14,7 @@ import {
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { getSongDetailData, formatRuntime } from "@lib/songs";
 import { getAuditions } from "@lib/auditions";
+import { formatZonedDate } from "@lib/timezone";
 import { loadEnsemblePage } from "@lib/ensemble";
 import SongPdfFile from "@components/song/SongPdfFile.astro";
 import SongAudioFile from "@components/song/SongAudioFile.astro";
@@ -94,7 +95,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
       </Column>
       <Column size="half">
         <p class="heading">Added</p>
-        <p class="is-size-5">{new Date(song.createdAt).toLocaleDateString()}</p>
+        <p class="is-size-5">{formatZonedDate(song.createdAt, ensemble.timezone)}</p>
       </Column>
       {songParts.length > 0 && (
         <Column size="half">
@@ -188,7 +189,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
               name={file.name}
               category={file.category}
               uploaderName={file.uploaderName ?? ""}
-              uploadedAt={file.uploadedAt}
+              uploadedOn={formatZonedDate(file.uploadedAt, ensemble.timezone)}
               ensembleId={ensemble.id}
               {isAdmin}
             />
@@ -207,7 +208,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
               name={file.name}
               category={file.category}
               uploaderName={file.uploaderName ?? ""}
-              uploadedAt={file.uploadedAt}
+              uploadedOn={formatZonedDate(file.uploadedAt, ensemble.timezone)}
               ensembleId={ensemble.id}
               {isAdmin}
             />
@@ -226,7 +227,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
           category={file.category}
           url={file.url}
           uploaderName={file.uploaderName ?? ""}
-          uploadedAt={file.uploadedAt}
+          uploadedOn={formatZonedDate(file.uploadedAt, ensemble.timezone)}
           ensembleId={ensemble.id}
           {isAdmin}
         />

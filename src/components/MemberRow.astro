@@ -3,17 +3,19 @@ import { Button } from "astro-bulma";
 import { actions } from "astro:actions";
 import Avatar from "@components/Avatar.astro";
 import type { getEnsembleMembersWithUsers } from "@lib/ensemble";
+import { formatZonedDate } from "@lib/timezone";
 
 interface Props {
   member: Awaited<ReturnType<typeof getEnsembleMembersWithUsers>>[number];
   ensembleId: string;
   canonicalId: string;
   currentUserId: string;
+  timeZone: string;
   /** Site admins only: users who can't be viewed as. Null hides "View as". */
   viewAsBlocked: Set<string> | null;
 }
 
-const { member, ensembleId, canonicalId, currentUserId, viewAsBlocked } = Astro.props;
+const { member, ensembleId, canonicalId, currentUserId, timeZone, viewAsBlocked } = Astro.props;
 ---
 
 <tr>
@@ -27,7 +29,7 @@ const { member, ensembleId, canonicalId, currentUserId, viewAsBlocked } = Astro.
       {member.role === "admin" ? "Admin" : "Member"}
     </span>
   </td>
-  <td>{new Date(member.joinedAt).toLocaleDateString()}</td>
+  <td>{formatZonedDate(member.joinedAt, timeZone)}</td>
   {member.id !== currentUserId && (
     <td>
       <div class="buttons are-small">
