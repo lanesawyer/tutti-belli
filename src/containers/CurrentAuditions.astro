@@ -1,7 +1,7 @@
 ---
 import { Table, Tag } from "astro-bulma";
-import { getAuditions, isCurrentAudition } from "@lib/auditions";
-import { formatZonedDate } from "@lib/timezone";
+import { getAuditions, isCurrentAudition, type AuditionView } from "@lib/auditions";
+import { formatZonedDate, formatZonedTime } from "@lib/timezone";
 import DashboardSection from "@components/DashboardSection.astro";
 
 interface Props {
@@ -18,6 +18,22 @@ const current = (await getAuditions({ ensembleId, userId, isAdmin })).filter((a)
   isCurrentAudition(a),
 );
 if (current.length === 0) return;
+
+function summary(a: AuditionView) {
+  const upcoming = a.status === "open";
+  return [
+    a.songName,
+    upcoming &&
+      a.scheduledAt &&
+      `${formatZonedDate(a.scheduledAt, timeZone)} at ${formatZonedTime(a.scheduledAt, timeZone)}`,
+    upcoming && a.location,
+    a.acceptingSignups &&
+      a.signupDeadline &&
+      `Sign up by ${formatZonedDate(a.signupDeadline, timeZone)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 ---
 
 <DashboardSection
@@ -37,13 +53,7 @@ if (current.length === 0) return;
             >
               {a.title}
             </a>
-            <p class="is-size-7 has-text-grey">
-              {a.songName ?? ""}
-              {a.songName && a.acceptingSignups && a.signupDeadline && " · "}
-              {a.acceptingSignups &&
-                a.signupDeadline &&
-                `Sign up by ${formatZonedDate(a.signupDeadline, timeZone)}`}
-            </p>
+            <p class="is-size-7 has-text-grey">{summary(a)}</p>
           </td>
           <td class="has-text-right" style="vertical-align: middle;">
             {a.status === "closed" ? (

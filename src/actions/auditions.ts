@@ -10,13 +10,21 @@ import {
   setSignupSelected,
   removeSignup,
 } from "@lib/auditions";
-import { assertEnsembleAdmin, assertEnsembleMember, assertInEnsemble } from "./utils";
+import {
+  assertEnsembleAdmin,
+  assertEnsembleMember,
+  assertInEnsemble,
+  throwUserError,
+} from "./utils";
 
 const auditionFields = {
   ensembleId: z.string(),
   title: z.string().trim().min(1, "Title is required."),
   description: z.string().optional(),
   songId: z.string().optional(),
+  date: z.string().optional(),
+  time: z.string().optional(),
+  location: z.string().optional(),
   deadlineDate: z.string().optional(),
   deadlineTime: z.string().optional(),
 };
@@ -30,7 +38,11 @@ export const auditions = {
       if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
       await assertEnsembleAdmin(ensembleId, user);
       if (input.songId) await assertInEnsemble("song", input.songId, ensembleId);
-      await createAudition(ensembleId, input);
+      try {
+        await createAudition(ensembleId, input);
+      } catch (e) {
+        throwUserError("BAD_REQUEST", e);
+      }
     },
   }),
 
@@ -43,7 +55,11 @@ export const auditions = {
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("audition", auditionId, ensembleId);
       if (input.songId) await assertInEnsemble("song", input.songId, ensembleId);
-      await editAudition(auditionId, ensembleId, input);
+      try {
+        await editAudition(auditionId, ensembleId, input);
+      } catch (e) {
+        throwUserError("BAD_REQUEST", e);
+      }
     },
   }),
 

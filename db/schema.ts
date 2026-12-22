@@ -484,6 +484,8 @@ export const Audition = sqliteTable(
     songId: text("songId").references(() => Song.id, { onDelete: "set null" }),
     title: text("title").notNull(), // e.g. "Soprano solo, mm. 32-48"
     description: text("description"),
+    scheduledAt: date("scheduledAt"), // When the audition is held
+    location: text("location"),
     signupDeadline: date("signupDeadline"),
     status: text("status", { enum: ["open", "closed"] })
       .notNull()

@@ -18,6 +18,7 @@ import {
   withdrawFromAudition,
 } from "../../src/lib/auditions.ts";
 import { deleteSong, editSong } from "../../src/lib/songs.ts";
+import { UserError } from "../../src/lib/errors.ts";
 import { deleteAccount } from "../../src/lib/profile.ts";
 import { createUser, createEnsemble, createMembership, createSong } from "./fixtures.ts";
 
@@ -37,6 +38,28 @@ const view = async (ensembleId: string, userId: string, isAdmin: boolean) =>
   (await getAuditions({ ensembleId, userId, isAdmin }))[0];
 
 describe("auditions", () => {
+  it("stores when and where it is held, and closes signups at the start without a deadline", async () => {
+    const { ensemble, auditionId } = await setup();
+    await editAudition(auditionId, ensemble.id, {
+      title: "Alto solo",
+      date: "2026-10-10",
+      time: "18:30",
+      location: " Choir room ",
+    });
+    const audition = (await db.select().from(Audition).where(eq(Audition.id, auditionId)).get())!;
+    expect(audition.scheduledAt!.toISOString()).toBe("2026-10-11T01:30:00.000Z");
+    expect(audition.location).toBe("Choir room");
+    expect(isAcceptingSignups(audition, new Date("2026-10-11T01:29:00Z"))).toBe(true);
+    expect(isAcceptingSignups(audition, new Date("2026-10-11T01:31:00Z"))).toBe(false);
+  });
+
+  it("refuses an audition date without a start time", async () => {
+    const { ensemble } = await setup();
+    await expect(
+      createAudition(ensemble.id, { title: "Solo", date: "2026-10-10" }),
+    ).rejects.toThrow(UserError);
+  });
+
   it("keeps an audition current until two weeks after its results are posted", async () => {
     const { ensemble, alto, auditionId } = await setup();
     expect(isCurrentAudition(await view(ensemble.id, alto.id, false))).toBe(true);

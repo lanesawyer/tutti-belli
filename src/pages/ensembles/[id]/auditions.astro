@@ -1,23 +1,11 @@
 ---
-import {
-  Box,
-  Button,
-  Column,
-  Columns,
-  Icon,
-  Notification,
-  Select,
-  Table,
-  Tag,
-  TextInput,
-  Textarea,
-  Title,
-} from "astro-bulma";
+import { Box, Button, Icon, Notification, Table, Tag, Title } from "astro-bulma";
+import AuditionFields from "@components/AuditionFields.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
 import { loadEnsemblePage } from "@lib/ensemble";
 import { getAuditions, getAuditionSongOptions, type AuditionView } from "@lib/auditions";
-import { formatZonedDate, formatZonedTime, instantToZonedInputs } from "@lib/timezone";
+import { formatZonedDate, formatZonedTime } from "@lib/timezone";
 
 const user = Astro.locals.user!;
 const page = await loadEnsemblePage(user, {
@@ -68,15 +56,8 @@ const groups: [string, AuditionView[]][] = [
 const songs = isAdmin ? await getAuditionSongOptions(ensemble.id) : [];
 const preselectedSongId = Astro.url.searchParams.get("song") ?? "";
 
-function deadlineLabel(a: AuditionView) {
-  if (!a.signupDeadline) return null;
-  return `${formatZonedDate(a.signupDeadline, timeZone)} at ${formatZonedTime(a.signupDeadline, timeZone)}`;
-}
-
-function deadlineInputs(a: AuditionView) {
-  return a.signupDeadline
-    ? instantToZonedInputs(a.signupDeadline, timeZone)
-    : { date: "", time: "" };
+function whenLabel(instant: Date) {
+  return `${formatZonedDate(instant, timeZone)} at ${formatZonedTime(instant, timeZone)}`;
 }
 ---
 
@@ -99,50 +80,7 @@ function deadlineInputs(a: AuditionView) {
       <Box>
         <form method="POST" action={actions.auditions.create}>
           <input type="hidden" name="ensembleId" value={ensemble.id} />
-          <Columns>
-            <Column>
-              <TextInput
-                name="title"
-                label="Title *"
-                placeholder="Soprano solo, mm. 32–48"
-                required
-              />
-            </Column>
-            <Column>
-              <Select name="songId" label="Song">
-                <option value="">— Not for a specific song —</option>
-                {songs.map((s) => (
-                  <option value={s.id} selected={s.id === preselectedSongId}>
-                    {s.name}
-                  </option>
-                ))}
-              </Select>
-            </Column>
-          </Columns>
-          <Columns>
-            <Column>
-              <TextInput
-                name="deadlineDate"
-                label="Signup deadline"
-                type="date"
-                help="Optional. Leave blank to close signups by hand."
-              />
-            </Column>
-            <Column>
-              <TextInput
-                name="deadlineTime"
-                label="Deadline time"
-                type="time"
-                help={`${timeZone.replaceAll("_", " ")}. Defaults to 11:59 PM.`}
-              />
-            </Column>
-          </Columns>
-          <Textarea
-            name="description"
-            label="Details"
-            placeholder="What to prepare, when and where auditions happen, etc."
-            rows={3}
-          />
+          <AuditionFields songs={songs} timeZone={timeZone} selectedSongId={preselectedSongId} />
           <Button type="submit" color="primary">
             <Icon icon="fa-plus" />
             <span>Create Audition</span>
@@ -165,8 +103,6 @@ function deadlineInputs(a: AuditionView) {
           {heading}
         </Title>
         {list.map((a) => {
-          const deadline = deadlineLabel(a);
-          const inputs = deadlineInputs(a);
           const selectedNames = a.signups.filter((s) => s.selected);
           return (
             <Box id={`audition-${a.id}`}>
@@ -192,17 +128,34 @@ function deadlineInputs(a: AuditionView) {
                     ) : a.acceptingSignups ? (
                       <Tag color="success">Open</Tag>
                     ) : (
-                      <Tag color="warning">Deadline passed</Tag>
+                      <Tag color="warning">Signups closed</Tag>
                     )}
                     {(isAdmin || a.acceptingSignups) && <Tag>{a.signupCount} signed up</Tag>}
                   </div>
                 </div>
-                {deadline && (
+                {a.signupDeadline && (
                   <p class="is-size-7 has-text-grey">
-                    Signups {a.acceptingSignups ? "close" : "closed"} {deadline}
+                    Signups {a.acceptingSignups ? "close" : "closed"} {whenLabel(a.signupDeadline)}
                   </p>
                 )}
               </div>
+
+              {(a.scheduledAt || a.location) && (
+                <p class="mt-3">
+                  {a.scheduledAt && (
+                    <span class="icon-text mr-4">
+                      <Icon icon="fa-calendar-alt" />
+                      <span>{whenLabel(a.scheduledAt)}</span>
+                    </span>
+                  )}
+                  {a.location && (
+                    <span class="icon-text">
+                      <Icon icon="fa-map-marker-alt" />
+                      <span>{a.location}</span>
+                    </span>
+                  )}
+                </p>
+              )}
 
               {a.description && (
                 <p class="mt-3" style="white-space: pre-line;">
@@ -338,46 +291,7 @@ function deadlineInputs(a: AuditionView) {
                     <form method="POST" action={actions.auditions.edit} class="mt-3">
                       <input type="hidden" name="ensembleId" value={ensemble.id} />
                       <input type="hidden" name="auditionId" value={a.id} />
-                      <Columns>
-                        <Column>
-                          <TextInput name="title" label="Title *" value={a.title} required />
-                        </Column>
-                        <Column>
-                          <Select name="songId" label="Song">
-                            <option value="">— Not for a specific song —</option>
-                            {songs.map((s) => (
-                              <option value={s.id} selected={s.id === a.songId}>
-                                {s.name}
-                              </option>
-                            ))}
-                          </Select>
-                        </Column>
-                      </Columns>
-                      <Columns>
-                        <Column>
-                          <TextInput
-                            name="deadlineDate"
-                            label="Signup deadline"
-                            type="date"
-                            value={inputs.date}
-                          />
-                        </Column>
-                        <Column>
-                          <TextInput
-                            name="deadlineTime"
-                            label="Deadline time"
-                            type="time"
-                            value={inputs.time}
-                            help={timeZone.replaceAll("_", " ")}
-                          />
-                        </Column>
-                      </Columns>
-                      <Textarea
-                        name="description"
-                        label="Details"
-                        rows={3}
-                        value={a.description ?? ""}
-                      />
+                      <AuditionFields audition={a} songs={songs} timeZone={timeZone} />
                       <div class="buttons">
                         <Button type="submit" color="primary">
                           <Icon icon="fa-save" />

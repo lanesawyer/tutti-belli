@@ -21,12 +21,17 @@ test("admin posts an audition, a member signs up, and sees they were selected", 
     await page.getByText("New Audition", { exact: true }).click();
   }
   await page.locator('form[action*="auditions.create"] input[name="title"]').fill(title);
+  const createForm = page.locator('form[action*="auditions.create"]');
+  await createForm.locator('input[name="date"]').fill("2035-03-01");
+  await createForm.locator('input[name="time"]').fill("18:30");
+  await createForm.locator('input[name="location"]').fill("Choir room");
   await page.getByRole("button", { name: "Create Audition" }).click();
   await expect(page.locator(".notification.is-success")).toContainText("Audition created.");
 
   const memberContext = await browser.newContext({ storageState: "tests/e2e/.auth/user.json" });
   const member = await memberContext.newPage();
   await member.goto(AUDITIONS_URL);
+  await expect(auditionBox(member, title)).toContainText("Choir room");
   await auditionBox(member, title).getByRole("button", { name: "Sign Up" }).click();
   await expect(member.locator(".notification.is-success")).toContainText("You're signed up.");
   await expect(auditionBox(member, title)).not.toContainText("Test User");

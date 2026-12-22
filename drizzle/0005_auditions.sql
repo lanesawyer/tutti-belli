@@ -4,6 +4,8 @@ CREATE TABLE `Audition` (
 	`songId` text,
 	`title` text NOT NULL,
 	`description` text,
+	`scheduledAt` text,
+	`location` text,
 	`signupDeadline` text,
 	`status` text DEFAULT 'open' NOT NULL,
 	`closedAt` text,

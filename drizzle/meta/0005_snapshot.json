@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "ce966905-9a9c-48bc-905a-46f6bafcf103",
+  "id": "3dc2079b-2e32-4f9c-8223-e45aad2c8fe0",
   "prevId": "cb144f80-ca31-47df-8adc-ff37d4a5887d",
   "tables": {
     "Announcement": {
@@ -222,6 +222,20 @@
         },
         "description": {
           "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "scheduledAt": {
+          "name": "scheduledAt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "location": {
+          "name": "location",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

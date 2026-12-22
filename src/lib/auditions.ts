@@ -1,15 +1,17 @@
 import { db, eq, and, asc, desc, inArray, Audition, AuditionSignup, Song, User } from "@db";
+import { UserError } from "./errors";
 import { getEnsembleTimezone } from "./events";
 import { zonedTimeToInstant } from "./timezone";
 
 type AuditionRow = typeof Audition.$inferSelect;
 
-/** Open for signups: not closed by an admin and the deadline (if any) hasn't passed. */
+/** Open for signups: not closed by an admin, and not past the deadline or, without one, the start. */
 export function isAcceptingSignups(
-  audition: Pick<AuditionRow, "status" | "signupDeadline">,
+  audition: Pick<AuditionRow, "status" | "signupDeadline" | "scheduledAt">,
   now = new Date(),
 ): boolean {
-  return audition.status === "open" && (!audition.signupDeadline || audition.signupDeadline > now);
+  const cutoff = audition.signupDeadline ?? audition.scheduledAt;
+  return audition.status === "open" && (!cutoff || cutoff > now);
 }
 
 const RESULTS_ON_DASHBOARD_MS = 14 * 24 * 60 * 60 * 1000;
@@ -109,22 +111,29 @@ export interface AuditionInput {
   title: string;
   description?: string;
   songId?: string;
+  date?: string;
+  time?: string;
+  location?: string;
   deadlineDate?: string;
   deadlineTime?: string;
 }
 
 async function toColumns(ensembleId: string, input: AuditionInput) {
+  if (!input.date !== !input.time) {
+    throw new UserError("Enter both a date and a start time for the audition, or neither.");
+  }
+  const timeZone = await getEnsembleTimezone(ensembleId);
+  const scheduledAt =
+    input.date && input.time ? zonedTimeToInstant(input.date, input.time, timeZone) : null;
   const signupDeadline = input.deadlineDate
-    ? zonedTimeToInstant(
-        input.deadlineDate,
-        input.deadlineTime || "23:59",
-        await getEnsembleTimezone(ensembleId),
-      )
+    ? zonedTimeToInstant(input.deadlineDate, input.deadlineTime || "23:59", timeZone)
     : null;
   return {
     title: input.title.trim(),
     description: input.description?.trim() || null,
     songId: input.songId || null,
+    scheduledAt,
+    location: input.location?.trim() || null,
     signupDeadline,
   };
 }
