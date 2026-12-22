@@ -20,6 +20,7 @@ import { deleteImage, deleteStorageFile } from "../../src/lib/storage.ts";
 import { deleteEnsemble } from "../../src/lib/admin.ts";
 import { createAudition, signUpForAudition } from "../../src/lib/auditions.ts";
 import {
+  createArrangement,
   createUser,
   createEnsemble,
   createMembership,
@@ -65,6 +66,7 @@ async function fullEnsemble(adminId: string, memberId: string) {
     await createAudition(ensembleId, { title: "Solo", songId: song!.id }),
     memberId,
   );
+  await createArrangement(ensembleId, memberId);
   const task = await createTask(ensembleId, { seasonId: season!.id });
   await createTaskCompletion(task!.id, memberId, adminId);
   await db.insert(Attendance).values({
@@ -104,6 +106,9 @@ describe("deleteEnsemble", () => {
     expect(await db.select().from(Ensemble).where(eq(Ensemble.id, doomed)).get()).toBeUndefined();
     expect(await db.select().from(Song).where(eq(Song.ensembleId, doomed)).all()).toHaveLength(0);
     expect(deleteStorageFile).toHaveBeenCalledWith(`${doomed}/songs/score.pdf`);
+    const deletedKeys = vi.mocked(deleteStorageFile).mock.calls.map(([key]) => key);
+    expect(deletedKeys.filter((key) => key.startsWith(`${doomed}/arrangements/`))).toHaveLength(1);
+    expect(deletedKeys.filter((key) => key.startsWith(kept))).toHaveLength(0);
     expect(deleteStorageFile).not.toHaveBeenCalledWith("https://example.com/recording");
     expect(deleteImage).toHaveBeenCalledWith("/images/ensembles/x.png");
 

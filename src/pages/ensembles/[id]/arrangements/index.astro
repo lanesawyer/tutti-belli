@@ -1,0 +1,181 @@
+---
+import { Box, Button, Icon, Modal, Notification, Select, Table, Tag, Title } from "astro-bulma";
+import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
+import ArrangementFields from "@components/ArrangementFields.astro";
+import ArrangementFilePicker from "@components/ArrangementFilePicker.astro";
+import { actions } from "astro:actions";
+import { getEnsembleParts, loadEnsemblePage } from "@lib/ensemble";
+import { getEnsembleGroups } from "@lib/groups";
+import { formatRuntime } from "@lib/songs";
+import { formatZonedDate } from "@lib/timezone";
+import { canReviewArrangements, getEnsembleArrangements, STATUS_TAGS } from "@lib/arrangements";
+
+const user = Astro.locals.user!;
+const page = await loadEnsemblePage(user, {
+  id: Astro.params.id,
+  method: Astro.request.method,
+  pathname: Astro.url.pathname,
+});
+if (page.response) return page.response;
+const { ensemble, canonicalId, isAdmin } = page;
+
+const canReview = isAdmin || (await canReviewArrangements(ensemble.id, user));
+
+const setReviewGroupResult = Astro.getActionResult(actions.arrangements.setReviewGroup);
+if (setReviewGroupResult && !setReviewGroupResult.error) {
+  return Astro.redirect(`/ensembles/${canonicalId}/arrangements`);
+}
+
+let message = Astro.url.searchParams.get("submitError") ?? "";
+let messageType: "success" | "danger" | undefined = message ? "danger" : undefined;
+
+if (setReviewGroupResult?.error) {
+  message = setReviewGroupResult.error.message ?? "Failed to update review group.";
+  messageType = "danger";
+}
+
+const arrangements = await getEnsembleArrangements(ensemble.id, canReview ? undefined : user.id);
+const parts = await getEnsembleParts(ensemble.id);
+const groups = isAdmin ? await getEnsembleGroups(ensemble.id) : [];
+const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupId) ?? null;
+---
+
+<EnsemblePageLayout
+  title={`Arrangements - ${ensemble.name}`}
+  ensembleName={ensemble.name}
+  ensembleId={canonicalId}
+  pageTitle="Arrangements"
+  pageSubtitle="Submit arrangements for review before they join the music library"
+  message={message}
+  messageType={messageType}
+  isAdmin={isAdmin}
+>
+  <Button slot="action" color="primary" id="submit-arrangement-btn">
+    <Icon icon="fa-plus" />
+    <span>Submit Arrangement</span>
+  </Button>
+
+  {isAdmin && (
+    <Box>
+      <Title as="h3" size={5}>
+        <span class="icon-text">
+          <Icon icon="fa-user-check" />
+          <span>Review Group</span>
+        </span>
+      </Title>
+      <p class="mb-3">
+        Members of this group (e.g. an Artistic Guild) can see all submitted arrangements, leave
+        feedback, and approve or decline them.
+        {!reviewGroup && " No group is assigned yet, so only admins can review."}
+      </p>
+      <form
+        method="POST"
+        action={actions.arrangements.setReviewGroup}
+        class="field has-addons mb-0"
+      >
+        <input type="hidden" name="ensembleId" value={ensemble.id} />
+        <Select name="groupId" aria-label="Review group" standalone>
+          <option value="">None (admins only)</option>
+          {groups.map((group) => (
+            <option value={group.id} selected={group.id === ensemble.arrangementReviewGroupId}>
+              {group.name}
+            </option>
+          ))}
+        </Select>
+        <div class="control">
+          <Button type="submit" color="info">
+            Save
+          </Button>
+        </div>
+      </form>
+    </Box>
+  )}
+
+  {!canReview && (
+    <Notification color="info" light>
+      You're viewing your own submissions. Arrangements are reviewed by the ensemble's review group
+      before being added to the music library.
+    </Notification>
+  )}
+
+  {arrangements.length === 0 ? (
+    <Notification color="info" light>
+      {canReview ? "No arrangements have been submitted yet." : "You haven't submitted any yet."}{" "}
+      Click "Submit Arrangement" to send one in for review.
+    </Notification>
+  ) : (
+    <Table>
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Arranger</th>
+          <th>Runtime</th>
+          <th>Parts</th>
+          {canReview && <th>Submitted By</th>}
+          <th>Versions</th>
+          <th>Status</th>
+          <th>Submitted</th>
+        </tr>
+      </thead>
+      <tbody>
+        {arrangements.map((arrangement) => (
+          <tr>
+            <td>
+              <a href={`/ensembles/${canonicalId}/arrangements/${arrangement.id}`}>
+                <strong>{arrangement.title}</strong>
+              </a>
+              {arrangement.composer && (
+                <p class="has-text-grey is-size-7">{arrangement.composer}</p>
+              )}
+            </td>
+            <td>{arrangement.arranger ?? "-"}</td>
+            <td>{formatRuntime(arrangement.runTime)}</td>
+            <td>{arrangement.parts.join(", ") || "-"}</td>
+            {canReview && <td>{arrangement.submitterName ?? "Former member"}</td>}
+            <td>{arrangement.versionCount}</td>
+            <td>
+              <Tag color={STATUS_TAGS[arrangement.status].color}>
+                {STATUS_TAGS[arrangement.status].label}
+              </Tag>
+            </td>
+            <td>{formatZonedDate(arrangement.createdAt, ensemble.timezone)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </Table>
+  )}
+
+  <Fragment slot="modals">
+    <Modal id="submit-modal" title="Submit Arrangement">
+      <form
+        id="submitArrangementForm"
+        method="POST"
+        action={`/ensembles/${canonicalId}/arrangements/submit`}
+        enctype="multipart/form-data"
+        data-submit-once
+      >
+        <input type="hidden" name="id" value={crypto.randomUUID()} />
+        <ArrangementFields idPrefix="submit" parts={parts} />
+        <ArrangementFilePicker id="submit-files" />
+      </form>
+
+      <div slot="footer">
+        <Button type="submit" form="submitArrangementForm" color="primary">
+          <Icon icon="fa-paper-plane" />
+          <span>Submit for Review</span>
+        </Button>
+        <Button type="button" data-modal-close>
+          Cancel
+        </Button>
+      </div>
+    </Modal>
+
+    <script>
+      document.addEventListener("astro:page-load", () => {
+        document.getElementById("submit-arrangement-btn")?.addEventListener("click", () => {
+          document.getElementById("submit-modal")?.classList.add("is-active");
+        });
+      });
+    </script>
+  </Fragment>
+</EnsemblePageLayout>

@@ -5,13 +5,20 @@ interface Props {
   src: string;
   title?: string;
   id?: string;
+  /** "none" waits for play before fetching anything, for players that start out hidden. */
+  preload?: "metadata" | "none";
 }
 
-const { src, title, id = `audio-player-${Math.random().toString(36).slice(2, 8)}` } = Astro.props;
+const {
+  src,
+  title,
+  id = `audio-player-${Math.random().toString(36).slice(2, 8)}`,
+  preload = "metadata",
+} = Astro.props;
 ---
 
 <div class="audio-player box p-4" data-audio-player data-id={id}>
-  <audio data-audio src={src} preload="metadata"></audio>
+  <audio data-audio src={src} preload={preload}></audio>
 
   {title && <p class="has-text-weight-semibold mb-3 has-text-centered">{title}</p>}
 

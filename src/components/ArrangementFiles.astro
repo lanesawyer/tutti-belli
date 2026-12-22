@@ -1,0 +1,59 @@
+---
+/** One version's files: scores with a viewer, then recordings with a player each. */
+import { Button, Column, Columns, Icon, Tag } from "astro-bulma";
+import AudioPlayer from "@components/song/AudioPlayer.astro";
+import PdfViewer from "@components/PdfViewer.astro";
+import { isAudioFile } from "@lib/arrangement-files";
+
+interface Props {
+  files: { id: string; fileName: string; label: string; isNew: boolean }[];
+  /** For files that start out hidden: recordings aren't fetched until played. */
+  lazy?: boolean;
+}
+
+const { files, lazy = false } = Astro.props;
+const groups = [
+  { files: files.filter((file) => !isAudioFile(file.fileName)), audio: false },
+  { files: files.filter((file) => isAudioFile(file.fileName)), audio: true },
+].filter((group) => group.files.length > 0);
+---
+
+{groups.map((group) => (
+  <Columns multiline class="mt-1 mb-0">
+    {group.files.map((file) => (
+      <Column class={group.audio && group.files.length > 1 ? "is-half-desktop" : "is-full"}>
+        <div class="is-flex is-align-items-center mb-1" style="gap: 0.5rem;">
+          <Icon icon={group.audio ? "fa-music" : "fa-file-pdf"} size="small" />
+          <span
+            class="has-text-weight-medium"
+            style="flex: 1; min-width: 0; overflow-wrap: anywhere;"
+          >
+            {file.label}
+            {file.isNew && (
+              <Tag size="small" color="success" light class="ml-2">
+                new
+              </Tag>
+            )}
+          </span>
+          <Button
+            href={`/arrangement-files/${file.id}`}
+            size="small"
+            title={`Download ${file.fileName}`}
+            aria-label={`Download ${file.label}`}
+          >
+            <Icon icon="fa-download" size="small" />
+          </Button>
+        </div>
+        {group.audio ? (
+          <AudioPlayer
+            src={`/arrangement-files/${file.id}?inline`}
+            id={`audio-${file.id}`}
+            preload={lazy ? "none" : "metadata"}
+          />
+        ) : (
+          <PdfViewer src={`/arrangement-files/${file.id}?inline`} />
+        )}
+      </Column>
+    ))}
+  </Columns>
+))}

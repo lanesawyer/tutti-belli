@@ -10,6 +10,7 @@ import {
   type OwnedKind,
 } from "../../src/lib/ownership.ts";
 import {
+  createArrangement,
   createUser,
   createEnsemble,
   createInvite,
@@ -56,8 +57,12 @@ async function ensembleWithEverything(adminId: string) {
   const auditionSignupId = crypto.randomUUID();
   await db.insert(AuditionSignup).values({ id: auditionSignupId, auditionId, userId: member.id });
 
+  const arrangement = await createArrangement(ensemble.id, adminId);
+
   const ids: Record<OwnedKind, string> = {
     announcement: announcementId,
+    arrangement: arrangement.id,
+    arrangementVersion: arrangement.versionId,
     attendance: attendanceId,
     audition: auditionId,
     auditionSignup: auditionSignupId,

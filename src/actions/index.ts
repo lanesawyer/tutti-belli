@@ -11,6 +11,7 @@ import { groups } from "./groups";
 import { seasons } from "./seasons";
 import { announcements } from "./announcements";
 import { auditions } from "./auditions";
+import { arrangements } from "./arrangements";
 
 export const server = {
   profile,
@@ -26,4 +27,5 @@ export const server = {
   seasons,
   announcements,
   auditions,
+  arrangements,
 };

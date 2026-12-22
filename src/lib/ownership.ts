@@ -4,6 +4,8 @@ import {
   and,
   inArray,
   Announcement,
+  Arrangement,
+  ArrangementVersion,
   Attendance,
   Audition,
   AuditionSignup,
@@ -22,6 +24,8 @@ import {
 
 export type OwnedKind =
   | "announcement"
+  | "arrangement"
+  | "arrangementVersion"
   | "attendance"
   | "audition"
   | "auditionSignup"
@@ -53,6 +57,12 @@ function ownerQuery(kind: OwnedKind, id: string) {
         .select({ ensembleId: Announcement.ensembleId })
         .from(Announcement)
         .where(eq(Announcement.id, id))
+        .get();
+    case "arrangement":
+      return db
+        .select({ ensembleId: Arrangement.ensembleId })
+        .from(Arrangement)
+        .where(eq(Arrangement.id, id))
         .get();
     case "audition":
       return db
@@ -100,6 +110,13 @@ function ownerQuery(kind: OwnedKind, id: string) {
         .from(SongFile)
         .innerJoin(Song, eq(SongFile.songId, Song.id))
         .where(eq(SongFile.id, id))
+        .get();
+    case "arrangementVersion":
+      return db
+        .select({ ensembleId: Arrangement.ensembleId })
+        .from(ArrangementVersion)
+        .innerJoin(Arrangement, eq(ArrangementVersion.arrangementId, Arrangement.id))
+        .where(eq(ArrangementVersion.id, id))
         .get();
     case "auditionSignup":
       return db

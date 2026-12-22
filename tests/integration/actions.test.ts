@@ -29,11 +29,12 @@ import { INPUT_SCHEMA, isInputError } from "../support/astro-actions.ts";
 import { callAction, type Fields } from "../support/actions.ts";
 import { matrix, type Access, type MatrixEntry } from "../support/action-matrix.ts";
 import { createWorld, WORLD_PASSWORD, type World, type WorldUser } from "../support/world.ts";
-import { createTask, createUser } from "./fixtures.ts";
+import { createArrangement, createTask, createUser } from "./fixtures.ts";
 
 vi.mock("@lib/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@lib/storage")>()),
   uploadSongFile: vi.fn().mockResolvedValue("ensemble/songs/uploaded.pdf"),
+  copyArrangementToSongs: vi.fn().mockResolvedValue("ensemble/songs/copied.pdf"),
   uploadImage: vi.fn().mockResolvedValue("/images/avatars/uploaded.png"),
   deleteImage: vi.fn().mockResolvedValue(undefined),
   deleteStorageFile: vi.fn().mockResolvedValue(undefined),
@@ -230,6 +231,67 @@ describe("input validation", () => {
       { user: w.a.admin },
     );
     expect(isInputError(error)).toBe(true);
+  });
+});
+
+describe("arrangements", () => {
+  const fieldsFor = (arrangement: { id: string; versionId: string }) => ({
+    ensembleId: w.a.ensemble.id,
+    arrangementId: arrangement.id,
+    versionId: arrangement.versionId,
+    content: "Lovely",
+    title: "Renamed",
+    reason: "Too high",
+  });
+
+  it("lets submitters comment on, edit and withdraw their own, but not decide on it", async () => {
+    const fields = fieldsFor(await createArrangement(w.a.ensemble.id, w.a.member.id));
+    const as = { user: w.a.member };
+    expect((await callAction(actions["arrangements.comment"], fields, as)).error).toBeUndefined();
+    await expectRejected("arrangements.approve", fields, w.a.member, ["FORBIDDEN"]);
+    await expectRejected("arrangements.decline", fields, w.a.member, ["FORBIDDEN"]);
+    await expectRejected("arrangements.reopen", fields, w.a.member, ["FORBIDDEN"]);
+    expect((await callAction(actions["arrangements.update"], fields, as)).error).toBeUndefined();
+    expect((await callAction(actions["arrangements.delete"], fields, as)).error).toBeUndefined();
+  });
+
+  it("doesn't let submitters withdraw an approved arrangement", async () => {
+    const approved = await createArrangement(w.a.ensemble.id, w.a.member.id, {
+      status: "approved",
+    });
+    await expectRejected("arrangements.delete", fieldsFor(approved), w.a.member, ["FORBIDDEN"]);
+  });
+
+  it("lets the review group comment and decide, but not edit or delete", async () => {
+    await callAction(
+      actions["arrangements.setReviewGroup"],
+      { ensembleId: w.a.ensemble.id, groupId: w.a.group.id },
+      { user: w.a.admin },
+    );
+    const fields = fieldsFor(w.a.arrangement);
+    const as = { user: w.a.member };
+    expect((await callAction(actions["arrangements.comment"], fields, as)).error).toBeUndefined();
+    await expectRejected("arrangements.delete", fields, w.a.member, ["FORBIDDEN"]);
+    await expectRejected("arrangements.update", fields, w.a.member, ["FORBIDDEN"]);
+    // The admin submitted it, and now has someone else to review it.
+    for (const action of ["approve", "decline", "reopen"]) {
+      await expectRejected(`arrangements.${action}`, fields, w.a.admin, ["FORBIDDEN"]);
+    }
+    expect((await callAction(actions["arrangements.approve"], fields, as)).error).toBeUndefined();
+  });
+
+  it("clears the review group when none is chosen", async () => {
+    const set = (groupId: string) =>
+      callAction(
+        actions["arrangements.setReviewGroup"],
+        { ensembleId: w.a.ensemble.id, groupId },
+        { user: w.a.admin },
+      );
+    await set(w.a.group.id);
+    expect((await set("")).error).toBeUndefined();
+    await expectRejected("arrangements.approve", fieldsFor(w.a.arrangement), w.a.member, [
+      "FORBIDDEN",
+    ]);
   });
 });
 

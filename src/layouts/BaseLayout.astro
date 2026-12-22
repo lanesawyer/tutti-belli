@@ -240,6 +240,8 @@ const viewedUser = Astro.locals.viewingAs ? Astro.locals.user : null;
 
 <script>
   import { installConfirmHandler } from "@lib/confirm";
+  import { installSubmitOnceHandler } from "@lib/submit-once";
 
   installConfirmHandler(document, (message) => window.confirm(message));
+  installSubmitOnceHandler(document);
 </script>

@@ -3,6 +3,7 @@ import { hashPassword } from "@lib/auth";
 import { createAudition } from "@lib/auditions";
 import {
   createAnnouncement,
+  createArrangement,
   createAttendance,
   createEnsemble,
   createEnsembleLink,
@@ -71,6 +72,9 @@ async function createWorldEnsemble(label: string) {
   const auditionId = await createAudition(ensemble.id, { title: `Audition ${label}` });
   const auditionSignupId = crypto.randomUUID();
   await db.insert(AuditionSignup).values({ id: auditionSignupId, auditionId, userId: admin.id });
+  const arrangement = await createArrangement(ensemble.id, admin.id, {
+    title: `Arrangement ${label}`,
+  });
   const invite = await createInvite(ensemble.id, admin.id);
   const link = await createEnsembleLink(ensemble.id);
 
@@ -98,6 +102,7 @@ async function createWorldEnsemble(label: string) {
     announcement,
     auditionId,
     auditionSignupId,
+    arrangement,
     invite,
     link,
   };

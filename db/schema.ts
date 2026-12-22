@@ -6,6 +6,7 @@ import {
   sqliteTable,
   text,
   uniqueIndex,
+  type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 
 // Mirrors @astrojs/db's date column exactly: stored as TEXT (ISO-8601),
@@ -47,6 +48,12 @@ export const Ensemble = sqliteTable("Ensemble", {
   checkInStartMinutes: integer("checkInStartMinutes").notNull().default(30), // Minutes before event check-in opens
   checkInEndMinutes: integer("checkInEndMinutes").notNull().default(15), // Minutes after event start check-in closes
   timezone: text("timezone").notNull().default("America/Los_Angeles"), // IANA zone that event times are entered and shown in
+  // Group whose members review submitted arrangements; null means only admins do. The return type
+  // is annotated because Ensemble and Group reference each other.
+  arrangementReviewGroupId: text("arrangementReviewGroupId").references(
+    (): AnySQLiteColumn => Group.id,
+    { onDelete: "set null" },
+  ),
   createdBy: text("createdBy").references(() => User.id, { onDelete: "set null" }),
   createdAt: date("createdAt").notNull().default(NOW),
 });
@@ -516,4 +523,101 @@ export const AuditionSignup = sqliteTable(
     uniqueIndex("AuditionSignup_auditionId_userId_unique").on(t.auditionId, t.userId),
     index("AuditionSignup_userId_idx").on(t.userId),
   ],
+);
+
+export const Arrangement = sqliteTable(
+  "Arrangement",
+  {
+    id: text("id").primaryKey(),
+    ensembleId: text("ensembleId")
+      .notNull()
+      .references(() => Ensemble.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    composer: text("composer"),
+    arranger: text("arranger"),
+    runTime: integer("runTime"), // Runtime in seconds
+    notes: text("notes"),
+    status: text("status", { enum: ["in_review", "approved", "declined"] })
+      .notNull()
+      .default("in_review"),
+    submittedBy: text("submittedBy").references(() => User.id, { onDelete: "set null" }),
+    approvedSongId: text("approvedSongId").references(() => Song.id, { onDelete: "set null" }), // Song created when adopted into the library
+    createdAt: date("createdAt").notNull().default(NOW),
+  },
+  (t) => [
+    index("Arrangement_ensembleId_idx").on(t.ensembleId),
+    index("Arrangement_submittedBy_idx").on(t.submittedBy),
+    index("Arrangement_approvedSongId_idx").on(t.approvedSongId),
+  ],
+);
+
+export const ArrangementPart = sqliteTable(
+  "ArrangementPart",
+  {
+    id: text("id").primaryKey(),
+    arrangementId: text("arrangementId")
+      .notNull()
+      .references(() => Arrangement.id, { onDelete: "cascade" }),
+    partId: text("partId")
+      .notNull()
+      .references(() => Part.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    uniqueIndex("ArrangementPart_arrangementId_partId_unique").on(t.arrangementId, t.partId),
+    index("ArrangementPart_partId_idx").on(t.partId),
+  ],
+);
+
+export const ArrangementVersion = sqliteTable(
+  "ArrangementVersion",
+  {
+    id: text("id").primaryKey(),
+    arrangementId: text("arrangementId")
+      .notNull()
+      .references(() => Arrangement.id, { onDelete: "cascade" }),
+    versionNumber: integer("versionNumber").notNull(),
+    notes: text("notes"), // What changed in this version
+    uploadedBy: text("uploadedBy").references(() => User.id, { onDelete: "set null" }),
+    uploadedAt: date("uploadedAt").notNull().default(NOW),
+  },
+  (t) => [
+    uniqueIndex("ArrangementVersion_arrangementId_versionNumber_unique").on(
+      t.arrangementId,
+      t.versionNumber,
+    ),
+  ],
+);
+
+export const ArrangementFile = sqliteTable(
+  "ArrangementFile",
+  {
+    id: text("id").primaryKey(),
+    versionId: text("versionId")
+      .notNull()
+      .references(() => ArrangementVersion.id, { onDelete: "cascade" }),
+    fileName: text("fileName").notNull(),
+    label: text("label"), // What the uploader called it, such as "Soprano track"; null shows fileName
+    // Object key in file storage. A file carried over to the next version keeps the same key.
+    url: text("url").notNull(),
+    sortOrder: integer("sortOrder").notNull().default(0),
+  },
+  (t) => [index("ArrangementFile_versionId_idx").on(t.versionId)],
+);
+
+export const ArrangementComment = sqliteTable(
+  "ArrangementComment",
+  {
+    id: text("id").primaryKey(),
+    versionId: text("versionId")
+      .notNull()
+      .references(() => ArrangementVersion.id, { onDelete: "cascade" }),
+    userId: text("userId").references(() => User.id, { onDelete: "set null" }),
+    // "decline" is the reason given when a reviewer declined the arrangement.
+    kind: text("kind", { enum: ["feedback", "decline"] })
+      .notNull()
+      .default("feedback"),
+    content: text("content").notNull(),
+    createdAt: date("createdAt").notNull().default(NOW),
+  },
+  (t) => [index("ArrangementComment_versionId_idx").on(t.versionId)],
 );

@@ -1,0 +1,87 @@
+---
+/** The details of an arrangement, for submitting one and for editing it later. */
+import { Checkbox, TextInput, Textarea } from "astro-bulma";
+
+interface Props {
+  idPrefix: string;
+  parts: { id: string; name: string }[];
+  arrangement?: {
+    title: string;
+    composer: string | null;
+    arranger: string | null;
+    runTime: number | null;
+    notes: string | null;
+    parts: { id: string }[];
+  };
+}
+
+const { idPrefix, parts, arrangement } = Astro.props;
+const runTime = arrangement?.runTime ?? null;
+const selected = new Set(arrangement?.parts.map((part) => part.id));
+---
+
+<TextInput name="title" label="Title *" value={arrangement?.title} required />
+<TextInput name="composer" label="Composer" value={arrangement?.composer ?? undefined} />
+<TextInput name="arranger" label="Arranger" value={arrangement?.arranger ?? undefined} />
+
+<div class="field">
+  <label class="label">Runtime</label>
+  <div class="field has-addons">
+    <div class="control">
+      <TextInput
+        name="runTimeMinutes"
+        type="number"
+        placeholder="Min"
+        aria-label="Runtime minutes"
+        min="0"
+        value={runTime === null ? undefined : String(Math.floor(runTime / 60))}
+        style="width: 80px;"
+        standalone
+      />
+    </div>
+    <div class="control">
+      <span class="button is-static">:</span>
+    </div>
+    <div class="control">
+      <TextInput
+        name="runTimeSeconds"
+        type="number"
+        placeholder="Sec"
+        aria-label="Runtime seconds"
+        min="0"
+        max="59"
+        value={runTime === null ? undefined : String(runTime % 60)}
+        style="width: 80px;"
+        standalone
+      />
+    </div>
+  </div>
+  <p class="help">Leave blank if unknown</p>
+</div>
+
+{parts.length > 0 && (
+  <div class="field">
+    <label class="label">Parts</label>
+    <div class="control">
+      {parts.map((part) => (
+        <Checkbox
+          name="parts"
+          id={`${idPrefix}-part-${part.id}`}
+          value={part.id}
+          label={part.name}
+          checked={selected.has(part.id)}
+          class="is-block mb-2"
+        />
+      ))}
+    </div>
+    <p class="help">Select which parts this arrangement is written for</p>
+  </div>
+)}
+
+<Textarea
+  name="notes"
+  label="Notes for reviewers"
+  rows={3}
+  placeholder="Anything the review group should know about this arrangement"
+  value={arrangement?.notes ?? undefined}
+/>
