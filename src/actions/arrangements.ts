@@ -134,7 +134,7 @@ export const arrangements = {
       const user = context.locals.user;
       if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
       await assertCanDecide(ensembleId, arrangementId, user);
-      const { error } = await reopenArrangement(arrangementId);
+      const { error } = await reopenArrangement(arrangementId, user.id);
       if (error) throw new ActionError({ code: "BAD_REQUEST", message: error });
     },
   }),

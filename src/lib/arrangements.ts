@@ -28,6 +28,7 @@ import {
   validateSongFile,
 } from "./storage";
 import { isAudioFile, uploadProblem, type ArrangementUpload } from "./arrangement-files";
+import { notifyArrangementEvent } from "./arrangement-notifications";
 import { getArrangementReviewers } from "./arrangement-reviewers";
 import { getEnsembleAccess } from "./ensemble";
 import { partsInEnsemble } from "./ownership";
@@ -158,6 +159,21 @@ export async function getEnsembleArrangements(ensembleId: string, submittedBy?: 
     versionCount: versionCounts.find((v) => v.arrangementId === arrangement.id)?.versions ?? 0,
     parts: parts.filter((p) => p.arrangementId === arrangement.id).map((p) => p.name),
   }));
+}
+
+/**
+ * What the ensemble dashboard shows someone: arrangements waiting for them to review, longest
+ * waiting first, and their own that aren't approved yet.
+ */
+export async function getDashboardArrangements(ensembleId: string, user: Viewer) {
+  const canReview = await canReviewArrangements(ensembleId, user);
+  const open = (await getEnsembleArrangements(ensembleId, canReview ? undefined : user.id)).filter(
+    (a) => a.status !== "approved",
+  );
+  return {
+    toReview: open.filter((a) => a.submittedBy !== user.id && a.status === "in_review").reverse(),
+    mine: open.filter((a) => a.submittedBy === user.id),
+  };
 }
 
 export async function getArrangementById(arrangementId: string): Promise<ArrangementRow | null> {
@@ -417,6 +433,7 @@ export async function submitArrangement(
     throw cause;
   }
 
+  await notifyArrangementEvent(arrangementId, userId, { type: "submitted" });
   return { arrangementId };
 }
 
@@ -526,6 +543,7 @@ export async function addArrangementVersion(
     throw cause;
   }
 
+  await notifyArrangementEvent(arrangementId, userId, { type: "version", notes });
   return {};
 }
 
@@ -534,9 +552,13 @@ export async function addArrangementComment(
   userId: string,
   content: string,
 ): Promise<void> {
+  const arrangement = await getArrangementByVersion(versionId);
+  if (!arrangement) return;
+  const trimmed = content.trim();
   await db
     .insert(ArrangementComment)
-    .values({ id: crypto.randomUUID(), versionId, userId, content: content.trim() });
+    .values({ id: crypto.randomUUID(), versionId, userId, content: trimmed });
+  await notifyArrangementEvent(arrangement.id, userId, { type: "feedback", content: trimmed });
 }
 
 /** Sets which group reviews an ensemble's arrangements. With null, only admins can. */
@@ -625,6 +647,7 @@ export async function approveArrangement(
     throw error;
   }
 
+  await notifyArrangementEvent(arrangementId, approvedBy, { type: "approved" });
   return { songId };
 }
 
@@ -655,16 +678,21 @@ export async function declineArrangement(
       content,
     });
   }
+  await notifyArrangementEvent(arrangementId, declinedBy, { type: "declined", reason: content });
   return {};
 }
 
 /** Puts a declined arrangement back in review without needing a new version. */
-export async function reopenArrangement(arrangementId: string): Promise<{ error?: string }> {
+export async function reopenArrangement(
+  arrangementId: string,
+  reopenedBy: string,
+): Promise<{ error?: string }> {
   const reopened = await db
     .update(Arrangement)
     .set({ status: "in_review" })
     .where(and(eq(Arrangement.id, arrangementId), eq(Arrangement.status, "declined")));
   if (reopened.rowsAffected === 0) return { error: "Only a declined arrangement can be reopened." };
+  await notifyArrangementEvent(arrangementId, reopenedBy, { type: "reopened" });
   return {};
 }
 

@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import type { ArrangementEvent } from "./arrangement-notifications";
 import { siteLink } from "./site-url";
 
 interface SendParams {
@@ -172,6 +173,64 @@ export async function sendAnnouncementEmail(
       `,
     })),
     "announcement emails",
+  );
+}
+
+const ARRANGEMENT_EMAILS: Record<ArrangementEvent["type"], { heading: string; did: string }> = {
+  submitted: { heading: "New arrangement to review", did: "submitted a new arrangement:" },
+  version: { heading: "New version to review", did: "uploaded a new version of" },
+  feedback: { heading: "New feedback", did: "left feedback on" },
+  approved: {
+    heading: "Arrangement approved",
+    did: "approved this arrangement and added it to the song library:",
+  },
+  declined: { heading: "Arrangement declined", did: "declined" },
+  reopened: { heading: "Back in review", did: "reopened the review of" },
+};
+
+/** Tells reviewers or the submitter what just happened to an arrangement. */
+export async function sendArrangementEmail(
+  recipients: { email: string; name: string }[],
+  details: {
+    ensembleName: string;
+    path: string;
+    title: string;
+    actorName: string;
+    event: ArrangementEvent;
+  },
+): Promise<EmailResult> {
+  if (recipients.length === 0) return { success: true };
+
+  const { ensembleName, path, title, actorName, event } = details;
+  const { heading, did } = ARRANGEMENT_EMAILS[event.type];
+  const quote =
+    event.type === "feedback"
+      ? event.content
+      : event.type === "declined"
+        ? event.reason
+        : event.type === "version"
+          ? event.notes
+          : null;
+
+  return sendEmailBatch(
+    recipients.map(({ email, name }) => ({
+      to: email,
+      subject: `[${ensembleName}] ${heading}: ${title}`,
+      html: `
+        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2>${heading}</h2>
+          <p>Hi ${escapeHtml(name)},</p>
+          <p><strong>${escapeHtml(actorName)}</strong> ${did} <strong>${escapeHtml(title)}</strong></p>
+          ${quote ? `<div style="background-color: #f5f5f5; border-left: 4px solid #485fc7; padding: 16px; margin: 24px 0;">${textToHtml(quote)}</div>` : ""}
+          ${emailButton(siteLink(path), "Open Arrangement")}
+          <hr style="border: none; border-top: 1px solid #eee; margin: 32px 0;" />
+          <p style="color: #888; font-size: 0.875rem;">
+            You're receiving this because you submitted or review arrangements in ${escapeHtml(ensembleName)}.
+          </p>
+        </div>
+      `,
+    })),
+    "arrangement emails",
   );
 }
 
