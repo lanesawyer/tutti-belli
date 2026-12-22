@@ -55,7 +55,7 @@ describe("securityHeaders", () => {
       "img-src": ["'self'", "data:"],
       "media-src": ["'self'"],
       "object-src": ["'self'"],
-      "frame-src": ["https://www.youtube.com"],
+      "frame-src": ["'self'", "https://www.youtube.com"],
       "connect-src": ["'self'"],
       "form-action": ["'self'"],
       "base-uri": ["'self'"],
