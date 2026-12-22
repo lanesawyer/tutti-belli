@@ -10,15 +10,16 @@ A web app for running musical ensembles: members and voice parts, seasons, rehea
 - **Events**: rehearsals, performances, sectionals, and socials, with RSVPs and a running program of songs, breaks, and other items.
 - **Attendance**: members check in from the event page or by scanning a per-event QR code within the check-in window; admins can mark attendance by hand. Per-member attendance stats, exportable as CSV along with the member list.
 - **Repertoire**: songs with composer, arranger, runtime, and voice parts, plus sheet music (PDF), recordings (MP3), and links. Files live in S3-compatible storage and are served only to ensemble members.
+- **Auditions**: admins post solos and parts to try out for, members sign up, and results are posted when the audition is closed.
 - **Announcements**, optionally posted to Discord; **tasks** with per-member completion; a site-wide **banner** for admins.
-- **Accounts**: email verification, password reset, and email changes by email. Public registration is currently disabled.
+- **Accounts**: sign-up with email verification, password reset, and email changes confirmed by password and email.
 - Light and dark mode, mobile-friendly.
 
 ## Getting Started
 
 ### Prerequisites
 
-Node.js 24.15.0 and pnpm 11.15.1. Both are pinned in `package.json` (`engines`, `volta`, and `devEngines`), and `engineStrict` is on, so other versions refuse to install.
+Node.js 24.15.0 and pnpm 11.15.1. Both are pinned in `mise.toml`, so `mise install` sets them up ([mise](https://mise.jdx.dev)). CI and the Docker image install from the same file.
 
 ### Setup
 
@@ -34,11 +35,11 @@ The app runs at `http://localhost:4321/`. `pnpm dev` creates, migrates, and seed
 
 ### Seed Data
 
-| Account | Email | Password |
-|---|---|---|
-| Site admin | admin@example.com | admin123 |
+| Account        | Email                | Password    |
+| -------------- | -------------------- | ----------- |
+| Site admin     | admin@example.com    | admin123    |
 | Ensemble admin | ensadmin@example.com | ensadmin123 |
-| Regular user | test@example.com | test123 |
+| Regular user   | test@example.com     | test123     |
 
 The seed also creates a "Chamber Orchestra" ensemble (invite code `TEST1234`) with voice parts, a "Spring 2026" season, groups, sample events, and repertoire. It only runs against the local development database.
 
@@ -46,17 +47,19 @@ The seed also creates a "Chamber Orchestra" ensemble (invite code `TEST1234`) wi
 
 See `.env.example`.
 
-| Variable | Purpose |
-|---|---|
-| `ASTRO_DB_REMOTE_URL`, `ASTRO_DB_APP_TOKEN` | Turso database URL and token (names kept from the Astro DB era) |
-| `DATABASE_URL` | Local libSQL URL that overrides Turso; `pnpm dev` and the tests set it for you |
-| `JWT_SECRET` | Signs session tokens |
-| `EMAIL_API_KEY`, `EMAIL_FROM` | Resend, for verification and password-reset email |
-| `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `BUCKET_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Tigris object storage (Fly.io) for song files |
-| `STORAGE_DISABLED` | Set to skip real uploads and deletes |
-| `DISCORD_DISABLED` | Set to skip Discord posts |
+| Variable                                                                                         | Purpose                                                                        |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `ASTRO_DB_REMOTE_URL`, `ASTRO_DB_APP_TOKEN`                                                      | Turso database URL and token (names kept from the Astro DB era)                |
+| `DATABASE_URL`                                                                                   | Local libSQL URL that overrides Turso; `pnpm dev` and the tests set it for you |
+| `JWT_SECRET`                                                                                     | Signs session tokens                                                           |
+| `SITE_URL`                                                                                       | Base URL for links in emails and QR codes; optional in development             |
+| `EMAIL_API_KEY`, `EMAIL_FROM`                                                                    | Resend, for verification and password-reset email                              |
+| `EMAIL_DISABLED`                                                                                 | Set to log emails instead of sending them                                      |
+| `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `BUCKET_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Tigris object storage (Fly.io) for song files                                  |
+| `STORAGE_DISABLED`                                                                               | Set to skip real uploads and deletes                                           |
+| `DISCORD_DISABLED`                                                                               | Set to skip Discord posts                                                      |
 
-The storage variables are only needed to upload, download, or delete song files; the app runs without them otherwise.
+`pnpm dev` runs with whatever is set. The production image checks at start and exits if `JWT_SECRET`, the database, email or storage variables are missing, unless that service is disabled.
 
 ## Development
 
@@ -67,7 +70,7 @@ pnpm build         # Production build
 pnpm preview       # Preview the production build
 pnpm check         # Type checking (astro check)
 pnpm lint          # Oxlint
-pnpm fmt           # Auto-fix lint issues and format .astro files with Prettier
+pnpm fmt           # Format everything with oxfmt
 pnpm test          # Unit and integration tests (Vitest)
 pnpm test:e2e      # End-to-end tests (Playwright, against the dev server)
 pnpm db:generate   # Generate a migration from db/schema.ts changes
@@ -85,12 +88,12 @@ pnpm db:migrate    # Apply migrations to the remote database
 - [Bulma](https://bulma.io/) 1.0 through [`astro-bulma`](https://github.com/lanesawyer/astro-bulma) components, with [Font Awesome](https://fontawesome.com/) 6 icons
 - JWT sessions in an HTTP-only cookie; passwords hashed with bcrypt
 - [Resend](https://resend.com/) for email, Tigris (Fly.io) for file storage
-- Vitest and Playwright for tests, Oxlint for linting
+- Vitest and Playwright for tests, Oxlint and oxfmt for linting and formatting
 - Deployed on [Fly.io](https://fly.io/) with Docker, with a preview app per pull request
 
 ## Self-Hosting
 
-See [docs/self-hosting.md](docs/self-hosting.md) for the external services (Turso, Resend, Tigris), environment variables, Docker, Fly.io deployment, and first-login setup.
+See [docs/self-hosting.md](docs/self-hosting.md) for the external services (Turso, Resend, Tigris), environment variables, Docker, Fly.io deployment, and first-login setup, and [docs/backup-restore.md](docs/backup-restore.md) for backups.
 
 ## License
 

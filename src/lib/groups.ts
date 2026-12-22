@@ -1,4 +1,4 @@
-import { db, eq, and, desc, Ensemble, Group, GroupMembership, EnsembleMember, User } from '@db';
+import { db, eq, and, desc, Group, GroupMembership, EnsembleMember, User } from "@db";
 
 export async function getEnsembleGroups(ensembleId: string) {
   return await db
@@ -9,7 +9,7 @@ export async function getEnsembleGroups(ensembleId: string) {
     .all();
 }
 
-export async function getGroupMembershipsWithUsers(_ensembleId: string) {
+export async function getGroupMembershipsWithUsers(ensembleId: string) {
   return await db
     .select({
       groupId: GroupMembership.groupId,
@@ -19,6 +19,8 @@ export async function getGroupMembershipsWithUsers(_ensembleId: string) {
     })
     .from(GroupMembership)
     .innerJoin(User, eq(GroupMembership.userId, User.id))
+    .innerJoin(Group, eq(GroupMembership.groupId, Group.id))
+    .where(eq(Group.ensembleId, ensembleId))
     .all();
 }
 
@@ -56,13 +58,6 @@ export async function updateGroup(
 }
 
 export async function deleteGroup(groupId: string) {
-  await db.delete(GroupMembership).where(eq(GroupMembership.groupId, groupId));
-  // Drop the arrangement-review assignment first, or the ensemble keeps a
-  // dangling pointer and reviewers silently lose access.
-  await db
-    .update(Ensemble)
-    .set({ arrangementReviewGroupId: null })
-    .where(eq(Ensemble.arrangementReviewGroupId, groupId));
   await db.delete(Group).where(eq(Group.id, groupId));
 }
 
@@ -75,11 +70,14 @@ export async function toggleGroupMember(groupId: string, userId: string) {
   if (existing) {
     await db.delete(GroupMembership).where(eq(GroupMembership.id, existing.id));
   } else {
-    await db.insert(GroupMembership).values({
-      id: crypto.randomUUID(),
-      groupId,
-      userId,
-    });
+    await db
+      .insert(GroupMembership)
+      .values({
+        id: crypto.randomUUID(),
+        groupId,
+        userId,
+      })
+      .onConflictDoNothing();
   }
 }
 

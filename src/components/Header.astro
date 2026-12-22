@@ -1,6 +1,7 @@
 ---
 import { APP_NAME } from "@lib/config";
 import { Button, Container, Tag, ThemeToggle } from "astro-bulma";
+import { actions } from "astro:actions";
 const user = Astro.locals.user;
 ---
 
@@ -9,7 +10,9 @@ const user = Astro.locals.user;
     <div class="navbar-brand">
       <a class="navbar-item" href="/">
         <strong>🎵 {APP_NAME}</strong>
-        <Tag color="warning" light class="ml-2">Alpha</Tag>
+        <Tag color="warning" light class="ml-2">
+          Alpha
+        </Tag>
       </a>
       <a
         role="button"
@@ -26,52 +29,48 @@ const user = Astro.locals.user;
 
     <div id="navbarMenu" class="navbar-menu">
       <div class="navbar-start">
-        {
-          user && (
-            <a class="navbar-item" href="/ensembles">
-              My Ensembles
-            </a>
-          )
-        }
+        {user && (
+          <a class="navbar-item" href="/ensembles">
+            My Ensembles
+          </a>
+        )}
         <slot name="navbar-start" />
       </div>
 
       <div class="navbar-end">
-        {
-          user?.role === "admin" && (
-            <a class="navbar-item" href="/admin">
-              Admin Panel
-            </a>
-          )
-        }
+        {user?.role === "admin" && (
+          <a class="navbar-item" href="/admin">
+            Admin Panel
+          </a>
+        )}
         <ThemeToggle class="navbar-item theme-toggle" />
-        {
-          user ? (
-            <div class="navbar-item has-dropdown is-hoverable">
-              <a class="navbar-link">{user.name}</a>
-              <div class="navbar-dropdown is-right">
-                <a class="navbar-item" href="/profile">
-                  Profile
-                </a>
-                <hr class="navbar-divider" />
-                <a class="navbar-item" href="/logout">
+        {user ? (
+          <div class="navbar-item has-dropdown is-hoverable">
+            <a class="navbar-link">{user.name}</a>
+            <div class="navbar-dropdown is-right">
+              <a class="navbar-item" href="/profile">
+                Profile
+              </a>
+              <hr class="navbar-divider" />
+              <form method="POST" action={`/logout${actions.auth.logout}`}>
+                <button type="submit" class="navbar-item logout-button">
                   Logout
-                </a>
-              </div>
+                </button>
+              </form>
             </div>
-          ) : (
-            <div class="navbar-item">
-              <div class="buttons">
-                <Button href="/register" color="primary">
-                  <strong>Sign up</strong>
-                </Button>
-                <Button href="/login" color="light">
-                  Log in
-                </Button>
-              </div>
+          </div>
+        ) : (
+          <div class="navbar-item">
+            <div class="buttons">
+              <Button href="/register" color="primary">
+                <strong>Sign up</strong>
+              </Button>
+              <Button href="/login" color="light">
+                Log in
+              </Button>
             </div>
-          )
-        }
+          </div>
+        )}
       </div>
     </div>
   </Container>
@@ -88,6 +87,27 @@ const user = Astro.locals.user;
 
   .navbar :global(.theme-toggle:hover) {
     opacity: 0.8;
+  }
+
+  /* Bulma only gives a.navbar-item its background and hover, so match those on the button. */
+  .logout-button {
+    width: 100%;
+    border: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    background-color: hsla(
+      var(--bulma-navbar-h),
+      var(--bulma-navbar-s),
+      calc(var(--bulma-navbar-item-background-l) + var(--bulma-navbar-item-background-l-delta)),
+      var(--bulma-navbar-item-background-a)
+    );
+  }
+
+  .logout-button:hover,
+  .logout-button:focus {
+    --bulma-navbar-item-background-l-delta: var(--bulma-navbar-item-hover-background-l-delta);
+    --bulma-navbar-item-background-a: 1;
   }
 </style>
 

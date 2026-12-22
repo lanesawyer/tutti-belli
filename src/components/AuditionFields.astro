@@ -1,0 +1,119 @@
+---
+import { Column, Columns, Select, TextInput, Textarea } from "astro-bulma";
+import type { AuditionView } from "@lib/auditions";
+import { instantToZonedInputs } from "@lib/timezone";
+
+interface Props {
+  audition?: AuditionView;
+  songs: { id: string; name: string }[];
+  timeZone: string;
+  selectedSongId?: string | null;
+}
+
+const { audition, songs, timeZone, selectedSongId = audition?.songId } = Astro.props;
+
+const inputs = (instant: Date | null | undefined) =>
+  instant ? instantToZonedInputs(instant, timeZone) : { date: "", time: "" };
+const held = inputs(audition?.scheduledAt);
+const deadline = inputs(audition?.signupDeadline);
+const fieldId = (name: string) => `${audition?.id ?? "new"}-${name}`;
+const zone = timeZone.replaceAll("_", " ");
+---
+
+<div data-audition-fields>
+  <Columns>
+    <Column>
+      <TextInput
+        id={fieldId("title")}
+        name="title"
+        label="Title *"
+        placeholder="Soprano solo, mm. 32–48"
+        value={audition?.title}
+        required
+      />
+    </Column>
+    <Column>
+      <Select id={fieldId("songId")} name="songId" label="Song">
+        <option value="">— Not for a specific song —</option>
+        {songs.map((s) => (
+          <option value={s.id} selected={s.id === selectedSongId}>
+            {s.name}
+          </option>
+        ))}
+      </Select>
+    </Column>
+  </Columns>
+  <Columns>
+    <Column>
+      <TextInput
+        id={fieldId("date")}
+        name="date"
+        label="Audition date"
+        type="date"
+        value={held.date}
+      />
+    </Column>
+    <Column>
+      <TextInput
+        id={fieldId("time")}
+        name="time"
+        label="Start time"
+        type="time"
+        value={held.time}
+        help={zone}
+      />
+    </Column>
+    <Column>
+      <TextInput
+        id={fieldId("location")}
+        name="location"
+        label="Place"
+        placeholder="Choir room"
+        value={audition?.location ?? ""}
+      />
+    </Column>
+  </Columns>
+  <Columns>
+    <Column>
+      <TextInput
+        id={fieldId("deadlineDate")}
+        name="deadlineDate"
+        label="Signup deadline"
+        type="date"
+        value={deadline.date}
+        help="Optional. Leave blank to take signups until the audition starts."
+      />
+    </Column>
+    <Column>
+      <TextInput
+        id={fieldId("deadlineTime")}
+        name="deadlineTime"
+        label="Deadline time"
+        type="time"
+        value={deadline.time}
+        help={`${zone}. Defaults to 11:59 PM.`}
+      />
+    </Column>
+  </Columns>
+  <Textarea
+    id={fieldId("description")}
+    name="description"
+    label="Details"
+    placeholder="What to prepare, how long it takes, etc."
+    rows={3}
+    value={audition?.description ?? ""}
+  />
+</div>
+
+<script>
+  // Half a date and time is an error on the server, which would lose everything typed in the form.
+  document.addEventListener("input", (event) => {
+    const fields = (event.target as Element).closest("[data-audition-fields]");
+    if (!fields) return;
+    const input = (name: string) =>
+      fields.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+    input("date").required = input("time").value !== "";
+    input("time").required = input("date").value !== "";
+    input("deadlineDate").required = input("deadlineTime").value !== "";
+  });
+</script>

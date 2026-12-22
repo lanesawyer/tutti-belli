@@ -10,8 +10,7 @@ interface Props {
   timeZone: string;
 }
 
-const { eventId, isPerformance, scheduledAt, durationMinutes, timeZone } =
-  Astro.props;
+const { eventId, isPerformance, scheduledAt, durationMinutes, timeZone } = Astro.props;
 
 const timedEntries = isPerformance ? [] : await getTimedProgramEntries(eventId);
 
@@ -36,76 +35,81 @@ const startMs = scheduledAt.getTime();
 const endMs = startMs + durationMinutes * 60 * 1000;
 ---
 
-{
-  timedEntries.length > 0 && (
-    <div class="rehearsal-timeline-wrap mb-5">
-      <div
-        id="live-countdown"
-        class="live-countdown is-hidden"
-        aria-live="polite"
-      >
-        <div class="live-countdown-badge">
-          <span class="live-dot" />
-          <span>LIVE</span>
-        </div>
-        <div class="live-countdown-body">
-          <div id="live-segment-name" class="live-segment-name" />
-          <div id="live-time-remaining" class="live-time-remaining">
-            0:00
-          </div>
-          <div class="live-segment-label">remaining</div>
-        </div>
+{timedEntries.length > 0 && (
+  <div
+    class="rehearsal-timeline-wrap mb-5"
+    id="timeline-data"
+    data-start-ms={startMs}
+    data-end-ms={endMs}
+    data-duration-minutes={durationMinutes}
+    data-segments={JSON.stringify(segmentData)}
+  >
+    <div id="live-countdown" class="live-countdown is-hidden" aria-live="polite">
+      <div class="live-countdown-badge">
+        <span class="live-dot" />
+        <span>LIVE</span>
       </div>
-      <div style="position: relative;">
-        <div class="rehearsal-timeline">
-          {timedEntries.map((entry) => {
-            const pct = ((entry.length! / durationMinutes) * 100).toFixed(2);
-            const isBreak = entry.type === "break";
-            const isOther = entry.type === "other";
-            return (
-              <div
-                class:list={[
-                  "rehearsal-timeline-segment",
-                  isBreak && "is-break",
-                  isOther && "is-other",
-                ]}
-                style={`width: ${pct}%`}
-                title={`${entry.displayName} — ${entry.length} min`}
-              >
-                <span class="rehearsal-timeline-label">
-                  {entry.displayName}
-                </span>
-                <span class="rehearsal-timeline-minutes">{entry.length}m</span>
-              </div>
-            );
-          })}
+      <div class="live-countdown-body">
+        <div id="live-segment-name" class="live-segment-name" />
+        <div id="live-time-remaining" class="live-time-remaining">
+          0:00
         </div>
-        <div id="now-needle" class="now-needle is-hidden" aria-hidden="true" />
-      </div>
-      <div class="rehearsal-timeline-ruler">
-        {markers.map((m) => (
-          <div class="rehearsal-timeline-marker" style={`left: ${m.pct}%`}>
-            <div class="rehearsal-timeline-tick" />
-            <span class="rehearsal-timeline-time">{m.label}</span>
-          </div>
-        ))}
+        <div class="live-segment-label">remaining</div>
       </div>
     </div>
-  )
-}
+    <div style="position: relative;">
+      <div class="rehearsal-timeline">
+        {timedEntries.map((entry) => {
+          const pct = ((entry.length! / durationMinutes) * 100).toFixed(2);
+          const isBreak = entry.type === "break";
+          const isOther = entry.type === "other";
+          return (
+            <div
+              class:list={[
+                "rehearsal-timeline-segment",
+                isBreak && "is-break",
+                isOther && "is-other",
+              ]}
+              style={`width: ${pct}%`}
+              title={`${entry.displayName} — ${entry.length} min`}
+            >
+              <span class="rehearsal-timeline-label">{entry.displayName}</span>
+              <span class="rehearsal-timeline-minutes">{entry.length}m</span>
+            </div>
+          );
+        })}
+      </div>
+      <div id="now-needle" class="now-needle is-hidden" aria-hidden="true" />
+    </div>
+    <div class="rehearsal-timeline-ruler">
+      {markers.map((m) => (
+        <div class="rehearsal-timeline-marker" style={`left: ${m.pct}%`}>
+          <div class="rehearsal-timeline-tick" />
+          <span class="rehearsal-timeline-time">{m.label}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+)}
 
-<script is:inline define:vars={{ startMs, endMs, durationMinutes, segmentData }}
->
+<script>
   document.addEventListener("astro:page-load", () => {
+    const data = document.getElementById("timeline-data");
     const needle = document.getElementById("now-needle");
     const countdown = document.getElementById("live-countdown");
     const segmentName = document.getElementById("live-segment-name");
     const timeRemaining = document.getElementById("live-time-remaining");
-    if (!needle || !countdown || !segmentName || !timeRemaining) return;
+    if (!data || !needle || !countdown || !segmentName || !timeRemaining) return;
+    const startMs = Number(data.dataset.startMs);
+    const endMs = Number(data.dataset.endMs);
+    const durationMinutes = Number(data.dataset.durationMinutes);
+    const segmentData: { name: string; startMin: number; endMin: number }[] = JSON.parse(
+      data.dataset.segments || "[]",
+    );
 
-    let intervalId = null;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
 
-    function tick() {
+    const tick = () => {
       const now = Date.now();
       const isLive = now >= startMs && now < endMs;
 
@@ -126,9 +130,7 @@ const endMs = startMs + durationMinutes * 60 * 1000;
       needle.classList.remove("is-hidden");
 
       // Find current segment
-      const seg = segmentData.find(
-        (s) => elapsedMin >= s.startMin && elapsedMin < s.endMin,
-      );
+      const seg = segmentData.find((s) => elapsedMin >= s.startMin && elapsedMin < s.endMin);
       if (seg) {
         const remainingMs = (seg.endMin - elapsedMin) * 60000;
         const remainingSec = Math.ceil(remainingMs / 1000);
@@ -140,7 +142,7 @@ const endMs = startMs + durationMinutes * 60 * 1000;
       } else {
         countdown.classList.add("is-hidden");
       }
-    }
+    };
 
     tick();
     if (Date.now() >= startMs && Date.now() < endMs) {

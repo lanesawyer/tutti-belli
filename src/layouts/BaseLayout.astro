@@ -1,7 +1,7 @@
 ---
 import { ClientRouter } from "astro:transitions";
 import "bulma/css/bulma.min.css";
-import { Container } from "astro-bulma";
+import { Button, Container } from "astro-bulma";
 import Header from "@components/Header.astro";
 import Footer from "@components/Footer.astro";
 import { APP_NAME } from "@lib/config";
@@ -27,6 +27,9 @@ const viewedUser = Astro.locals.viewingAs ? Astro.locals.user : null;
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
     />
     <ClientRouter />
     <title>{title} - {APP_NAME}</title>
@@ -38,8 +41,7 @@ const viewedUser = Astro.locals.viewingAs ? Astro.locals.user : null;
         --body-text: #4a4a4a;
         --box-bg: #fff;
         --box-shadow:
-          0 0.5em 1em -0.125em rgba(10, 10, 10, 0.1),
-          0 0px 0 1px rgba(10, 10, 10, 0.02);
+          0 0.5em 1em -0.125em rgba(10, 10, 10, 0.1), 0 0px 0 1px rgba(10, 10, 10, 0.02);
         --input-bg: #fff;
         --input-border: #dbdbdb;
         --footer-bg: #fafafa;
@@ -51,9 +53,7 @@ const viewedUser = Astro.locals.viewingAs ? Astro.locals.user : null;
         --body-bg: #0a0a0a;
         --body-text: #e0e0e0;
         --box-bg: #1a1a1a;
-        --box-shadow:
-          0 0.5em 1em -0.125em rgba(0, 0, 0, 0.5),
-          0 0px 0 1px rgba(255, 255, 255, 0.1);
+        --box-shadow: 0 0.5em 1em -0.125em rgba(0, 0, 0, 0.5), 0 0px 0 1px rgba(255, 255, 255, 0.1);
         --input-bg: #2a2a2a;
         --input-border: #4a4a4a;
         --footer-bg: #0f0f0f;
@@ -188,27 +188,23 @@ const viewedUser = Astro.locals.viewingAs ? Astro.locals.user : null;
   </head>
   <body style="min-height: 100vh; display: flex; flex-direction: column;">
     <div id="site-header" style="position: sticky; top: 0; z-index: 30;">
-      {
-        viewedUser && (
-          <div id="view-as-banner" class="site-banner-link">
-            <span>
-              Viewing as <strong>{viewedUser.name}</strong> ({viewedUser.email})
-            </span>
-            <form method="POST" action="/view-as/exit">
-              <button type="submit" class="button is-small is-light">
-                Exit
-              </button>
-            </form>
-          </div>
-        )
-      }
-      {
-        activeBanner && (
-          <div id="site-banner" class={`site-banner-${activeBanner.color}`}>
-            {activeBanner.message}
-          </div>
-        )
-      }
+      {viewedUser && (
+        <div id="view-as-banner" class="site-banner-link">
+          <span>
+            Viewing as <strong>{viewedUser.name}</strong> ({viewedUser.email})
+          </span>
+          <form method="POST" action="/view-as/exit">
+            <Button type="submit" size="small" light>
+              Exit
+            </Button>
+          </form>
+        </div>
+      )}
+      {activeBanner && (
+        <div id="site-banner" class={`site-banner-${activeBanner.color}`}>
+          {activeBanner.message}
+        </div>
+      )}
       <Header>
         <slot name="navbar-start" slot="navbar-start" />
       </Header>
@@ -223,3 +219,9 @@ const viewedUser = Astro.locals.viewingAs ? Astro.locals.user : null;
     <Footer />
   </body>
 </html>
+
+<script>
+  import { installConfirmHandler } from "@lib/confirm";
+
+  installConfirmHandler(document, (message) => window.confirm(message));
+</script>

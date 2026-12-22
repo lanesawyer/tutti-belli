@@ -17,11 +17,16 @@ import {
   Song,
   SongFile,
   User,
-} from '@db';
-import { copyStorageFile, deleteStorageFile, uploadArrangementFile, validateSongFile } from './storage';
-import { getActiveMembership } from './ensemble';
-import { canManageEnsemble } from './permissions';
-import { partsInEnsemble } from './ownership';
+} from "@db";
+import {
+  copyArrangementToSongs,
+  deleteStorageFile,
+  uploadArrangementFile,
+  validateSongFile,
+} from "./storage";
+import { getActiveMembership } from "./ensemble";
+import { canManageEnsemble } from "./permissions";
+import { partsInEnsemble } from "./ownership";
 
 // ─── Access ─────────────────────────────────────────────────────────────────
 
@@ -55,7 +60,7 @@ export async function isArrangementReviewer(ensembleId: string, userId: string):
  */
 export async function getArrangementFileWithAccess(
   versionId: string,
-  user: { id: string; role: string }
+  user: { id: string; role: string },
 ) {
   const row = await db
     .select({
@@ -86,7 +91,7 @@ export async function getArrangementFileWithAccess(
 export async function getEnsembleArrangements(
   ensembleId: string,
   userId: string,
-  canSeeAll: boolean
+  canSeeAll: boolean,
 ) {
   const baseFilter = eq(Arrangement.ensembleId, ensembleId);
   const arrangements = await db
@@ -112,7 +117,12 @@ export async function getEnsembleArrangements(
     const versions = await db
       .select({ arrangementId: ArrangementVersion.arrangementId })
       .from(ArrangementVersion)
-      .where(inArray(ArrangementVersion.arrangementId, arrangements.map((a) => a.id)))
+      .where(
+        inArray(
+          ArrangementVersion.arrangementId,
+          arrangements.map((a) => a.id),
+        ),
+      )
       .all();
     for (const v of versions) {
       versionCounts.set(v.arrangementId, (versionCounts.get(v.arrangementId) ?? 0) + 1);
@@ -125,7 +135,12 @@ export async function getEnsembleArrangements(
       .select({ arrangementId: ArrangementPart.arrangementId, partName: Part.name })
       .from(ArrangementPart)
       .innerJoin(Part, eq(ArrangementPart.partId, Part.id))
-      .where(inArray(ArrangementPart.arrangementId, arrangements.map((a) => a.id)))
+      .where(
+        inArray(
+          ArrangementPart.arrangementId,
+          arrangements.map((a) => a.id),
+        ),
+      )
       .orderBy(Part.sortOrder)
       .all();
     for (const row of rows) {
@@ -204,7 +219,9 @@ export async function getArrangementDetail(arrangementId: string) {
 }
 
 export async function getArrangementById(arrangementId: string) {
-  return await db.select().from(Arrangement).where(eq(Arrangement.id, arrangementId)).get() ?? null;
+  return (
+    (await db.select().from(Arrangement).where(eq(Arrangement.id, arrangementId)).get()) ?? null
+  );
 }
 
 // ─── Mutations ──────────────────────────────────────────────────────────────
@@ -223,17 +240,17 @@ export interface SubmitArrangementInput {
 export async function submitArrangement(
   ensembleId: string,
   userId: string,
-  input: SubmitArrangementInput
+  input: SubmitArrangementInput,
 ): Promise<{ error?: string; arrangementId?: string }> {
   const title = input.title.trim();
-  if (!title) return { error: 'A title is required.' };
+  if (!title) return { error: "A title is required." };
 
-  if (!input.file || input.file.size === 0) return { error: 'An arrangement file is required.' };
+  if (!input.file || input.file.size === 0) return { error: "An arrangement file is required." };
   const validation = validateSongFile(input.file);
   if (!validation.valid) return { error: validation.error };
 
   const partIds = [...new Set(input.parts ?? [])];
-  if (!(await partsInEnsemble(partIds, ensembleId))) return { error: 'Unknown voice part.' };
+  if (!(await partsInEnsemble(partIds, ensembleId))) return { error: "Unknown voice part." };
 
   const url = await uploadArrangementFile(input.file, ensembleId);
 
@@ -269,15 +286,15 @@ export async function submitArrangement(
 export async function addArrangementVersion(
   arrangementId: string,
   userId: string,
-  input: { notes?: string; file?: File }
+  input: { notes?: string; file?: File },
 ): Promise<{ error?: string }> {
   const arrangement = await getArrangementById(arrangementId);
-  if (!arrangement) return { error: 'Arrangement not found.' };
-  if (arrangement.status === 'approved') {
-    return { error: 'This arrangement has already been approved.' };
+  if (!arrangement) return { error: "Arrangement not found." };
+  if (arrangement.status === "approved") {
+    return { error: "This arrangement has already been approved." };
   }
 
-  if (!input.file || input.file.size === 0) return { error: 'A file is required.' };
+  if (!input.file || input.file.size === 0) return { error: "A file is required." };
   const validation = validateSongFile(input.file);
   if (!validation.valid) return { error: validation.error };
 
@@ -301,8 +318,11 @@ export async function addArrangementVersion(
   });
 
   // A new version reopens a declined arrangement for review
-  if (arrangement.status === 'declined') {
-    await db.update(Arrangement).set({ status: 'in_review' }).where(eq(Arrangement.id, arrangementId));
+  if (arrangement.status === "declined") {
+    await db
+      .update(Arrangement)
+      .set({ status: "in_review" })
+      .where(eq(Arrangement.id, arrangementId));
   }
 
   return {};
@@ -311,10 +331,10 @@ export async function addArrangementVersion(
 export async function addArrangementComment(
   versionId: string,
   userId: string,
-  content: string
+  content: string,
 ): Promise<{ error?: string }> {
   const trimmed = content.trim();
-  if (!trimmed) return { error: 'A comment is required.' };
+  if (!trimmed) return { error: "A comment is required." };
 
   await db.insert(ArrangementComment).values({
     id: crypto.randomUUID(),
@@ -328,7 +348,7 @@ export async function addArrangementComment(
 
 export async function setArrangementReviewGroup(
   ensembleId: string,
-  groupId: string | null
+  groupId: string | null,
 ): Promise<{ error?: string }> {
   if (groupId) {
     const group = await db
@@ -336,7 +356,7 @@ export async function setArrangementReviewGroup(
       .from(Group)
       .where(and(eq(Group.id, groupId), eq(Group.ensembleId, ensembleId)))
       .get();
-    if (!group) return { error: 'Group not found in this ensemble.' };
+    if (!group) return { error: "Group not found in this ensemble." };
   }
 
   await db
@@ -352,11 +372,11 @@ export async function setArrangementReviewGroup(
  */
 export async function approveArrangement(
   arrangementId: string,
-  approvedBy: string
+  approvedBy: string,
 ): Promise<{ error?: string; songId?: string }> {
   const arrangement = await getArrangementById(arrangementId);
-  if (!arrangement) return { error: 'Arrangement not found.' };
-  if (arrangement.status === 'approved') return { error: 'Already approved.' };
+  if (!arrangement) return { error: "Arrangement not found." };
+  if (arrangement.status === "approved") return { error: "Already approved." };
 
   const latest = await db
     .select()
@@ -364,7 +384,7 @@ export async function approveArrangement(
     .where(eq(ArrangementVersion.arrangementId, arrangementId))
     .orderBy(desc(ArrangementVersion.versionNumber))
     .get();
-  if (!latest) return { error: 'This arrangement has no uploaded file.' };
+  if (!latest) return { error: "This arrangement has no uploaded file." };
 
   const songId = crypto.randomUUID();
   await db.insert(Song).values({
@@ -387,20 +407,20 @@ export async function approveArrangement(
 
   // Copy rather than share the object: deleting the song's file must not
   // destroy the arrangement's version history, or vice versa.
-  const songFileUrl = await copyStorageFile(latest.url, arrangement.ensembleId, 'songs');
+  const songFileUrl = await copyArrangementToSongs(latest.url, arrangement.ensembleId);
 
   await db.insert(SongFile).values({
     id: crypto.randomUUID(),
     songId,
     name: latest.fileName,
     url: songFileUrl,
-    category: isAudioFile(latest.fileName) ? 'rehearsal_track' : 'sheet_music',
+    category: isAudioFile(latest.fileName) ? "rehearsal_track" : "sheet_music",
     uploadedBy: approvedBy,
   });
 
   await db
     .update(Arrangement)
-    .set({ status: 'approved', approvedSongId: songId })
+    .set({ status: "approved", approvedSongId: songId })
     .where(eq(Arrangement.id, arrangementId));
 
   return { songId };
@@ -408,10 +428,10 @@ export async function approveArrangement(
 
 export async function declineArrangement(arrangementId: string): Promise<{ error?: string }> {
   const arrangement = await getArrangementById(arrangementId);
-  if (!arrangement) return { error: 'Arrangement not found.' };
-  if (arrangement.status === 'approved') return { error: 'Already approved.' };
+  if (!arrangement) return { error: "Arrangement not found." };
+  if (arrangement.status === "approved") return { error: "Already approved." };
 
-  await db.update(Arrangement).set({ status: 'declined' }).where(eq(Arrangement.id, arrangementId));
+  await db.update(Arrangement).set({ status: "declined" }).where(eq(Arrangement.id, arrangementId));
   return {};
 }
 
@@ -474,13 +494,13 @@ export function isAudioFile(fileName: string): boolean {
 }
 
 export function statusLabel(status: string): string {
-  if (status === 'in_review') return 'In Review';
-  if (status === 'approved') return 'Approved';
-  return 'Declined';
+  if (status === "in_review") return "In Review";
+  if (status === "approved") return "Approved";
+  return "Declined";
 }
 
 export function statusTagClass(status: string): string {
-  if (status === 'in_review') return 'is-warning';
-  if (status === 'approved') return 'is-success';
-  return 'is-danger';
+  if (status === "in_review") return "is-warning";
+  if (status === "approved") return "is-success";
+  return "is-danger";
 }

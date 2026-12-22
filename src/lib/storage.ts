@@ -5,8 +5,8 @@ import {
   DeleteObjectCommand,
   CopyObjectCommand,
   NoSuchKey,
-} from '@aws-sdk/client-s3';
-import { IMAGE_EXTENSIONS } from './upload';
+} from "@aws-sdk/client-s3";
+import { IMAGE_EXTENSIONS } from "./upload";
 
 // Song files live in a Tigris bucket. `fly storage create -a <app>` sets these variables on the
 // app; the SDK also reads AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY from the environment.
@@ -19,22 +19,22 @@ function storage() {
   const endpoint = process.env.AWS_ENDPOINT_URL_S3;
   const bucket = process.env.BUCKET_NAME;
   if (!endpoint || !bucket) {
-    throw new Error('File storage is not configured: set AWS_ENDPOINT_URL_S3 and BUCKET_NAME.');
+    throw new Error("File storage is not configured: set AWS_ENDPOINT_URL_S3 and BUCKET_NAME.");
   }
-  const client = new S3Client({ endpoint, region: process.env.AWS_REGION ?? 'auto' });
+  const client = new S3Client({ endpoint, region: process.env.AWS_REGION ?? "auto" });
   cached = { client, bucket };
   return cached;
 }
 
-const ALLOWED_TYPES = ['application/pdf', 'audio/mpeg', 'audio/mp3'];
+const ALLOWED_TYPES = ["application/pdf", "audio/mpeg", "audio/mp3"];
 const MAX_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
 
 export function validateSongFile(file: File): { valid: boolean; error?: string } {
   if (!ALLOWED_TYPES.includes(file.type)) {
-    return { valid: false, error: 'Only PDF and MP3 files are allowed.' };
+    return { valid: false, error: "Only PDF and MP3 files are allowed." };
   }
   if (file.size > MAX_SIZE_BYTES) {
-    return { valid: false, error: 'File must be 50 MB or smaller.' };
+    return { valid: false, error: "File must be 50 MB or smaller." };
   }
   return { valid: true };
 }
@@ -53,35 +53,35 @@ async function putFile(key: string, file: File): Promise<void> {
       Key: key,
       Body: new Uint8Array(buffer),
       ContentType: file.type,
-    })
+    }),
   );
 }
 
 /** Uploads a song file and returns its object key, which is what SongFile.url stores. */
 export async function uploadSongFile(file: File, ensembleId: string): Promise<string> {
-  return uploadEnsembleFile(file, ensembleId, 'songs');
+  return uploadEnsembleFile(file, ensembleId, "songs");
 }
 
 /** Uploads an arrangement version and returns its object key, which is what ArrangementVersion.url stores. */
 export async function uploadArrangementFile(file: File, ensembleId: string): Promise<string> {
-  return uploadEnsembleFile(file, ensembleId, 'arrangements');
+  return uploadEnsembleFile(file, ensembleId, "arrangements");
 }
 
 async function uploadEnsembleFile(file: File, ensembleId: string, folder: string): Promise<string> {
-  const sanitizedName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const sanitizedName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const key = `${ensembleId}/${folder}/${crypto.randomUUID()}-${sanitizedName}`;
   await putFile(key, file);
   return key;
 }
 
 /**
- * Duplicate a stored object so the copy has an independent lifecycle. Used when
- * an arrangement is adopted into the library: the song's file and the
- * arrangement's version history must survive each other's deletion.
+ * Copies an arrangement version's object into the song files and returns the copy's key, so the
+ * song's file and the arrangement's version history survive each other's deletion.
  */
-export async function copyStorageFile(key: string, ensembleId: string, folder: string): Promise<string> {
-  const fileName = key.split('/').pop() ?? 'file';
-  const destinationKey = `${ensembleId}/${folder}/${crypto.randomUUID()}-${fileName}`;
+export async function copyArrangementToSongs(key: string, ensembleId: string): Promise<string> {
+  // The source name starts with its own UUID; drop it so the copy doesn't carry two.
+  const fileName = key.slice(key.lastIndexOf("/") + 1).replace(/^[0-9a-f-]{36}-/, "");
+  const destinationKey = `${ensembleId}/songs/${crypto.randomUUID()}-${fileName}`;
 
   if (process.env.STORAGE_DISABLED) {
     console.log(`[storage] disabled — skipping copy of "${key}"`);
@@ -90,11 +90,7 @@ export async function copyStorageFile(key: string, ensembleId: string, folder: s
 
   const { client, bucket } = storage();
   await client.send(
-    new CopyObjectCommand({
-      Bucket: bucket,
-      CopySource: `${bucket}/${key}`,
-      Key: destinationKey,
-    })
+    new CopyObjectCommand({ Bucket: bucket, CopySource: `${bucket}/${key}`, Key: destinationKey }),
   );
   return destinationKey;
 }
@@ -105,7 +101,7 @@ const IMAGE_PATH = /^\/images\/((?:avatars|ensembles)\/[0-9a-f-]{36}\.(?:png|jpg
  * Uploads an avatar or ensemble image that passed validateImageFile, and returns the path it's
  * served from (src/pages/images), which is what User.avatarUrl and Ensemble.imageUrl store.
  */
-export async function uploadImage(file: File, kind: 'avatars' | 'ensembles'): Promise<string> {
+export async function uploadImage(file: File, kind: "avatars" | "ensembles"): Promise<string> {
   const key = `${kind}/${crypto.randomUUID()}.${IMAGE_EXTENSIONS[file.type]}`;
   await putFile(key, file);
   return `/images/${key}`;
@@ -143,8 +139,14 @@ export async function deleteStorageFile(key: string): Promise<void> {
 /** Streams an object, or returns null if it doesn't exist. */
 export async function getFileStream(
   key: string,
-  range?: string
-): Promise<{ body: ReadableStream; contentType: string; contentLength?: number; contentRange?: string; status: number } | null> {
+  range?: string,
+): Promise<{
+  body: ReadableStream;
+  contentType: string;
+  contentLength?: number;
+  contentRange?: string;
+  status: number;
+} | null> {
   const { client, bucket } = storage();
   let response;
   try {
@@ -154,11 +156,11 @@ export async function getFileStream(
     throw error;
   }
 
-  if (!response.Body) throw new Error('Empty response from storage');
+  if (!response.Body) throw new Error("Empty response from storage");
 
   return {
     body: response.Body.transformToWebStream(),
-    contentType: response.ContentType ?? 'application/octet-stream',
+    contentType: response.ContentType ?? "application/octet-stream",
     contentLength: response.ContentLength,
     contentRange: response.ContentRange,
     status: range ? 206 : 200,
