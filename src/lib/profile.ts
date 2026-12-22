@@ -15,6 +15,7 @@ import {
   EmailVerificationToken,
   runBatch,
 } from "@db";
+import { getSiteAdminContacts } from "./admin";
 import { validateImageFile } from "./upload";
 import { deleteImage, uploadImage } from "./storage";
 import type { AstroCookies } from "astro";
@@ -40,6 +41,7 @@ import {
   sendEmailChangeRequestedEmail,
   sendEmailChangeVerificationEmail,
   sendEmailVerificationEmail,
+  sendNewSignupEmail,
 } from "./email";
 
 export async function registerUser(params: {
@@ -83,8 +85,15 @@ export async function registerUser(params: {
   sendEmailVerificationEmail(email, token).catch((error) => {
     console.error(`Verification email threw for user ${userId}:`, error);
   });
+  notifySiteAdminsOfSignup({ name, email }).catch((error) => {
+    console.error(`Sign-up notification threw for user ${userId}:`, error);
+  });
 
   return { userId };
+}
+
+async function notifySiteAdminsOfSignup(newUser: { name: string; email: string }) {
+  await sendNewSignupEmail(await getSiteAdminContacts(), newUser);
 }
 
 export type ActionResult = { type: "redirect"; url: string } | { type: "error"; message: string };

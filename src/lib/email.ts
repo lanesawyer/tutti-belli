@@ -277,6 +277,36 @@ export async function sendEmailVerificationEmail(
   );
 }
 
+/** Tells the site admins that someone created an account. */
+export async function sendNewSignupEmail(
+  admins: { email: string; name: string }[],
+  newUser: { name: string; email: string },
+): Promise<EmailResult> {
+  if (admins.length === 0) return { success: true };
+
+  const adminUrl = siteLink("/admin");
+
+  return sendEmailBatch(
+    admins.map(({ email, name }) => ({
+      to: email,
+      subject: `New sign-up: ${newUser.name}`,
+      html: `
+        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2>New sign-up</h2>
+          <p>Hi ${escapeHtml(name)},</p>
+          <p><strong>${escapeHtml(newUser.name)}</strong> (${escapeHtml(newUser.email)}) just signed up for an account. They still need to verify their email address.</p>
+          ${emailButton(adminUrl, "Open Site Admin")}
+          <hr style="border: none; border-top: 1px solid #eee; margin: 32px 0;" />
+          <p style="color: #888; font-size: 0.875rem;">
+            You're receiving this because you're a site admin.
+          </p>
+        </div>
+      `,
+    })),
+    "new sign-up emails",
+  );
+}
+
 /** To an address that already has an account when someone tries to sign up with it again. */
 export async function sendAccountExistsEmail(
   toEmail: string,

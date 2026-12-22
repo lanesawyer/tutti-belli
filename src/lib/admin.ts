@@ -15,6 +15,14 @@ export async function getSiteAdminIds(): Promise<Set<string>> {
   return new Set(rows.map((r) => r.id));
 }
 
+export async function getSiteAdminContacts(): Promise<{ email: string; name: string }[]> {
+  return await db
+    .select({ email: User.email, name: User.name })
+    .from(User)
+    .where(eq(User.role, "admin"))
+    .all();
+}
+
 export async function getUserById(userId: string) {
   return (await db.select().from(User).where(eq(User.id, userId)).get()) ?? null;
 }
