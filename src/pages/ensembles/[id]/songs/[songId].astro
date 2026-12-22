@@ -132,7 +132,13 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
           {auditions.map((a) => (
             <li class="mb-1">
               <a href={`/ensembles/${canonicalId}/auditions#audition-${a.id}`}>{a.title}</a>{" "}
-              {a.acceptingSignups ? <Tag color="success">Open</Tag> : <Tag>Closed</Tag>}{" "}
+              {a.status === "closed" ? (
+                <Tag>Closed</Tag>
+              ) : a.acceptingSignups ? (
+                <Tag color="success">Open</Tag>
+              ) : (
+                <Tag color="warning">Awaiting results</Tag>
+              )}{" "}
               {a.mySignup && <Tag color="info">Signed up</Tag>}
             </li>
           ))}

@@ -1,16 +1,37 @@
-import { db, eq, and, asc, desc, inArray, Audition, AuditionSignup, Song, User } from "@db";
+import {
+  db,
+  eq,
+  and,
+  asc,
+  desc,
+  inArray,
+  Audition,
+  AuditionSignup,
+  EnsembleMember,
+  Song,
+  User,
+} from "@db";
 import { UserError } from "./errors";
 import { getEnsembleTimezone } from "./events";
 import { zonedTimeToInstant } from "./timezone";
 
 type AuditionRow = typeof Audition.$inferSelect;
 
-/** Open for signups: not closed by an admin, and not past the deadline or, without one, the start. */
+/** When signups stop by themselves: at the deadline or when the audition starts, whichever is first. */
+export function signupCutoff(
+  audition: Pick<AuditionRow, "signupDeadline" | "scheduledAt">,
+): Date | null {
+  const { signupDeadline, scheduledAt } = audition;
+  if (!signupDeadline || !scheduledAt) return signupDeadline ?? scheduledAt;
+  return signupDeadline < scheduledAt ? signupDeadline : scheduledAt;
+}
+
+/** Open for signups: not closed by an admin, and not past the cutoff. */
 export function isAcceptingSignups(
   audition: Pick<AuditionRow, "status" | "signupDeadline" | "scheduledAt">,
   now = new Date(),
 ): boolean {
-  const cutoff = audition.signupDeadline ?? audition.scheduledAt;
+  const cutoff = signupCutoff(audition);
   return audition.status === "open" && (!cutoff || cutoff > now);
 }
 
@@ -45,7 +66,8 @@ export interface AuditionView extends AuditionRow {
 
 /**
  * Auditions in an ensemble, newest first, optionally only those for one song. Members don't see
- * who else signed up, only the results after an admin closes the audition.
+ * who else signed up, only the results after an admin closes the audition. Signups of people who
+ * are no longer active members are left out.
  */
 export async function getAuditions(params: {
   ensembleId: string;
@@ -77,6 +99,14 @@ export async function getAuditions(params: {
     })
     .from(AuditionSignup)
     .innerJoin(User, eq(AuditionSignup.userId, User.id))
+    .innerJoin(
+      EnsembleMember,
+      and(
+        eq(EnsembleMember.userId, AuditionSignup.userId),
+        eq(EnsembleMember.ensembleId, ensembleId),
+        eq(EnsembleMember.status, "active"),
+      ),
+    )
     .where(
       inArray(
         AuditionSignup.auditionId,
@@ -121,6 +151,9 @@ export interface AuditionInput {
 async function toColumns(ensembleId: string, input: AuditionInput) {
   if (!input.date !== !input.time) {
     throw new UserError("Enter both a date and a start time for the audition, or neither.");
+  }
+  if (input.deadlineTime && !input.deadlineDate) {
+    throw new UserError("Enter a date for the signup deadline, or clear its time.");
   }
   const timeZone = await getEnsembleTimezone(ensembleId);
   const scheduledAt =

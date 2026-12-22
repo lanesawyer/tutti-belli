@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { db, eq, Audition, AuditionSignup } from "@db";
+import { db, and, eq, Audition, AuditionSignup, EnsembleMember } from "@db";
 
 vi.mock("../../src/lib/storage.ts", () => ({
   deleteStorageFile: vi.fn().mockResolvedValue(undefined),
@@ -18,6 +18,7 @@ import {
   withdrawFromAudition,
 } from "../../src/lib/auditions.ts";
 import { deleteSong, editSong } from "../../src/lib/songs.ts";
+import { removeMember } from "../../src/lib/ensemble.ts";
 import { UserError } from "../../src/lib/errors.ts";
 import { deleteAccount } from "../../src/lib/profile.ts";
 import { createUser, createEnsemble, createMembership, createSong } from "./fixtures.ts";
@@ -51,6 +52,45 @@ describe("auditions", () => {
     expect(audition.location).toBe("Choir room");
     expect(isAcceptingSignups(audition, new Date("2026-10-11T01:29:00Z"))).toBe(true);
     expect(isAcceptingSignups(audition, new Date("2026-10-11T01:31:00Z"))).toBe(false);
+  });
+
+  it("closes signups at the start even when the deadline is later that day", async () => {
+    const { ensemble, auditionId } = await setup();
+    await editAudition(auditionId, ensemble.id, {
+      title: "Alto solo",
+      date: "2026-10-10",
+      time: "18:30",
+      deadlineDate: "2026-10-10",
+    });
+    const audition = (await db.select().from(Audition).where(eq(Audition.id, auditionId)).get())!;
+    expect(isAcceptingSignups(audition, new Date("2026-10-11T01:29:00Z"))).toBe(true);
+    expect(isAcceptingSignups(audition, new Date("2026-10-11T01:31:00Z"))).toBe(false);
+  });
+
+  it("leaves out people who were removed from the ensemble", async () => {
+    const { ensemble, alto, tenor, auditionId } = await setup();
+    await signUpForAudition(auditionId, alto.id);
+    const [signup] = (await view(ensemble.id, tenor.id, true)).signups;
+    await setSignupSelected(signup.id, true);
+    const membership = (await db
+      .select()
+      .from(EnsembleMember)
+      .where(and(eq(EnsembleMember.userId, alto.id), eq(EnsembleMember.ensembleId, ensemble.id)))
+      .get())!;
+    expect(await removeMember(membership.id)).toBe(true);
+
+    const adminView = await view(ensemble.id, tenor.id, true);
+    expect(adminView.signups).toEqual([]);
+    expect(adminView.signupCount).toBe(0);
+    await setAuditionStatus(auditionId, "closed");
+    expect((await view(ensemble.id, tenor.id, false)).signups).toEqual([]);
+  });
+
+  it("refuses a deadline time without a date", async () => {
+    const { ensemble } = await setup();
+    await expect(
+      createAudition(ensemble.id, { title: "Solo", deadlineTime: "17:00" }),
+    ).rejects.toThrow(UserError);
   });
 
   it("refuses an audition date without a start time", async () => {

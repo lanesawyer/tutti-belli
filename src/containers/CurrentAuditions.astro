@@ -1,6 +1,6 @@
 ---
 import { Table, Tag } from "astro-bulma";
-import { getAuditions, isCurrentAudition, type AuditionView } from "@lib/auditions";
+import { getAuditions, isCurrentAudition, signupCutoff, type AuditionView } from "@lib/auditions";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
 import DashboardSection from "@components/DashboardSection.astro";
 
@@ -19,17 +19,17 @@ const current = (await getAuditions({ ensembleId, userId, isAdmin })).filter((a)
 );
 if (current.length === 0) return;
 
+const when = (instant: Date) =>
+  `${formatZonedDate(instant, timeZone)} at ${formatZonedTime(instant, timeZone)}`;
+
 function summary(a: AuditionView) {
+  const cutoff = signupCutoff(a);
   const upcoming = a.status === "open";
   return [
     a.songName,
-    upcoming &&
-      a.scheduledAt &&
-      `${formatZonedDate(a.scheduledAt, timeZone)} at ${formatZonedTime(a.scheduledAt, timeZone)}`,
+    upcoming && a.scheduledAt && when(a.scheduledAt),
     upcoming && a.location,
-    a.acceptingSignups &&
-      a.signupDeadline &&
-      `Sign up by ${formatZonedDate(a.signupDeadline, timeZone)}`,
+    a.acceptingSignups && cutoff && cutoff !== a.scheduledAt && `Sign up by ${when(cutoff)}`,
   ]
     .filter(Boolean)
     .join(" · ");

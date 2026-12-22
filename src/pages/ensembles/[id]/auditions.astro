@@ -4,7 +4,12 @@ import AuditionFields from "@components/AuditionFields.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
 import { loadEnsemblePage } from "@lib/ensemble";
-import { getAuditions, getAuditionSongOptions, type AuditionView } from "@lib/auditions";
+import {
+  getAuditions,
+  signupCutoff,
+  getAuditionSongOptions,
+  type AuditionView,
+} from "@lib/auditions";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
 
 const user = Astro.locals.user!;
@@ -103,6 +108,7 @@ function whenLabel(instant: Date) {
           {heading}
         </Title>
         {list.map((a) => {
+          const cutoff = signupCutoff(a);
           const selectedNames = a.signups.filter((s) => s.selected);
           return (
             <Box id={`audition-${a.id}`}>
@@ -128,14 +134,14 @@ function whenLabel(instant: Date) {
                     ) : a.acceptingSignups ? (
                       <Tag color="success">Open</Tag>
                     ) : (
-                      <Tag color="warning">Signups closed</Tag>
+                      <Tag color="warning">Awaiting results</Tag>
                     )}
                     {(isAdmin || a.acceptingSignups) && <Tag>{a.signupCount} signed up</Tag>}
                   </div>
                 </div>
-                {a.signupDeadline && (
+                {a.status === "open" && cutoff && (
                   <p class="is-size-7 has-text-grey">
-                    Signups {a.acceptingSignups ? "close" : "closed"} {whenLabel(a.signupDeadline)}
+                    Signups {a.acceptingSignups ? "close" : "closed"} {whenLabel(cutoff)}
                   </p>
                 )}
               </div>
@@ -199,7 +205,17 @@ function whenLabel(instant: Date) {
                     <Icon icon="fa-check" color="success" />
                     <strong>You're signed up.</strong> Results will be posted here.
                   </p>
-                  <Button type="submit" color="danger" outlined size="small">
+                  <Button
+                    type="submit"
+                    color="danger"
+                    outlined
+                    size="small"
+                    data-confirm={
+                      a.acceptingSignups
+                        ? undefined
+                        : "Withdraw? Signups are closed, so you won't be able to sign up again."
+                    }
+                  >
                     <Icon icon="fa-times" />
                     <span>Withdraw</span>
                   </Button>
@@ -253,6 +269,7 @@ function whenLabel(instant: Date) {
                                   color="danger"
                                   outlined
                                   title="Remove signup"
+                                  data-confirm={`Remove ${s.name} from this audition?`}
                                 >
                                   <Icon icon="fa-trash-alt" />
                                 </Button>
@@ -280,7 +297,11 @@ function whenLabel(instant: Date) {
                     </form>
                   </div>
                   <p class="help mb-3">
-                    Members only see who was selected once the audition is closed.
+                    {a.status === "open"
+                      ? "Members only see who was selected once the audition is closed."
+                      : cutoff && cutoff <= new Date()
+                        ? "Reopening hides the results. Signups stay closed unless you move the date or deadline."
+                        : "Reopening hides the results and takes signups again."}
                   </p>
 
                   <details>
