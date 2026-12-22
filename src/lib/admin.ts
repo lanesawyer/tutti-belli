@@ -82,7 +82,7 @@ export async function deleteEnsemble(ensembleId: string) {
       .innerJoin(Song, eq(SongFile.songId, Song.id))
       .where(eq(Song.ensembleId, ensembleId)),
     db
-      .select({ url: ArrangementFile.url })
+      .selectDistinct({ url: ArrangementFile.url })
       .from(ArrangementFile)
       .innerJoin(ArrangementVersion, eq(ArrangementFile.versionId, ArrangementVersion.id))
       .innerJoin(Arrangement, eq(ArrangementVersion.arrangementId, Arrangement.id))

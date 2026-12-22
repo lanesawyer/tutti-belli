@@ -1,0 +1,129 @@
+---
+/**
+ * Picks any number of PDFs and MP3s for an arrangement version, such as a score plus a track for
+ * each part, and names each one. `current` are the previous version's files, kept unless removed.
+ */
+import { Checkbox, Delete, FileInput, TextInput } from "astro-bulma";
+import { MAX_UPLOAD_FILES, MAX_UPLOAD_MB } from "@lib/arrangement-files";
+
+interface Props {
+  id: string;
+  current?: { id: string; label: string }[];
+}
+
+const { id, current = [] } = Astro.props;
+---
+
+<div
+  data-arrangement-files
+  data-max-files={MAX_UPLOAD_FILES}
+  data-max-mb={MAX_UPLOAD_MB}
+  class="mb-4"
+>
+  {current.length > 0 && (
+    <div class="field">
+      <label class="label">Current files</label>
+      {current.map((file) => (
+        <Checkbox
+          name="keep"
+          id={`${id}-keep-${file.id}`}
+          value={file.id}
+          label={file.label}
+          checked
+          class="is-block mb-2"
+        />
+      ))}
+      <p class="help">Uncheck any that this version replaces or drops</p>
+    </div>
+  )}
+
+  <FileInput
+    name="files"
+    id={id}
+    label={current.length > 0 ? "New files" : "Files *"}
+    ctaLabel="Add files…"
+    accept=".pdf,.mp3,application/pdf,audio/mpeg"
+    help={`Scores (PDF) and recordings (MP3), such as a track for each part. Up to 50 MB each and ${MAX_UPLOAD_MB} MB in total.`}
+  />
+  <ul class="mt-3" data-picked></ul>
+
+  <template>
+    <li class="is-flex is-align-items-center mb-2" style="gap: 0.5rem;">
+      <div style="flex: 1; min-width: 0;">
+        <TextInput name="labels" aria-label="File name" standalone required />
+        <p class="help mt-0" data-file-name style="overflow-wrap: anywhere;"></p>
+      </div>
+      <Delete type="button" label="Remove file" />
+    </li>
+  </template>
+</div>
+
+<script>
+  import { labelFromFileName, uploadProblem } from "@lib/arrangement-files";
+
+  // The browser replaces a file input's selection each time and only takes one kind of "required",
+  // so this keeps the list: picking again adds to it, and each file gets a name and a remove button.
+  function initPicker(root: HTMLElement) {
+    const input = root.querySelector<HTMLInputElement>('input[type="file"]');
+    const list = root.querySelector<HTMLElement>("[data-picked]");
+    const template = root.querySelector("template");
+    if (!input || !list || !template) return;
+    const summary = document.getElementById(`${input.id}-name`);
+    const limits = { files: Number(root.dataset.maxFiles), mb: Number(root.dataset.maxMb) };
+    input.multiple = true; // astro-bulma's FileInput has no prop for it
+
+    const picked: { file: File; row: HTMLElement }[] = [];
+
+    const sync = () => {
+      // Labels are sent in row order, so the files have to be too.
+      const transfer = new DataTransfer();
+      for (const { file } of picked) transfer.items.add(file);
+      input.files = transfer.files;
+      if (summary) {
+        summary.textContent =
+          picked.length === 0
+            ? "No files selected"
+            : `${picked.length} file${picked.length === 1 ? "" : "s"}`;
+      }
+      const kept = root.querySelectorAll('input[name="keep"]:checked').length;
+      input.setCustomValidity(
+        uploadProblem(
+          picked.map((p) => p.file),
+          kept,
+          limits,
+        ) ?? "",
+      );
+    };
+
+    const add = (file: File) => {
+      const same = (p: { file: File }) =>
+        p.file.name === file.name &&
+        p.file.size === file.size &&
+        p.file.lastModified === file.lastModified;
+      if (picked.some(same)) return;
+      const row = (template.content.cloneNode(true) as DocumentFragment)
+        .firstElementChild as HTMLElement;
+      const entry = { file, row };
+      row.querySelector("input")!.value = labelFromFileName(file.name);
+      row.querySelector("[data-file-name]")!.textContent = file.name;
+      row.querySelector("button")!.addEventListener("click", () => {
+        picked.splice(picked.indexOf(entry), 1);
+        row.remove();
+        sync();
+      });
+      picked.push(entry);
+      list.append(row);
+    };
+
+    // On the wrapper, so it runs after FileInput has written its own summary.
+    root.addEventListener("change", (event) => {
+      if (event.target === input) for (const file of input.files ?? []) add(file);
+      sync();
+    });
+    sync();
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    document.querySelectorAll<HTMLElement>("[data-arrangement-files]").forEach(initPicker);
+  });
+</script>

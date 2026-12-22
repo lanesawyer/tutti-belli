@@ -1,6 +1,13 @@
 import type { APIRoute } from "astro";
 import { getEnsembleAccess, getEnsembleBySlugOrId } from "@lib/ensemble";
-import { chosenFiles, submitArrangement } from "@lib/arrangements";
+import { submitArrangement } from "@lib/arrangements";
+import {
+  isUploadTooLarge,
+  MAX_REQUEST_BYTES,
+  pickedFiles,
+  UPLOAD_TOO_LARGE,
+} from "@lib/arrangement-files";
+import { readUploadForm, type UploadForm } from "@lib/upload-form";
 
 export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
   const user = locals.user;
@@ -16,9 +23,13 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
     return new Response("Forbidden", { status: 403 });
   }
 
-  let formData: FormData;
+  const fail = (error: string) =>
+    redirect(`/ensembles/${id}/arrangements?submitError=${encodeURIComponent(error)}`);
+  if (isUploadTooLarge(request)) return fail(UPLOAD_TOO_LARGE);
+
+  let form: UploadForm;
   try {
-    formData = await request.formData();
+    form = await readUploadForm(request, MAX_REQUEST_BYTES);
   } catch {
     return new Response("Invalid form data", { status: 400 });
   }
@@ -29,6 +40,7 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
     return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : undefined;
   };
 
+  const { formData, cleanup } = form;
   const result = await submitArrangement(ensemble.id, user.id, {
     id: (formData.get("id") as string | null) ?? undefined,
     title: (formData.get("title") as string | null) ?? "",
@@ -38,14 +50,10 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
     runTimeMinutes: toCount(formData.get("runTimeMinutes")),
     runTimeSeconds: toCount(formData.get("runTimeSeconds")),
     parts: formData.getAll("parts").filter((v): v is string => typeof v === "string"),
-    files: chosenFiles(formData),
-  });
+    files: pickedFiles(formData),
+  }).finally(cleanup);
 
-  if (result.error !== undefined) {
-    return redirect(
-      `/ensembles/${id}/arrangements?submitError=${encodeURIComponent(result.error)}`,
-    );
-  }
+  if (result.error !== undefined) return fail(result.error);
 
   return redirect(`/ensembles/${id}/arrangements/${result.arrangementId}`);
 };

@@ -596,7 +596,10 @@ export const ArrangementFile = sqliteTable(
       .notNull()
       .references(() => ArrangementVersion.id, { onDelete: "cascade" }),
     fileName: text("fileName").notNull(),
-    url: text("url").notNull(), // Object key in file storage
+    label: text("label"), // What the uploader called it, such as "Soprano track"; null shows fileName
+    // Object key in file storage. A file carried over to the next version keeps the same key.
+    url: text("url").notNull(),
+    sortOrder: integer("sortOrder").notNull().default(0),
   },
   (t) => [index("ArrangementFile_versionId_idx").on(t.versionId)],
 );

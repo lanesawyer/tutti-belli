@@ -49,8 +49,6 @@ import {
   getArrangementPermissions,
   getDashboardArrangements,
   getEnsembleArrangements,
-  isAudioFile,
-  isPdfFile,
   reopenArrangement,
   setArrangementReviewGroup,
   submitArrangement,
@@ -85,8 +83,10 @@ beforeEach(() => {
   vi.mocked(sendArrangementEmail).mockResolvedValue({ success: true });
 });
 
-const pdfFile = (name = "score.pdf") =>
-  new File([new Uint8Array(16)], name, { type: "application/pdf" });
+const pdfFile = (name = "score.pdf", label?: string) => ({
+  file: new File([new Uint8Array(16)], name, { type: "application/pdf" }),
+  label,
+});
 
 async function setup() {
   const admin = await createUser({ name: "Ad Min" });
@@ -126,13 +126,6 @@ async function latestVersionId(arrangementId: string) {
 }
 
 describe("helpers", () => {
-  it("detects PDFs and audio files case-insensitively", () => {
-    expect(isPdfFile("SCORE.PDF")).toBe(true);
-    expect(isPdfFile("track.mp3")).toBe(false);
-    expect(isAudioFile("track.MP3")).toBe(true);
-    expect(isAudioFile("score.pdf")).toBe(false);
-  });
-
   it("toRunTime converts minutes and seconds, treating zero as unset", () => {
     expect(toRunTime(3, 45)).toBe(225);
     expect(toRunTime(undefined, 30)).toBe(30);
@@ -185,13 +178,13 @@ describe("submitArrangement", () => {
       error: "A title is required.",
     });
     expect(await attempt({ title: "T", files: [] })).toEqual({
-      error: "Add a score, a recording, or both.",
+      error: "Add at least one PDF or MP3.",
     });
     expect(await attempt({ title: "T", files: [pdfFile()], parts: [foreignPart.id] })).toEqual({
       error: "Unknown voice part.",
     });
     vi.mocked(validateSongFile).mockReturnValueOnce({ valid: false, error: "Only PDF and MP3." });
-    expect(await attempt({ title: "T", files: [pdfFile("bad.txt")] })).toEqual({
+    expect(await attempt({ title: "T", files: [pdfFile("bad.pdf")] })).toEqual({
       error: "Only PDF and MP3.",
     });
 
@@ -434,24 +427,100 @@ describe("sending the same form twice", () => {
   });
 });
 
-describe("a score and a recording together", () => {
-  it("keeps both on the version and copies both to the song", async () => {
+describe("several files in a version", () => {
+  it("keeps their names and order, and copies them all to the song", async () => {
     const { admin, submitter, ensemble } = await setup();
     const id = await submit(ensemble.id, submitter.id, {
-      files: [pdfFile("score.pdf"), pdfFile("demo.mp3")],
+      files: [
+        pdfFile("score.pdf", " Full score "),
+        pdfFile("s.mp3", "Soprano track"),
+        pdfFile("a.mp3", "Alto track"),
+        pdfFile("full-mix.mp3"),
+      ],
     });
     const [version] = (await getArrangementDetail(id))!.versions;
-    expect(version.files.map((f) => f.fileName)).toEqual(["demo.mp3", "score.pdf"]);
+    expect(version.files.map((f) => f.label)).toEqual([
+      "Full score",
+      "Soprano track",
+      "Alto track",
+      "full-mix.mp3",
+    ]);
 
     await approveArrangement(id, version.id, admin.id);
     const files = await db.select().from(SongFile).all();
     expect(files.map((f) => [f.name, f.category]).sort()).toEqual([
-      ["demo.mp3", "rehearsal_track"],
-      ["score.pdf", "sheet_music"],
+      ["Alto track", "rehearsal_track"],
+      ["Full score", "sheet_music"],
+      ["Soprano track", "rehearsal_track"],
+      ["full-mix.mp3", "rehearsal_track"],
     ]);
   });
 
-  it("removes what was stored when the other file fails", async () => {
+  it("carries kept files over to the next version without storing them again", async () => {
+    const { admin, submitter, ensemble } = await setup();
+    const id = await submit(ensemble.id, submitter.id, {
+      files: [pdfFile("score.pdf", "Score"), pdfFile("s.mp3", "Soprano"), pdfFile("a.mp3", "Alto")],
+    });
+    const [first] = (await getArrangementDetail(id))!.versions;
+    const keep = first.files.filter((f) => f.label !== "Soprano").map((f) => f.id);
+    vi.mocked(uploadArrangementFile).mockClear();
+
+    expect(
+      await addArrangementVersion(id, submitter.id, {
+        keep,
+        files: [pdfFile("s2.mp3", "New soprano")],
+      }),
+    ).toEqual({});
+
+    expect(uploadArrangementFile).toHaveBeenCalledTimes(1);
+    const [second, original] = (await getArrangementDetail(id))!.versions;
+    expect(second.files.map((f) => [f.label, f.isNew])).toEqual([
+      ["Score", false],
+      ["Alto", false],
+      ["New soprano", true],
+    ]);
+    expect(original.files.map((f) => [f.label, f.isNew])).toEqual([
+      ["Score", false],
+      ["Soprano", false],
+      ["Alto", false],
+    ]);
+
+    await approveArrangement(id, second.id, admin.id);
+    expect(copyArrangementToSongs).toHaveBeenCalledTimes(3);
+    await deleteArrangement(id);
+    // Four stored objects, though two of them belong to both versions.
+    expect(deleteStorageFile).toHaveBeenCalledTimes(4);
+  });
+
+  it("can drop a file without uploading anything, but not all of them", async () => {
+    const { submitter, ensemble } = await setup();
+    const id = await submit(ensemble.id, submitter.id, {
+      files: [pdfFile("score.pdf"), pdfFile("s.mp3")],
+    });
+    const [{ files }] = (await getArrangementDetail(id))!.versions;
+    expect(
+      await addArrangementVersion(id, submitter.id, { keep: [files[0].id], files: [] }),
+    ).toEqual({});
+    expect((await getArrangementDetail(id))!.versions[0].files).toHaveLength(1);
+    expect((await addArrangementVersion(id, submitter.id, { files: [] })).error).toMatch(
+      /at least one/,
+    );
+  });
+
+  it("won't take another arrangement's file", async () => {
+    const { admin, submitter, ensemble } = await setup();
+    const theirs = await createArrangement(ensemble.id, admin.id);
+    const mine = await createArrangement(ensemble.id, submitter.id);
+    const result = await addArrangementVersion(mine.id, submitter.id, {
+      keep: [theirs.fileId],
+      files: [pdfFile()],
+    });
+    expect(result.error).toMatch(/Reload/);
+    expect(uploadArrangementFile).not.toHaveBeenCalled();
+    expect((await getArrangementDetail(mine.id))!.versions).toHaveLength(1);
+  });
+
+  it("removes what was stored when a later file fails", async () => {
     const { submitter, ensemble } = await setup();
     vi.mocked(uploadArrangementFile)
       .mockResolvedValueOnce("arrangements/stored.pdf")
@@ -461,20 +530,6 @@ describe("a score and a recording together", () => {
     ).rejects.toThrow("storage is down");
     expect(vi.mocked(deleteStorageFile).mock.calls).toEqual([["arrangements/stored.pdf"]]);
     expect(await db.select().from(Arrangement).all()).toHaveLength(0);
-  });
-
-  it("limits the total size", async () => {
-    const { submitter, ensemble } = await setup();
-    const big = (name: string) => {
-      const file = pdfFile(name);
-      Object.defineProperty(file, "size", { value: 30 * 1024 * 1024 });
-      return file;
-    };
-    const result = await submitArrangement(ensemble.id, submitter.id, {
-      title: "T",
-      files: [big("a.pdf"), big("b.mp3")],
-    });
-    expect(result.error).toMatch(/50 MB/);
   });
 });
 
@@ -780,10 +835,12 @@ describe("file routes", () => {
     route: APIRoute,
     user: TestUser | null,
     params: Record<string, string>,
-    fields?: Record<string, string | File>,
+    fields?: Record<string, string | File | (string | File)[]>,
   ) {
     const body = fields && new FormData();
-    for (const [name, value] of Object.entries(fields ?? {})) body!.append(name, value);
+    for (const [name, value] of Object.entries(fields ?? {})) {
+      for (const item of [value].flat()) body!.append(name, item);
+    }
     return route({
       params,
       locals: { user },
@@ -799,7 +856,13 @@ describe("file routes", () => {
     await createMembership(ensemble.id, pending.id, { status: "pending" });
     const outsider = await createUser();
     const params = { id: ensemble.id };
-    const fields = { title: "New", score: pdfFile(), runTimeMinutes: "-5", runTimeSeconds: "30" };
+    const fields = {
+      title: "New",
+      files: [pdfFile("score.pdf").file, pdfFile("alto.mp3").file],
+      labels: ["Score", "Alto track"],
+      runTimeMinutes: "-5",
+      runTimeSeconds: "30",
+    };
 
     expect((await call(submitRoute, null, params, fields)).status).toBe(401);
     expect((await call(submitRoute, pending, params, fields)).status).toBe(403);
@@ -812,6 +875,8 @@ describe("file routes", () => {
     expect(response.headers.get("Location")).toBe(
       `/ensembles/${ensemble.id}/arrangements/${created.id}`,
     );
+    const [version] = (await getArrangementDetail(created.id))!.versions;
+    expect(version.files.map((f) => f.label)).toEqual(["Score", "Alto track"]);
   });
 
   it("submit sends errors back to the list", async () => {
@@ -827,8 +892,14 @@ describe("file routes", () => {
     await createMembership(other.id, submitter.id, { role: "admin" });
     const { id } = await createArrangement(ensemble.id, submitter.id);
     const upload = async (user: TestUser | null, ensembleId = ensemble.id) =>
-      (await call(uploadRoute, user, { id: ensembleId, arrangementId: id }, { score: pdfFile() }))
-        .status;
+      (
+        await call(
+          uploadRoute,
+          user,
+          { id: ensembleId, arrangementId: id },
+          { files: pdfFile().file },
+        )
+      ).status;
 
     expect(await upload(null)).toBe(401);
     expect(await upload(reviewer)).toBe(403);

@@ -27,6 +27,7 @@ import {
   uploadArrangementFile,
   validateSongFile,
 } from "./storage";
+import { isAudioFile, uploadProblem, type ArrangementUpload } from "./arrangement-files";
 import { getArrangementReviewers, notifyArrangementEvent } from "./arrangement-notifications";
 import { getEnsembleAccess } from "./ensemble";
 import { partsInEnsemble } from "./ownership";
@@ -222,11 +223,13 @@ export async function getArrangementDetail(arrangementId: string) {
         id: ArrangementFile.id,
         versionId: ArrangementFile.versionId,
         fileName: ArrangementFile.fileName,
+        label: ArrangementFile.label,
+        url: ArrangementFile.url,
       })
       .from(ArrangementFile)
       .innerJoin(ArrangementVersion, eq(ArrangementFile.versionId, ArrangementVersion.id))
       .where(eq(ArrangementVersion.arrangementId, arrangementId))
-      .orderBy(asc(ArrangementFile.fileName))
+      .orderBy(asc(ArrangementFile.sortOrder), asc(ArrangementFile.fileName))
       .all(),
     db
       .select({
@@ -252,6 +255,7 @@ export async function getArrangementDetail(arrangementId: string) {
       .all(),
   ]);
 
+  const filesOf = (versionId: string) => files.filter((f) => f.versionId === versionId);
   const declineReason =
     row.arrangement.status === "declined"
       ? (comments.findLast((c) => c.kind === "decline")?.content ?? null)
@@ -260,7 +264,16 @@ export async function getArrangementDetail(arrangementId: string) {
     ...row.arrangement,
     submitterName: row.submitterName,
     declineReason,
-    versions: versions.map((v) => ({ ...v, files: files.filter((f) => f.versionId === v.id) })),
+    versions: versions.map((version, i) => ({
+      ...version,
+      files: filesOf(version.id).map(({ id, fileName, label, url }) => ({
+        id,
+        fileName,
+        label: label ?? fileName,
+        // Not in the version before this one, so it's what a reviewer should look at.
+        isNew: i < versions.length - 1 && !filesOf(versions[i + 1].id).some((f) => f.url === url),
+      })),
+    })),
     comments,
     parts,
   };
@@ -283,7 +296,6 @@ const ALREADY_DECLINED = "This arrangement has already been declined.";
 const RESUBMIT = "Something went wrong with that upload. Reload the page and try again.";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
 
 /** Why an arrangement can't be approved or declined, or null when it's in review. */
 function notInReview(arrangement: ArrangementRow | null): string | null {
@@ -326,38 +338,46 @@ const insertParts = (arrangementId: string, partIds: string[]) =>
     db.insert(ArrangementPart).values({ id: crypto.randomUUID(), arrangementId, partId }),
   );
 
-function filesError(files: File[]): string | null {
-  if (files.length === 0) return "Add a score, a recording, or both.";
+function filesError(uploads: ArrangementUpload[], kept = 0): string | null {
+  const files = uploads.map(({ file }) => file);
+  const problem = uploadProblem(files, kept);
+  if (problem) return problem;
   for (const file of files) {
     const { valid, error } = validateSongFile(file);
     if (!valid) return error ?? "Invalid file.";
   }
-  if (files.reduce((total, file) => total + file.size, 0) > MAX_TOTAL_BYTES) {
-    return "The files must be 50 MB or smaller in total.";
-  }
   return null;
 }
 
-/** Runs `store` for every item and, if any of them fails, deletes the objects the others made. */
+/**
+ * Runs `store` for every item and, if one fails, deletes the objects made before it. One at a
+ * time, because each upload is copied in memory while it's sent.
+ */
 async function storeAll<T>(items: T[], store: (item: T) => Promise<string>): Promise<string[]> {
-  const results = await Promise.allSettled(items.map(store));
-  const urls = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
-  const failed = results.find((r) => r.status === "rejected");
-  if (failed) {
+  const urls: string[] = [];
+  try {
+    for (const item of items) urls.push(await store(item));
+  } catch (error) {
     await Promise.all(urls.map((url) => deleteStorageFile(url)));
-    throw failed.reason;
+    throw error;
   }
   return urls;
 }
 
-const insertFiles = (versionId: string, files: File[], urls: string[]) =>
-  files.map((file, i) =>
-    db.insert(ArrangementFile).values({
-      id: crypto.randomUUID(),
-      versionId,
-      fileName: file.name,
-      url: urls[i],
-    }),
+type VersionFile = { fileName: string; label: string | null; url: string };
+
+const uploadedFiles = (uploads: ArrangementUpload[], urls: string[]): VersionFile[] =>
+  uploads.map(({ file, label }, i) => ({
+    fileName: file.name,
+    label: label?.trim() || null,
+    url: urls[i],
+  }));
+
+const insertFiles = (versionId: string, files: VersionFile[]) =>
+  files.map(({ fileName, label, url }, sortOrder) =>
+    db
+      .insert(ArrangementFile)
+      .values({ id: crypto.randomUUID(), versionId, fileName, label, url, sortOrder }),
   );
 
 export interface SubmitArrangementInput extends ArrangementDetailsInput {
@@ -366,7 +386,7 @@ export interface SubmitArrangementInput extends ArrangementDetailsInput {
    * second click during a slow upload) then finds the first one instead of adding a duplicate.
    */
   id?: string;
-  files: File[];
+  files: ArrangementUpload[];
 }
 
 export async function submitArrangement(
@@ -391,7 +411,7 @@ export async function submitArrangement(
   const error = filesError(input.files);
   if (error) return { error };
 
-  const urls = await storeAll(input.files, (file) => uploadArrangementFile(file, ensembleId));
+  const urls = await storeAll(input.files, ({ file }) => uploadArrangementFile(file, ensembleId));
 
   const versionId = crypto.randomUUID();
   try {
@@ -403,7 +423,7 @@ export async function submitArrangement(
       db
         .insert(ArrangementVersion)
         .values({ id: versionId, arrangementId, versionNumber: 1, uploadedBy: userId }),
-      ...insertFiles(versionId, input.files, urls),
+      ...insertFiles(versionId, uploadedFiles(input.files, urls)),
     ]);
   } catch (cause) {
     await Promise.all(urls.map((url) => deleteStorageFile(url)));
@@ -435,12 +455,36 @@ export async function updateArrangement(
   return {};
 }
 
+/** The given files, as long as they are this arrangement's own. */
+async function getFilesToKeep(arrangementId: string, fileIds: string[]): Promise<VersionFile[]> {
+  if (fileIds.length === 0) return [];
+  return db
+    .select({
+      fileName: ArrangementFile.fileName,
+      label: ArrangementFile.label,
+      url: ArrangementFile.url,
+    })
+    .from(ArrangementFile)
+    .innerJoin(ArrangementVersion, eq(ArrangementFile.versionId, ArrangementVersion.id))
+    .where(
+      and(
+        inArray(ArrangementFile.id, fileIds),
+        eq(ArrangementVersion.arrangementId, arrangementId),
+      ),
+    )
+    .orderBy(asc(ArrangementFile.sortOrder), asc(ArrangementFile.fileName))
+    .all();
+}
+
 /** Adds the next version, which also puts a declined arrangement back in review. */
 export async function addArrangementVersion(
   arrangementId: string,
   userId: string,
-  /** `id` makes a repeated upload harmless, as in SubmitArrangementInput. */
-  input: { id?: string; notes?: string; files: File[] },
+  /**
+   * `id` makes a repeated upload harmless, as in SubmitArrangementInput. `keep` are the IDs of
+   * files from earlier versions that this one still has.
+   */
+  input: { id?: string; notes?: string; keep?: string[]; files: ArrangementUpload[] },
 ): Promise<{ error?: string }> {
   const arrangement = await getArrangementById(arrangementId);
   if (!arrangement) return { error: NOT_FOUND };
@@ -456,10 +500,13 @@ export async function addArrangementVersion(
   if (earlier) return earlier;
 
   if (arrangement.status === "approved") return { error: ALREADY_APPROVED };
-  const error = filesError(input.files);
+  const keep = [...new Set(input.keep ?? [])];
+  const kept = await getFilesToKeep(arrangementId, keep);
+  if (kept.length !== keep.length) return { error: RESUBMIT };
+  const error = filesError(input.files, kept.length);
   if (error) return { error };
 
-  const urls = await storeAll(input.files, (file) =>
+  const urls = await storeAll(input.files, ({ file }) =>
     uploadArrangementFile(file, arrangement.ensembleId),
   );
   const discardUploads = () => Promise.all(urls.map((url) => deleteStorageFile(url)));
@@ -482,7 +529,7 @@ export async function addArrangementVersion(
         notes,
         uploadedBy: userId,
       }),
-      ...insertFiles(versionId, input.files, urls),
+      ...insertFiles(versionId, [...kept, ...uploadedFiles(input.files, urls)]),
       db
         .update(Arrangement)
         .set({ status: "in_review" })
@@ -549,7 +596,12 @@ export async function approveArrangement(
       .from(ArrangementPart)
       .where(eq(ArrangementPart.arrangementId, arrangementId))
       .all(),
-    db.select().from(ArrangementFile).where(eq(ArrangementFile.versionId, versionId)).all(),
+    db
+      .select()
+      .from(ArrangementFile)
+      .where(eq(ArrangementFile.versionId, versionId))
+      .orderBy(asc(ArrangementFile.sortOrder), asc(ArrangementFile.fileName))
+      .all(),
   ]);
 
   const urls = await storeAll(files, (file) =>
@@ -576,7 +628,7 @@ export async function approveArrangement(
         db.insert(SongFile).values({
           id: crypto.randomUUID(),
           songId,
-          name: file.fileName,
+          name: file.label ?? file.fileName,
           url: urls[i],
           category: isAudioFile(file.fileName) ? "rehearsal_track" : "sheet_music",
           uploadedBy: approvedBy,
@@ -647,7 +699,7 @@ export async function reopenArrangement(
 export async function deleteArrangement(arrangementId: string): Promise<void> {
   const [files] = await db.batch([
     db
-      .select({ url: ArrangementFile.url })
+      .selectDistinct({ url: ArrangementFile.url })
       .from(ArrangementFile)
       .innerJoin(ArrangementVersion, eq(ArrangementFile.versionId, ArrangementVersion.id))
       .where(eq(ArrangementVersion.arrangementId, arrangementId)),
@@ -661,22 +713,6 @@ export async function deleteArrangement(arrangementId: string): Promise<void> {
 /** Combine minute/second form inputs into total seconds, or null when unset. */
 export function toRunTime(minutes?: number, seconds?: number): number | null {
   return (minutes ?? 0) * 60 + (seconds ?? 0) || null;
-}
-
-/** The files picked in the upload form. An empty file input still sends a nameless, empty file. */
-export function chosenFiles(formData: FormData): File[] {
-  return ["score", "recording"].flatMap((name) => {
-    const file = formData.get(name);
-    return file instanceof File && file.size > 0 ? [file] : [];
-  });
-}
-
-export function isPdfFile(fileName: string): boolean {
-  return /\.pdf$/i.test(fileName);
-}
-
-export function isAudioFile(fileName: string): boolean {
-  return /\.mp3$/i.test(fileName);
 }
 
 export const STATUS_TAGS = {

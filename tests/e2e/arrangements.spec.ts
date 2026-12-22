@@ -14,12 +14,18 @@ const pdf = (name: string) => ({
   buffer: Buffer.from("%PDF-1.4\n%e2e test arrangement\n"),
 });
 
+const mp3 = (name: string) => ({
+  name,
+  mimeType: "audio/mpeg",
+  buffer: Buffer.from("ID3"),
+});
+
 async function submitArrangement(page: Page, title: string) {
   await page.goto(ARRANGEMENTS_URL);
   await page.getByRole("button", { name: "Submit Arrangement" }).click();
   await page.fill('#submit-modal input[name="title"]', title);
   await page.fill('#submit-modal input[name="arranger"]', "E2E Arranger");
-  await page.setInputFiles('#submit-modal input[name="score"]', pdf("score-v1.pdf"));
+  await page.setInputFiles("#submit-files", pdf("score-v1.pdf"));
   await page.locator('button[type="submit"][form="submitArrangementForm"]').click();
   await expect(page).toHaveURL(DETAIL_URL);
   await expect(page.locator("h1.title")).toHaveText(title);
@@ -64,12 +70,16 @@ test("a member's arrangement goes through feedback, decline, a new version and a
   await expect(member.getByRole("button", { name: "Reopen Review" })).toHaveCount(0);
   await expect(member.locator("body")).toContainText("Lovely voicing");
   await member.getByRole("button", { name: "New Version" }).click();
-  await member.setInputFiles('#version-modal input[name="score"]', pdf("score-v2.pdf"));
-  await member.setInputFiles('#version-modal input[name="recording"]', {
-    name: "demo-v2.mp3",
-    mimeType: "audio/mpeg",
-    buffer: Buffer.from("ID3"),
-  });
+  await member.getByRole("checkbox", { name: "score v1" }).uncheck();
+  // Picking twice adds to the list instead of replacing it.
+  await member.setInputFiles("#version-files", pdf("score-v2.pdf"));
+  await member.setInputFiles("#version-files", [mp3("oops.mp3"), mp3("s_track.mp3"), mp3("a.mp3")]);
+  const names = member.locator('#version-modal input[name="labels"]');
+  await expect(names).toHaveCount(4);
+  await member.getByRole("button", { name: "Remove file" }).nth(1).click();
+  await expect(names).toHaveCount(3);
+  await expect(names.nth(1)).toHaveValue("s track");
+  await names.nth(2).fill("Alto track");
   await member.fill('#version-modal textarea[name="notes"]', "Second pass");
   await member.locator('button[type="submit"][form="versionForm"]').click();
   await expect(member.locator("body")).toContainText("Second pass");
@@ -81,8 +91,11 @@ test("a member's arrangement goes through feedback, decline, a new version and a
   await page.locator('button[type="submit"][form="approveForm"]').click();
   await expect(page).toHaveURL(/\/songs\/[0-9a-f-]{36}$/);
   await expect(page.locator("h1.title")).toContainText(title);
-  await expect(page.locator("body")).toContainText("score-v2.pdf");
-  await expect(page.locator("body")).toContainText("demo-v2.mp3");
+  await expect(page.locator("body")).toContainText("score v2");
+  await expect(page.locator("body")).toContainText("s track");
+  await expect(page.locator("body")).toContainText("Alto track");
+  await expect(page.locator("body")).not.toContainText("score v1");
+  await expect(page.locator("body")).not.toContainText("oops");
 
   await member.goto(detailUrl);
   await expect(member.locator("body")).toContainText("adopted into the music library");
@@ -108,9 +121,9 @@ test("clicking submit twice sends one arrangement, which shows up on the dashboa
   const submit = member.locator('button[type="submit"][form="submitArrangementForm"]');
   await submit.click();
   expect(
-    await member.locator("#submit-score").evaluate((el: HTMLInputElement) => el.validationMessage),
-  ).toContain("Add a score");
-  await member.setInputFiles('#submit-modal input[name="score"]', pdf("score.pdf"));
+    await member.locator("#submit-files").evaluate((el: HTMLInputElement) => el.validationMessage),
+  ).toContain("at least one");
+  await member.setInputFiles("#submit-files", pdf("score.pdf"));
   await submit.dblclick();
   await expect(member).toHaveURL(DETAIL_URL);
   await member.goto(ARRANGEMENTS_URL);

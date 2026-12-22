@@ -1,21 +1,15 @@
 ---
 import { Box, Button, Icon, Modal, Notification, Tag, Textarea, Title } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
-import AudioPlayer from "@components/song/AudioPlayer.astro";
 import ArrangementFields from "@components/ArrangementFields.astro";
-import ArrangementFileInputs from "@components/ArrangementFileInputs.astro";
-import PdfViewer from "@components/PdfViewer.astro";
+import ArrangementFilePicker from "@components/ArrangementFilePicker.astro";
+import ArrangementFiles from "@components/ArrangementFiles.astro";
+import Disclosure from "@components/Disclosure.astro";
 import { actions } from "astro:actions";
 import { getEnsembleParts, loadEnsemblePage } from "@lib/ensemble";
 import { formatRuntime } from "@lib/songs";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
-import {
-  getArrangementDetail,
-  getArrangementPermissions,
-  isAudioFile,
-  isPdfFile,
-  STATUS_TAGS,
-} from "@lib/arrangements";
+import { getArrangementDetail, getArrangementPermissions, STATUS_TAGS } from "@lib/arrangements";
 
 const user = Astro.locals.user!;
 const page = await loadEnsemblePage(user, {
@@ -219,35 +213,19 @@ if (approveResult?.error) {
               {formatZonedDate(version.uploadedAt, ensemble.timezone)}
             </span>
           </p>
-          <div class="is-flex" style="flex-wrap: wrap; gap: 0.5rem; max-width: 100%;">
-            {version.files.map((file) => (
-              <Button
-                href={`/arrangement-files/${file.id}`}
-                size="small"
-                title="Download"
-                style="max-width: 100%;"
-              >
-                <Icon icon="fa-download" size="small" />
-                <span class="is-clipped" style="text-overflow: ellipsis;">
-                  {file.fileName}
-                </span>
-              </Button>
-            ))}
-          </div>
         </div>
         {version.notes && (
           <p class="is-size-7 has-text-grey mb-2" style="white-space: pre-wrap;">
             {version.notes}
           </p>
         )}
-        {version.files.map((file) => (
-          <>
-            {isAudioFile(file.fileName) && (
-              <AudioPlayer src={`/arrangement-files/${file.id}?inline`} id={`audio-${file.id}`} />
-            )}
-            {isPdfFile(file.fileName) && <PdfViewer src={`/arrangement-files/${file.id}?inline`} />}
-          </>
-        ))}
+        {version.id === latestVersion?.id ? (
+          <ArrangementFiles files={version.files} />
+        ) : (
+          <Disclosure label={`Show files (${version.files.length})`}>
+            <ArrangementFiles files={version.files} lazy />
+          </Disclosure>
+        )}
       </div>
     ))}
   </Box>
@@ -335,10 +313,7 @@ if (approveResult?.error) {
           data-submit-once
         >
           <input type="hidden" name="id" value={crypto.randomUUID()} />
-          <ArrangementFileInputs idPrefix="version" />
-          <p class="help mb-4">
-            Files from earlier versions aren't carried over, so add everything this version needs.
-          </p>
+          <ArrangementFilePicker id="version-files" current={latestVersion?.files} />
           <Textarea
             name="notes"
             label="What changed?"

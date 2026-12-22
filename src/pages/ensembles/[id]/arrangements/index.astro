@@ -2,7 +2,7 @@
 import { Box, Button, Icon, Modal, Notification, Select, Table, Tag, Title } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import ArrangementFields from "@components/ArrangementFields.astro";
-import ArrangementFileInputs from "@components/ArrangementFileInputs.astro";
+import ArrangementFilePicker from "@components/ArrangementFilePicker.astro";
 import { actions } from "astro:actions";
 import { getEnsembleParts, loadEnsemblePage } from "@lib/ensemble";
 import { getEnsembleGroups } from "@lib/groups";
@@ -156,7 +156,7 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
       >
         <input type="hidden" name="id" value={crypto.randomUUID()} />
         <ArrangementFields idPrefix="submit" parts={parts} />
-        <ArrangementFileInputs idPrefix="submit" />
+        <ArrangementFilePicker id="submit-files" />
       </form>
 
       <div slot="footer">

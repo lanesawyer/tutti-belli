@@ -2,10 +2,16 @@ import type { APIRoute } from "astro";
 import { getEnsembleBySlugOrId } from "@lib/ensemble";
 import {
   addArrangementVersion,
-  chosenFiles,
   getArrangementById,
   getArrangementPermissions,
 } from "@lib/arrangements";
+import {
+  isUploadTooLarge,
+  MAX_REQUEST_BYTES,
+  pickedFiles,
+  UPLOAD_TOO_LARGE,
+} from "@lib/arrangement-files";
+import { readUploadForm, type UploadForm } from "@lib/upload-form";
 
 export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
   const user = locals.user;
@@ -26,24 +32,28 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
     return new Response("Forbidden", { status: 403 });
   }
 
-  let formData: FormData;
+  const fail = (error: string) =>
+    redirect(
+      `/ensembles/${id}/arrangements/${arrangementId}?uploadError=${encodeURIComponent(error)}`,
+    );
+  if (isUploadTooLarge(request)) return fail(UPLOAD_TOO_LARGE);
+
+  let form: UploadForm;
   try {
-    formData = await request.formData();
+    form = await readUploadForm(request, MAX_REQUEST_BYTES);
   } catch {
     return new Response("Invalid form data", { status: 400 });
   }
 
+  const { formData, cleanup } = form;
   const result = await addArrangementVersion(arrangementId, user.id, {
     id: (formData.get("id") as string | null) ?? undefined,
+    keep: formData.getAll("keep").filter((v): v is string => typeof v === "string"),
     notes: (formData.get("notes") as string | null) ?? undefined,
-    files: chosenFiles(formData),
-  });
+    files: pickedFiles(formData),
+  }).finally(cleanup);
 
-  if (result.error) {
-    return redirect(
-      `/ensembles/${id}/arrangements/${arrangementId}?uploadError=${encodeURIComponent(result.error)}`,
-    );
-  }
+  if (result.error) return fail(result.error);
 
   return redirect(`/ensembles/${id}/arrangements/${arrangementId}`);
 };

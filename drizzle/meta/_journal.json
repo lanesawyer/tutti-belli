@@ -57,6 +57,13 @@
       "when": 1797925826704,
       "tag": "0007_arrangement_files",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797927048257,
+      "tag": "0008_arrangement_file_labels",
+      "breakpoints": true
     }
   ]
 }
