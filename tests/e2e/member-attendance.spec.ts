@@ -17,7 +17,7 @@ async function navigateToMemberAttendance(
 
 test("member-attendance page loads without error", async ({ page }) => {
   await navigateToMemberAttendance(page);
-  await expect(page.locator("body")).not.toContainText("500");
+  await expect(page.locator("body")).not.toContainText("The ensemble lost the beat");
   await expect(page.locator("h1.title")).toContainText("Member Attendance");
 });
 
@@ -48,7 +48,7 @@ test("member-attendance filters by season when selected", async ({ page }) => {
     const seasonValue = await options[1].getAttribute("value");
     await page.goto(page.url().split("?")[0] + `?seasonId=${seasonValue}`);
     await expect(page).toHaveURL(/seasonId=/);
-    await expect(page.locator("body")).not.toContainText("500");
+    await expect(page.locator("body")).not.toContainText("The ensemble lost the beat");
     await expect(page.locator("h1.title")).toContainText("Member Attendance");
   }
 });
