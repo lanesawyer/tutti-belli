@@ -33,7 +33,7 @@ test("events page loads and shows the events section", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/events/);
   // Events list page should load without error
-  await expect(page.locator("body")).not.toContainText("500");
+  await expect(page.locator("body")).not.toContainText("The ensemble lost the beat");
 });
 
 test("/checkin/[code] page loads for a valid-format code", async ({ page }) => {
@@ -123,6 +123,6 @@ test("admin can add a song to the rehearsal plan with practice minutes", async (
   await addForm.locator('button[type="submit"]').click();
 
   // Page should reload without error and show the minutes
-  await expect(page.locator("body")).not.toContainText("500");
+  await expect(page.locator("body")).not.toContainText("The ensemble lost the beat");
   await expect(page.locator("td").filter({ hasText: "15 min" }).first()).toBeVisible();
 });
