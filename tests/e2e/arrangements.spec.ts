@@ -103,10 +103,7 @@ test("a member's arrangement goes through feedback, decline, a new version and a
   await memberContext.close();
 });
 
-test("clicking submit twice sends one arrangement, which shows up on the dashboard", async ({
-  page,
-  browser,
-}, workerInfo) => {
+test("clicking submit twice sends one arrangement", async ({ browser }, workerInfo) => {
   const title = `E2E twice ${workerInfo.project.name} ${Date.now()}`;
   const memberContext = await browser.newContext({ storageState: "tests/e2e/.auth/user.json" });
   const member = await memberContext.newPage();
@@ -129,10 +126,6 @@ test("clicking submit twice sends one arrangement, which shows up on the dashboa
   await member.goto(ARRANGEMENTS_URL);
   await expect(member.getByRole("link", { name: title })).toHaveCount(1);
 
-  await member.goto("/ensembles/chamber-orchestra");
-  await expect(member.locator("body")).toContainText("Your submissions");
-  await page.goto("/ensembles/chamber-orchestra");
-  await expect(page.locator("body")).toContainText("Waiting for review");
   await memberContext.close();
 });
 

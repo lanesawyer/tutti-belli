@@ -43,7 +43,6 @@ vi.mock("@lib/storage", async (importOriginal) => ({
 
 vi.mock("@lib/email", () => ({
   sendAccountExistsEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendArrangementEmail: vi.fn().mockResolvedValue({ success: true }),
   sendAnnouncementEmail: vi.fn().mockResolvedValue({ success: true }),
   sendEmailChangeVerificationEmail: vi.fn().mockResolvedValue({ success: true }),
   sendEmailChangeRequestedEmail: vi.fn().mockResolvedValue({ success: true }),

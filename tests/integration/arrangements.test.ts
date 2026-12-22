@@ -8,7 +8,6 @@ import {
   ArrangementFile,
   ArrangementPart,
   ArrangementVersion,
-  EnsembleMember,
   Song,
   SongFile,
   SongPart,
@@ -23,11 +22,6 @@ vi.mock("../../src/lib/storage.ts", () => ({
   getFileStream: vi.fn(),
 }));
 
-vi.mock("../../src/lib/email.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../src/lib/email.ts")>()),
-  sendArrangementEmail: vi.fn(),
-}));
-
 import {
   copyArrangementToSongs,
   deleteStorageFile,
@@ -35,7 +29,6 @@ import {
   uploadArrangementFile,
   validateSongFile,
 } from "../../src/lib/storage.ts";
-import { sendArrangementEmail } from "../../src/lib/email.ts";
 import {
   addArrangementComment,
   addArrangementVersion,
@@ -47,7 +40,6 @@ import {
   getArrangementDetail,
   getArrangementFileWithAccess,
   getArrangementPermissions,
-  getDashboardArrangements,
   getEnsembleArrangements,
   reopenArrangement,
   setArrangementReviewGroup,
@@ -80,7 +72,6 @@ beforeEach(() => {
     async (file) => `arrangements/${crypto.randomUUID()}-${file.name}`,
   );
   vi.mocked(copyArrangementToSongs).mockResolvedValue("songs/copy.pdf");
-  vi.mocked(sendArrangementEmail).mockResolvedValue({ success: true });
 });
 
 const pdfFile = (name = "score.pdf", label?: string) => ({
@@ -365,18 +356,18 @@ describe("deciding only while in review", () => {
       comments: [{ kind: "decline", content: "Too high", authorName: "Ad Min" }],
     });
 
-    expect(await reopenArrangement(id, admin.id)).toEqual({});
+    expect(await reopenArrangement(id)).toEqual({});
     expect(await getArrangementDetail(id)).toMatchObject({
       status: "in_review",
       declineReason: null,
       comments: [{ kind: "decline" }],
     });
-    expect((await reopenArrangement(id, admin.id)).error).toMatch(/Only a declined/);
+    expect((await reopenArrangement(id)).error).toMatch(/Only a declined/);
   });
 });
 
 describe("sending the same form twice", () => {
-  it("creates one arrangement and one round of emails, even at the same moment", async () => {
+  it("creates one arrangement, even at the same moment", async () => {
     const { submitter, ensemble } = await setup();
     const id = crypto.randomUUID();
     const send = () =>
@@ -394,7 +385,6 @@ describe("sending the same form twice", () => {
     // The losing upload is cleaned up; the one in use is not.
     expect(deleteStorageFile).toHaveBeenCalledTimes(1);
     expect(deleteStorageFile).not.toHaveBeenCalledWith(files[0].url);
-    expect(sendArrangementEmail).toHaveBeenCalledTimes(1);
   });
 
   it("adds one version", async () => {
@@ -556,103 +546,7 @@ describe("updateArrangement", () => {
   });
 });
 
-describe("notifications", () => {
-  async function team() {
-    const { admin, submitter, ensemble } = await setup();
-    const { reviewer } = await addReviewer(ensemble.id);
-    const pending = await createUser();
-    await createMembership(ensemble.id, pending.id, { role: "admin", status: "pending" });
-    const bystander = await createUser();
-    await createMembership(ensemble.id, bystander.id);
-    const { id, versionId } = await createArrangement(ensemble.id, submitter.id);
-    return { admin, submitter, ensemble, reviewer, id, versionId };
-  }
-
-  /** Who the emails since the last call went to, and what about. */
-  function sent() {
-    const { calls } = vi.mocked(sendArrangementEmail).mock;
-    const result = calls.map(([to, { event }]) => [event.type, to.map((r) => r.name).sort()]);
-    vi.mocked(sendArrangementEmail).mockClear();
-    return result;
-  }
-
-  it("tells reviewers about submissions and new versions, but not the person who did it", async () => {
-    const { admin, submitter, ensemble, id } = await team();
-    await submit(ensemble.id, submitter.id);
-    expect(sent()).toEqual([["submitted", ["Ad Min", "Re Viewer"]]]);
-    await submit(ensemble.id, admin.id);
-    expect(sent()).toEqual([["submitted", ["Re Viewer"]]]);
-    await addArrangementVersion(id, submitter.id, { files: [pdfFile()] });
-    expect(sent()).toEqual([["version", ["Ad Min", "Re Viewer"]]]);
-    await addArrangementVersion(id, admin.id, { files: [pdfFile()] });
-    expect(sent()).toEqual([["version", ["Re Viewer", "Sub Mitter"]]]);
-  });
-
-  it("sends feedback to the submitter and whoever is already in the conversation", async () => {
-    const { admin, submitter, reviewer, versionId } = await team();
-    await addArrangementComment(versionId, submitter.id, "Thoughts?");
-    expect(sent()).toEqual([["feedback", ["Ad Min", "Re Viewer"]]]);
-    await addArrangementComment(versionId, reviewer.id, "Nice");
-    expect(sent()).toEqual([["feedback", ["Sub Mitter"]]]);
-    await addArrangementComment(versionId, submitter.id, "Thanks");
-    expect(sent()).toEqual([["feedback", ["Re Viewer"]]]);
-    await addArrangementComment(versionId, admin.id, "Agreed");
-    expect(sent()).toEqual([["feedback", ["Re Viewer", "Sub Mitter"]]]);
-  });
-
-  it("tells the submitter about decisions, with the reason", async () => {
-    const { admin, id, versionId, ensemble } = await team();
-    await declineArrangement(id, admin.id, "Too high");
-    expect(vi.mocked(sendArrangementEmail).mock.calls[0][1]).toMatchObject({
-      ensembleName: ensemble.name,
-      path: expect.stringContaining(`/arrangements/${id}`),
-      actorName: "Ad Min",
-      event: { type: "declined", reason: "Too high" },
-    });
-    expect(sent()).toEqual([["declined", ["Sub Mitter"]]]);
-    await reopenArrangement(id, admin.id);
-    await approveArrangement(id, versionId, admin.id);
-    expect(sent()).toEqual([
-      ["reopened", ["Sub Mitter"]],
-      ["approved", ["Sub Mitter"]],
-    ]);
-  });
-
-  it("doesn't email a submitter who has left the ensemble", async () => {
-    const { admin, submitter, id } = await team();
-    await db.delete(EnsembleMember).where(eq(EnsembleMember.userId, submitter.id));
-    await declineArrangement(id, admin.id, "Too high");
-    expect(sent()).toEqual([["declined", []]]);
-  });
-
-  it("keeps the change when an email fails", async () => {
-    const { admin, id } = await team();
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(sendArrangementEmail).mockRejectedValue(new Error("mail is down"));
-    expect(await declineArrangement(id, admin.id, "Too high")).toEqual({});
-    await vi.waitFor(() => expect(log).toHaveBeenCalled());
-    log.mockRestore();
-  });
-});
-
 describe("queries", () => {
-  it("puts other people's open reviews and your own open submissions on the dashboard", async () => {
-    const { admin, submitter, ensemble } = await setup();
-    const make = (userId: string, title: string, status?: "approved" | "declined") =>
-      createArrangement(ensemble.id, userId, { title, status });
-    await make(submitter.id, "Waiting");
-    await make(submitter.id, "Turned down", "declined");
-    await make(submitter.id, "Done", "approved");
-    await make(admin.id, "Admin's own");
-
-    const titles = async (user: { id: string; role: string }) => {
-      const { toReview, mine } = await getDashboardArrangements(ensemble.id, user);
-      return [toReview.map((a) => a.title), mine.map((a) => a.title).sort()];
-    };
-    expect(await titles(admin)).toEqual([["Waiting"], ["Admin's own"]]);
-    expect(await titles(submitter)).toEqual([[], ["Turned down", "Waiting"]]);
-  });
-
   it("lists everyone's submissions or just one person's", async () => {
     const { admin, submitter, ensemble } = await setup();
     const part = await createPart(ensemble.id, { name: "Alto" });

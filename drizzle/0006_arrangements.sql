@@ -22,6 +22,7 @@ CREATE TABLE `ArrangementComment` (
 	`id` text PRIMARY KEY NOT NULL,
 	`versionId` text NOT NULL,
 	`userId` text,
+	`kind` text DEFAULT 'feedback' NOT NULL,
 	`content` text NOT NULL,
 	`createdAt` text DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	FOREIGN KEY (`versionId`) REFERENCES `ArrangementVersion`(`id`) ON UPDATE no action ON DELETE cascade,
@@ -29,6 +30,17 @@ CREATE TABLE `ArrangementComment` (
 );
 --> statement-breakpoint
 CREATE INDEX `ArrangementComment_versionId_idx` ON `ArrangementComment` (`versionId`);--> statement-breakpoint
+CREATE TABLE `ArrangementFile` (
+	`id` text PRIMARY KEY NOT NULL,
+	`versionId` text NOT NULL,
+	`fileName` text NOT NULL,
+	`label` text,
+	`url` text NOT NULL,
+	`sortOrder` integer DEFAULT 0 NOT NULL,
+	FOREIGN KEY (`versionId`) REFERENCES `ArrangementVersion`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
+CREATE INDEX `ArrangementFile_versionId_idx` ON `ArrangementFile` (`versionId`);--> statement-breakpoint
 CREATE TABLE `ArrangementPart` (
 	`id` text PRIMARY KEY NOT NULL,
 	`arrangementId` text NOT NULL,
@@ -43,8 +55,6 @@ CREATE TABLE `ArrangementVersion` (
 	`id` text PRIMARY KEY NOT NULL,
 	`arrangementId` text NOT NULL,
 	`versionNumber` integer NOT NULL,
-	`fileName` text NOT NULL,
-	`url` text NOT NULL,
 	`notes` text,
 	`uploadedBy` text,
 	`uploadedAt` text DEFAULT CURRENT_TIMESTAMP NOT NULL,

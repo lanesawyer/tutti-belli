@@ -8,7 +8,6 @@ import UpcomingEvents from "@containers/UpcomingEvents.astro";
 import EnsembleMembers from "@containers/EnsembleMembers.astro";
 import SeasonRepertoire from "@containers/SeasonRepertoire.astro";
 import CurrentAuditions from "@containers/CurrentAuditions.astro";
-import OpenArrangements from "@containers/OpenArrangements.astro";
 import EnsembleLinks from "@containers/EnsembleLinks.astro";
 import MyTasks from "@containers/MyTasks.astro";
 import AdminTools from "@containers/AdminTools.astro";
@@ -117,13 +116,6 @@ const currentSeason = await getActiveSeasonForEnsemble(ensemble.id);
           canonicalId={canonicalId}
           userId={user.id}
           isAdmin={isAdmin}
-          timeZone={ensemble.timezone}
-        />
-
-        <OpenArrangements
-          ensembleId={ensemble.id}
-          canonicalId={canonicalId}
-          user={user}
           timeZone={ensemble.timezone}
         />
 

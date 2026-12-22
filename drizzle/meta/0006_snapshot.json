@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "6b109bdf-4ab0-4b37-a409-cacea6105c83",
+  "id": "d4832e32-c724-4f73-b8b4-e6db64bf62f9",
   "prevId": "3dc2079b-2e32-4f9c-8223-e45aad2c8fe0",
   "tables": {
     "Announcement": {
@@ -275,6 +275,14 @@
           "notNull": false,
           "autoincrement": false
         },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'feedback'"
+        },
         "content": {
           "name": "content",
           "type": "text",
@@ -325,6 +333,81 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "ArrangementFile": {
+      "name": "ArrangementFile",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "versionId": {
+          "name": "versionId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "fileName": {
+          "name": "fileName",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sortOrder": {
+          "name": "sortOrder",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "ArrangementFile_versionId_idx": {
+          "name": "ArrangementFile_versionId_idx",
+          "columns": [
+            "versionId"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "ArrangementFile_versionId_ArrangementVersion_id_fk": {
+          "name": "ArrangementFile_versionId_ArrangementVersion_id_fk",
+          "tableFrom": "ArrangementFile",
+          "tableTo": "ArrangementVersion",
+          "columnsFrom": [
+            "versionId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -426,20 +509,6 @@
         "versionNumber": {
           "name": "versionNumber",
           "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "fileName": {
-          "name": "fileName",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "url": {
-          "name": "url",
-          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false

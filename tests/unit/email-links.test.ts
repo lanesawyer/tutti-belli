@@ -26,7 +26,6 @@ import {
   passwordSetUrl,
   sendAccountExistsEmail,
   sendAnnouncementEmail,
-  sendArrangementEmail,
   sendEmailChangeVerificationEmail,
   sendEmailVerificationEmail,
   sendNewSignupEmail,
@@ -63,32 +62,6 @@ async function sendAll(name: string, ensembleName: string, title: string, conten
     email: "new@example.com",
   });
 }
-
-describe("arrangement emails", () => {
-  it("links to the arrangement and escapes everything people typed", async () => {
-    vi.stubEnv("EMAIL_DISABLED", "");
-    vi.stubEnv("EMAIL_API_KEY", "test-key");
-    vi.stubEnv("EMAIL_FROM", "noreply@tuttibelli.org");
-    vi.stubEnv("SITE_URL", SITE);
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    sent.length = 0;
-    await sendArrangementEmail([{ email: "a@example.com", name: EVIL }], {
-      ensembleName: EVIL,
-      path: "/ensembles/choir/arrangements/1",
-      title: EVIL,
-      actorName: EVIL,
-      event: { type: "declined", reason: `${EVIL}\nline 2` },
-    });
-    vi.unstubAllEnvs();
-    vi.restoreAllMocks();
-
-    const [{ html, subject }] = sent;
-    expect(html).not.toContain("<img");
-    expect(html).toContain(`${EVIL_ESCAPED}<br />line 2`);
-    expect(subject).toContain("Arrangement declined");
-    expect(hrefs(html)).toEqual([`${SITE}/ensembles/choir/arrangements/1`]);
-  });
-});
 
 describe("escapeHtml / textToHtml / emailSubject", () => {
   it("escapes markup and quotes", () => {
