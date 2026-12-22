@@ -13,7 +13,9 @@ import EnsembleLinks from "@containers/EnsembleLinks.astro";
 import MyTasks from "@containers/MyTasks.astro";
 import AdminTools from "@containers/AdminTools.astro";
 import { ensembleAdminTools } from "@lib/config";
-import { loadEnsemblePage, getActiveSeasonForEnsemble } from "@lib/ensemble";
+import { loadEnsemblePage, getActiveSeasonForEnsemble, getEnsembleLinks } from "@lib/ensemble";
+import { getTasksWithCompletionsForUser } from "@lib/tasks";
+import { formatZonedDate } from "@lib/timezone";
 
 const user = Astro.locals.user!;
 
@@ -27,6 +29,11 @@ const { ensemble, canonicalId, membership, isAdmin } = page;
 const isPending = !isAdmin && membership?.status === "pending";
 
 const currentSeason = await getActiveSeasonForEnsemble(ensemble.id);
+const [links, myTasks] = await Promise.all([
+  getEnsembleLinks(ensemble.id),
+  currentSeason ? getTasksWithCompletionsForUser(ensemble.id, user.id, currentSeason.id) : [],
+]);
+const hasSidebar = isAdmin || !!ensemble.discordLink || links.length > 0 || myTasks.length > 0;
 ---
 
 <BaseLayout title={ensemble.name}>
@@ -94,15 +101,20 @@ const currentSeason = await getActiveSeasonForEnsemble(ensemble.id);
         administrator. You'll receive full access once your membership is approved.
       </p>
       <p class="mt-3">
-        <strong>Joined:</strong> {new Date(membership.joinedAt).toLocaleDateString()}
+        <strong>Joined:</strong> {formatZonedDate(membership.joinedAt, ensemble.timezone)}
       </p>
     </Notification>
   )}
 
   {!isPending && (
     <Columns>
-      <div class={`column ${isAdmin || ensemble.discordLink ? "is-9-desktop" : ""}`}>
-        <RecentAnnouncements ensembleId={ensemble.id} canonicalId={canonicalId} isAdmin={isAdmin} />
+      <Column class={hasSidebar ? "is-9-desktop" : undefined}>
+        <RecentAnnouncements
+          ensembleId={ensemble.id}
+          canonicalId={canonicalId}
+          isAdmin={isAdmin}
+          timeZone={ensemble.timezone}
+        />
 
         <UpcomingEvents
           ensembleId={ensemble.id}
@@ -135,29 +147,21 @@ const currentSeason = await getActiveSeasonForEnsemble(ensemble.id);
           <Icon icon="fa-arrow-left" />
           <span>Back to Ensembles</span>
         </Button>
-      </div>
+      </Column>
 
-      {(isAdmin || ensemble.discordLink) && (
+      {hasSidebar && (
         <Column class="is-3-desktop">
-          <EnsembleLinks ensembleId={ensemble.id} discordLink={ensemble.discordLink} />
+          <EnsembleLinks links={links} discordLink={ensemble.discordLink} />
 
-          {currentSeason && (
-            <MyTasks
-              ensembleId={ensemble.id}
-              userId={user.id}
-              seasonId={currentSeason.id}
-              canonicalId={canonicalId}
-              isAdmin={isAdmin}
-            />
-          )}
+          <MyTasks tasks={myTasks} canonicalId={canonicalId} isAdmin={isAdmin} />
 
           {isAdmin && (
             <>
               <AdminTools canonicalId={canonicalId} />
 
-              <PendingMembers ensembleId={ensemble.id} />
+              <PendingMembers ensembleId={ensemble.id} timeZone={ensemble.timezone} />
 
-              <InviteCodeWidget ensembleId={ensemble.id} />
+              <InviteCodeWidget ensembleId={ensemble.id} timeZone={ensemble.timezone} />
             </>
           )}
         </Column>
