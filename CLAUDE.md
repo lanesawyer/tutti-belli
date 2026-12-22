@@ -144,7 +144,7 @@ File-based routing under `src/pages/`. Ensemble pages live under `ensembles/[id]
 - `avatar.ts` — generates initials and consistent colors from user names
 - `permissions.ts` — role-checking helpers
 - `email.ts` — every outgoing email, sent through Resend
-- `redirect.ts` — smart login redirect logic
+- `redirect.ts` — smart login redirect logic; `redirectQuery()` carries a redirect from one signed-out page to the next, and `emailedRedirectPath()` limits which ones may go in an email
 - `env.ts` / `check-env.ts` — required environment variables, checked when the production server starts
 - `health.ts` — database check behind `GET /health`, which Fly polls
 

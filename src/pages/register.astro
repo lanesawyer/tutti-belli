@@ -2,18 +2,21 @@
 import SingleColumnLayout from "@layouts/SingleColumnLayout.astro";
 import { Button, Notification, TextInput, Title } from "astro-bulma";
 import { actions } from "astro:actions";
+import { actionErrorMessage, actionUrl, submittedFields } from "@lib/action-result";
+import { getRedirectUrl, redirectQuery } from "@lib/redirect";
 import { NAME_MAX_LENGTH, PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from "@lib/auth";
-
-// Redirect if already logged in
-if (Astro.locals.user) {
-  return Astro.redirect("/dashboard");
-}
 
 const customRedirect = Astro.url.searchParams.get("redirect");
 
+// Redirect if already logged in
+if (Astro.locals.user) {
+  return Astro.redirect(await getRedirectUrl(Astro.locals.user.id, customRedirect));
+}
+
 const result = Astro.getActionResult(actions.profile.register);
 const registeredEmail = result && !result.error ? result.data.email : null;
-const error = result?.error?.message ?? "";
+const error = result?.error ? actionErrorMessage(result.error) : "";
+const submitted = await submittedFields(Astro.request);
 ---
 
 <SingleColumnLayout title="Sign Up">
@@ -30,7 +33,9 @@ const error = result?.error?.message ?? "";
       </p>
       <p class="mt-2 is-size-7">
         Didn't get it?{" "}
-        <a href={`/resend-verification?email=${encodeURIComponent(registeredEmail)}`}>
+        <a
+          href={`/resend-verification${redirectQuery(customRedirect, { email: registeredEmail })}`}
+        >
           Resend verification email
         </a>
       </p>
@@ -43,12 +48,16 @@ const error = result?.error?.message ?? "";
         </Notification>
       )}
 
-      <form method="POST" action={actions.profile.register}>
+      <form
+        method="POST"
+        action={actionUrl(actions.profile.register, { redirect: customRedirect })}
+      >
         {customRedirect && <input type="hidden" name="redirect" value={customRedirect} />}
         <TextInput
           name="name"
           label="Full Name"
           placeholder="John Doe"
+          value={submitted.name?.[0]}
           iconLeft="fa-user"
           maxlength={NAME_MAX_LENGTH}
           required
@@ -58,6 +67,7 @@ const error = result?.error?.message ?? "";
           label="Email"
           type="email"
           placeholder="you@example.com"
+          value={submitted.email?.[0]}
           iconLeft="fa-envelope"
           required
         />
@@ -87,7 +97,7 @@ const error = result?.error?.message ?? "";
 
       <div class="has-text-centered mt-4">
         <p>
-          Already have an account? <a href="/login">Log in</a>
+          Already have an account? <a href={`/login${redirectQuery(customRedirect)}`}>Log in</a>
         </p>
       </div>
     </>

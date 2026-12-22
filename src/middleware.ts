@@ -1,6 +1,7 @@
 import { getActionContext } from "astro:actions";
 import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
+import { redirectQuery } from "./lib/redirect";
 import { securityHeaders } from "./lib/security-headers";
 import { getSession, getSessionUser } from "./lib/session";
 import { resolveViewAs, VIEW_AS_COOKIE } from "./lib/view-as";
@@ -55,7 +56,11 @@ const authenticate = async (context: APIContext, next: MiddlewareNext): Promise<
 
   // Redirect to login if accessing protected route without authentication
   if (!user && !isPublicRoute(context.url.pathname)) {
-    return context.redirect(`/login?redirect=${encodeURIComponent(context.url.pathname)}`);
+    // A form sent from an expired session: replaying `?_action=` as a GET would do nothing.
+    const query = new URLSearchParams(context.url.search);
+    query.delete("_action");
+    const path = context.url.pathname + (query.size > 0 ? `?${query}` : "");
+    return context.redirect(`/login${redirectQuery(path)}`);
   }
 
   try {

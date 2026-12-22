@@ -20,6 +20,7 @@ import { validateImageFile } from "./upload";
 import { deleteImage, uploadImage } from "./storage";
 import type { AstroCookies } from "astro";
 import { UserError } from "./errors";
+import { emailedRedirectPath } from "./redirect";
 import { isLastAdminOfAnEnsemble } from "./ensemble";
 import {
   EMAIL_VERIFICATION_TTL_MS,
@@ -48,6 +49,8 @@ export async function registerUser(params: {
   name: string;
   email: string;
   password: string;
+  /** Where to go once the address is verified, e.g. the invite that brought them here. */
+  redirect?: string;
 }): Promise<{ userId: string }> {
   const { name, password } = params;
   const email = params.email.trim().toLowerCase();
@@ -82,7 +85,7 @@ export async function registerUser(params: {
   ]);
 
   // Fire-and-forget: don't block registration if email fails
-  sendEmailVerificationEmail(email, token).catch((error) => {
+  sendEmailVerificationEmail(email, token, emailedRedirectPath(params.redirect)).catch((error) => {
     console.error(`Verification email threw for user ${userId}:`, error);
   });
   notifySiteAdminsOfSignup({ name, email }).catch((error) => {
@@ -300,13 +303,16 @@ export async function initiateEmailChange(
   return { type: "redirect", url: "/profile?emailChangePending=1" };
 }
 
-export async function resendVerificationEmail(email: string): Promise<void> {
+export async function resendVerificationEmail(email: string, redirect?: string): Promise<void> {
   const user = await db.select().from(User).where(eq(User.email, email.trim().toLowerCase())).get();
   if (!user || user.emailVerifiedAt) return; // silent: prevent enumeration
-  await sendNewVerificationLink(user);
+  await sendNewVerificationLink(user, redirect);
 }
 
-async function sendNewVerificationLink(user: { id: string; email: string; name: string }) {
+async function sendNewVerificationLink(
+  user: { id: string; email: string; name: string },
+  redirect?: string,
+) {
   // Invalidate any existing pending tokens
   const now = new Date();
   const token = crypto.randomUUID();
@@ -323,7 +329,7 @@ async function sendNewVerificationLink(user: { id: string; email: string; name: 
       .values({ id: crypto.randomUUID(), userId: user.id, token: hashToken(token), expiresAt }),
   ]);
 
-  sendEmailVerificationEmail(user.email, token).catch((error) => {
+  sendEmailVerificationEmail(user.email, token, emailedRedirectPath(redirect)).catch((error) => {
     console.error(`Verification email threw for user ${user.id}:`, error);
   });
 }
