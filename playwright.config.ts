@@ -70,6 +70,9 @@ export default defineConfig({
     env: {
       EMAIL_DISABLED: "true",
       STORAGE_DISABLED: "true",
+      // Run by an AI agent, `astro dev` moves itself to the background and exits, which Playwright
+      // takes for a crash. This marks the process as already backgrounded, so it stays put.
+      ASTRO_DEV_BACKGROUND: "true",
     },
   },
 });

@@ -2,21 +2,23 @@ import {
   db,
   eq,
   and,
-  desc,
   asc,
+  count,
+  desc,
   inArray,
+  sql,
   Arrangement,
-  ArrangementVersion,
   ArrangementComment,
-  Ensemble,
-  Group,
-  GroupMembership,
   ArrangementPart,
+  ArrangementVersion,
+  Ensemble,
+  GroupMembership,
   Part,
-  SongPart,
   Song,
   SongFile,
+  SongPart,
   User,
+  runBatch,
 } from "@db";
 import {
   copyArrangementToSongs,
@@ -24,76 +26,72 @@ import {
   uploadArrangementFile,
   validateSongFile,
 } from "./storage";
-import { getActiveMembership } from "./ensemble";
-import { canManageEnsemble } from "./permissions";
+import { getEnsembleAccess } from "./ensemble";
 import { partsInEnsemble } from "./ownership";
+
+type ArrangementRow = typeof Arrangement.$inferSelect;
+type Viewer = { id: string; role: string };
 
 // ─── Access ─────────────────────────────────────────────────────────────────
 
-/**
- * Whether the user is an active member in the ensemble's assigned arrangement review group
- * (e.g. the "Artistic Guild"). Ensemble/site admins are handled separately.
- */
-export async function isArrangementReviewer(ensembleId: string, userId: string): Promise<boolean> {
-  if (!(await getActiveMembership(ensembleId, userId))) return false;
-
-  const ensemble = await db
-    .select({ groupId: Ensemble.arrangementReviewGroupId })
-    .from(Ensemble)
-    .where(eq(Ensemble.id, ensembleId))
-    .get();
-
-  if (!ensemble?.groupId) return false;
-
-  const membership = await db
+async function isInReviewGroup(ensembleId: string, userId: string): Promise<boolean> {
+  const row = await db
     .select({ id: GroupMembership.id })
     .from(GroupMembership)
-    .where(and(eq(GroupMembership.groupId, ensemble.groupId), eq(GroupMembership.userId, userId)))
+    .innerJoin(Ensemble, eq(Ensemble.arrangementReviewGroupId, GroupMembership.groupId))
+    .where(and(eq(Ensemble.id, ensembleId), eq(GroupMembership.userId, userId)))
     .get();
-
-  return !!membership;
+  return row !== undefined;
 }
 
-/**
- * Resolve a version's file for download, enforcing visibility: the submitter,
- * ensemble admins, site admins, and review-group members may download.
- */
-export async function getArrangementFileWithAccess(
-  versionId: string,
-  user: { id: string; role: string },
+/** Admins can review, and so can active members in the ensemble's review group. */
+export async function canReviewArrangements(ensembleId: string, user: Viewer): Promise<boolean> {
+  const access = await getEnsembleAccess(user, ensembleId);
+  if (!access) return false;
+  return access.isAdmin || (await isInReviewGroup(ensembleId, user.id));
+}
+
+/** What a user may do with an arrangement. Anyone without access to its ensemble may do nothing. */
+export async function getArrangementPermissions(
+  arrangement: Pick<ArrangementRow, "ensembleId" | "submittedBy" | "status">,
+  user: Viewer,
 ) {
+  const access = await getEnsembleAccess(user, arrangement.ensembleId);
+  if (!access) return { canView: false, canReview: false, canUpload: false, canDelete: false };
+
+  const { isAdmin } = access;
+  const isSubmitter = arrangement.submittedBy === user.id;
+  const canReview = isAdmin || (await isInReviewGroup(arrangement.ensembleId, user.id));
+  return {
+    canView: canReview || isSubmitter,
+    canReview,
+    canUpload: isAdmin || isSubmitter,
+    canDelete: isAdmin || (isSubmitter && arrangement.status !== "approved"),
+  };
+}
+
+/** A version's stored file, or null if it doesn't exist or the user can't see the arrangement. */
+export async function getArrangementFileWithAccess(versionId: string, user: Viewer) {
   const row = await db
     .select({
       url: ArrangementVersion.url,
-      fileName: ArrangementVersion.fileName,
+      name: ArrangementVersion.fileName,
       ensembleId: Arrangement.ensembleId,
       submittedBy: Arrangement.submittedBy,
+      status: Arrangement.status,
     })
     .from(ArrangementVersion)
     .innerJoin(Arrangement, eq(ArrangementVersion.arrangementId, Arrangement.id))
     .where(eq(ArrangementVersion.id, versionId))
     .get();
-
-  if (!row) return null;
-
-  const membership = await getActiveMembership(row.ensembleId, user.id);
-  const allowed =
-    canManageEnsemble(user, membership) ||
-    (membership && row.submittedBy === user.id) ||
-    (await isArrangementReviewer(row.ensembleId, user.id));
-  if (!allowed) return null;
-
-  return { url: row.url, name: row.fileName };
+  if (!row || !(await getArrangementPermissions(row, user)).canView) return null;
+  return { url: row.url, name: row.name };
 }
 
 // ─── Queries ────────────────────────────────────────────────────────────────
 
-export async function getEnsembleArrangements(
-  ensembleId: string,
-  userId: string,
-  canSeeAll: boolean,
-) {
-  const baseFilter = eq(Arrangement.ensembleId, ensembleId);
+/** An ensemble's arrangements, newest first, optionally only those one user submitted. */
+export async function getEnsembleArrangements(ensembleId: string, submittedBy?: string) {
   const arrangements = await db
     .select({
       id: Arrangement.id,
@@ -102,78 +100,60 @@ export async function getEnsembleArrangements(
       arranger: Arrangement.arranger,
       runTime: Arrangement.runTime,
       status: Arrangement.status,
-      submittedBy: Arrangement.submittedBy,
       submitterName: User.name,
       createdAt: Arrangement.createdAt,
     })
     .from(Arrangement)
-    .innerJoin(User, eq(Arrangement.submittedBy, User.id))
-    .where(canSeeAll ? baseFilter : and(baseFilter, eq(Arrangement.submittedBy, userId)))
+    .leftJoin(User, eq(Arrangement.submittedBy, User.id))
+    .where(
+      and(
+        eq(Arrangement.ensembleId, ensembleId),
+        submittedBy ? eq(Arrangement.submittedBy, submittedBy) : undefined,
+      ),
+    )
     .orderBy(desc(Arrangement.createdAt))
     .all();
+  if (arrangements.length === 0) return [];
 
-  const versionCounts = new Map<string, number>();
-  if (arrangements.length > 0) {
-    const versions = await db
-      .select({ arrangementId: ArrangementVersion.arrangementId })
+  const ids = arrangements.map((a) => a.id);
+  const [versionCounts, parts] = await Promise.all([
+    db
+      .select({ arrangementId: ArrangementVersion.arrangementId, versions: count() })
       .from(ArrangementVersion)
-      .where(
-        inArray(
-          ArrangementVersion.arrangementId,
-          arrangements.map((a) => a.id),
-        ),
-      )
-      .all();
-    for (const v of versions) {
-      versionCounts.set(v.arrangementId, (versionCounts.get(v.arrangementId) ?? 0) + 1);
-    }
-  }
-
-  const partsByArrangement = new Map<string, string[]>();
-  if (arrangements.length > 0) {
-    const rows = await db
-      .select({ arrangementId: ArrangementPart.arrangementId, partName: Part.name })
+      .where(inArray(ArrangementVersion.arrangementId, ids))
+      .groupBy(ArrangementVersion.arrangementId)
+      .all(),
+    db
+      .select({ arrangementId: ArrangementPart.arrangementId, name: Part.name })
       .from(ArrangementPart)
       .innerJoin(Part, eq(ArrangementPart.partId, Part.id))
-      .where(
-        inArray(
-          ArrangementPart.arrangementId,
-          arrangements.map((a) => a.id),
-        ),
-      )
-      .orderBy(Part.sortOrder)
-      .all();
-    for (const row of rows) {
-      if (!partsByArrangement.has(row.arrangementId)) partsByArrangement.set(row.arrangementId, []);
-      partsByArrangement.get(row.arrangementId)!.push(row.partName);
-    }
-  }
+      .where(inArray(ArrangementPart.arrangementId, ids))
+      .orderBy(asc(Part.sortOrder))
+      .all(),
+  ]);
 
-  return { arrangements, versionCounts, partsByArrangement };
+  return arrangements.map((arrangement) => ({
+    ...arrangement,
+    versionCount: versionCounts.find((v) => v.arrangementId === arrangement.id)?.versions ?? 0,
+    parts: parts.filter((p) => p.arrangementId === arrangement.id).map((p) => p.name),
+  }));
 }
 
+export async function getArrangementById(arrangementId: string): Promise<ArrangementRow | null> {
+  return (
+    (await db.select().from(Arrangement).where(eq(Arrangement.id, arrangementId)).get()) ?? null
+  );
+}
+
+/** An arrangement with its versions (newest first), comments (oldest first) and voice parts. */
 export async function getArrangementDetail(arrangementId: string) {
-  const arrangement = await db
-    .select({
-      id: Arrangement.id,
-      ensembleId: Arrangement.ensembleId,
-      title: Arrangement.title,
-      composer: Arrangement.composer,
-      arranger: Arrangement.arranger,
-      runTime: Arrangement.runTime,
-      notes: Arrangement.notes,
-      status: Arrangement.status,
-      submittedBy: Arrangement.submittedBy,
-      approvedSongId: Arrangement.approvedSongId,
-      createdAt: Arrangement.createdAt,
-      submitterName: User.name,
-    })
+  const row = await db
+    .select({ arrangement: Arrangement, submitterName: User.name })
     .from(Arrangement)
-    .innerJoin(User, eq(Arrangement.submittedBy, User.id))
+    .leftJoin(User, eq(Arrangement.submittedBy, User.id))
     .where(eq(Arrangement.id, arrangementId))
     .get();
-
-  if (!arrangement) return { arrangement: null, versions: [], comments: [], parts: [] };
+  if (!row) return null;
 
   const [versions, comments, parts] = await Promise.all([
     db
@@ -186,23 +166,21 @@ export async function getArrangementDetail(arrangementId: string) {
         uploaderName: User.name,
       })
       .from(ArrangementVersion)
-      .innerJoin(User, eq(ArrangementVersion.uploadedBy, User.id))
+      .leftJoin(User, eq(ArrangementVersion.uploadedBy, User.id))
       .where(eq(ArrangementVersion.arrangementId, arrangementId))
       .orderBy(desc(ArrangementVersion.versionNumber))
       .all(),
     db
       .select({
         id: ArrangementComment.id,
-        versionId: ArrangementComment.versionId,
         versionNumber: ArrangementVersion.versionNumber,
         content: ArrangementComment.content,
         createdAt: ArrangementComment.createdAt,
         authorName: User.name,
-        authorId: ArrangementComment.userId,
       })
       .from(ArrangementComment)
       .innerJoin(ArrangementVersion, eq(ArrangementComment.versionId, ArrangementVersion.id))
-      .innerJoin(User, eq(ArrangementComment.userId, User.id))
+      .leftJoin(User, eq(ArrangementComment.userId, User.id))
       .where(eq(ArrangementVersion.arrangementId, arrangementId))
       .orderBy(asc(ArrangementComment.createdAt))
       .all(),
@@ -211,20 +189,35 @@ export async function getArrangementDetail(arrangementId: string) {
       .from(ArrangementPart)
       .innerJoin(Part, eq(ArrangementPart.partId, Part.id))
       .where(eq(ArrangementPart.arrangementId, arrangementId))
-      .orderBy(Part.sortOrder)
+      .orderBy(asc(Part.sortOrder))
       .all(),
   ]);
 
-  return { arrangement, versions, comments, parts };
+  return { ...row.arrangement, submitterName: row.submitterName, versions, comments, parts };
 }
 
-export async function getArrangementById(arrangementId: string) {
-  return (
-    (await db.select().from(Arrangement).where(eq(Arrangement.id, arrangementId)).get()) ?? null
-  );
+async function getLatestVersion(arrangementId: string) {
+  return db
+    .select()
+    .from(ArrangementVersion)
+    .where(eq(ArrangementVersion.arrangementId, arrangementId))
+    .orderBy(desc(ArrangementVersion.versionNumber))
+    .get();
 }
 
 // ─── Mutations ──────────────────────────────────────────────────────────────
+
+const NOT_FOUND = "Arrangement not found.";
+const ALREADY_APPROVED = "This arrangement has already been approved.";
+const ALREADY_DECLINED = "This arrangement has already been declined.";
+
+/** Why an arrangement can't be approved or declined, or null when it's in review. */
+function notInReview(arrangement: ArrangementRow | null): string | null {
+  if (!arrangement) return NOT_FOUND;
+  if (arrangement.status === "approved") return ALREADY_APPROVED;
+  if (arrangement.status === "declined") return ALREADY_DECLINED;
+  return null;
+}
 
 export interface SubmitArrangementInput {
   title: string;
@@ -241,13 +234,13 @@ export async function submitArrangement(
   ensembleId: string,
   userId: string,
   input: SubmitArrangementInput,
-): Promise<{ error?: string; arrangementId?: string }> {
+): Promise<{ error: string } | { error?: undefined; arrangementId: string }> {
   const title = input.title.trim();
   if (!title) return { error: "A title is required." };
 
   if (!input.file || input.file.size === 0) return { error: "An arrangement file is required." };
   const validation = validateSongFile(input.file);
-  if (!validation.valid) return { error: validation.error };
+  if (!validation.valid) return { error: validation.error ?? "Invalid file." };
 
   const partIds = [...new Set(input.parts ?? [])];
   if (!(await partsInEnsemble(partIds, ensembleId))) return { error: "Unknown voice part." };
@@ -255,75 +248,72 @@ export async function submitArrangement(
   const url = await uploadArrangementFile(input.file, ensembleId);
 
   const arrangementId = crypto.randomUUID();
-  await db.insert(Arrangement).values({
-    id: arrangementId,
-    ensembleId,
-    title,
-    composer: input.composer?.trim() || null,
-    arranger: input.arranger?.trim() || null,
-    runTime: toRunTime(input.runTimeMinutes, input.runTimeSeconds),
-    notes: input.notes?.trim() || null,
-    submittedBy: userId,
-  });
-
-  for (const partId of partIds) {
-    await db.insert(ArrangementPart).values({ id: crypto.randomUUID(), arrangementId, partId });
-  }
-
-  await db.insert(ArrangementVersion).values({
-    id: crypto.randomUUID(),
-    arrangementId,
-    versionNumber: 1,
-    fileName: input.file.name,
-    url,
-    notes: null,
-    uploadedBy: userId,
-  });
+  await runBatch([
+    db.insert(Arrangement).values({
+      id: arrangementId,
+      ensembleId,
+      title,
+      composer: input.composer?.trim() || null,
+      arranger: input.arranger?.trim() || null,
+      runTime: toRunTime(input.runTimeMinutes, input.runTimeSeconds),
+      notes: input.notes?.trim() || null,
+      submittedBy: userId,
+    }),
+    ...partIds.map((partId) =>
+      db.insert(ArrangementPart).values({ id: crypto.randomUUID(), arrangementId, partId }),
+    ),
+    db.insert(ArrangementVersion).values({
+      id: crypto.randomUUID(),
+      arrangementId,
+      versionNumber: 1,
+      fileName: input.file.name,
+      url,
+      uploadedBy: userId,
+    }),
+  ]);
 
   return { arrangementId };
 }
 
+/** Adds the next version, which also puts a declined arrangement back in review. */
 export async function addArrangementVersion(
   arrangementId: string,
   userId: string,
   input: { notes?: string; file?: File },
 ): Promise<{ error?: string }> {
   const arrangement = await getArrangementById(arrangementId);
-  if (!arrangement) return { error: "Arrangement not found." };
-  if (arrangement.status === "approved") {
-    return { error: "This arrangement has already been approved." };
-  }
+  if (!arrangement) return { error: NOT_FOUND };
+  if (arrangement.status === "approved") return { error: ALREADY_APPROVED };
 
   if (!input.file || input.file.size === 0) return { error: "A file is required." };
   const validation = validateSongFile(input.file);
   if (!validation.valid) return { error: validation.error };
 
-  const latest = await db
-    .select({ versionNumber: ArrangementVersion.versionNumber })
-    .from(ArrangementVersion)
-    .where(eq(ArrangementVersion.arrangementId, arrangementId))
-    .orderBy(desc(ArrangementVersion.versionNumber))
-    .get();
-
   const url = await uploadArrangementFile(input.file, arrangement.ensembleId);
 
-  await db.insert(ArrangementVersion).values({
-    id: crypto.randomUUID(),
-    arrangementId,
-    versionNumber: (latest?.versionNumber ?? 0) + 1,
-    fileName: input.file.name,
-    url,
-    notes: input.notes?.trim() || null,
-    uploadedBy: userId,
-  });
+  // A large upload takes a while, so someone may have approved or deleted it in the meantime.
+  const current = await getArrangementById(arrangementId);
+  if (!current || current.status === "approved") {
+    await deleteStorageFile(url);
+    return { error: current ? ALREADY_APPROVED : NOT_FOUND };
+  }
 
-  // A new version reopens a declined arrangement for review
-  if (arrangement.status === "declined") {
-    await db
+  await runBatch([
+    db.insert(ArrangementVersion).values({
+      id: crypto.randomUUID(),
+      arrangementId,
+      // Numbered inside the insert so two uploads at once can't both take the same number.
+      versionNumber: sql`(SELECT coalesce(max(${ArrangementVersion.versionNumber}), 0) + 1 FROM ${ArrangementVersion} WHERE ${ArrangementVersion.arrangementId} = ${arrangementId})`,
+      fileName: input.file.name,
+      url,
+      notes: input.notes?.trim() || null,
+      uploadedBy: userId,
+    }),
+    db
       .update(Arrangement)
       .set({ status: "in_review" })
-      .where(eq(Arrangement.id, arrangementId));
-  }
+      .where(and(eq(Arrangement.id, arrangementId), eq(Arrangement.status, "declined"))),
+  ]);
 
   return {};
 }
@@ -332,150 +322,108 @@ export async function addArrangementComment(
   versionId: string,
   userId: string,
   content: string,
-): Promise<{ error?: string }> {
-  const trimmed = content.trim();
-  if (!trimmed) return { error: "A comment is required." };
-
-  await db.insert(ArrangementComment).values({
-    id: crypto.randomUUID(),
-    versionId,
-    userId,
-    content: trimmed,
-  });
-
-  return {};
+): Promise<void> {
+  await db
+    .insert(ArrangementComment)
+    .values({ id: crypto.randomUUID(), versionId, userId, content: content.trim() });
 }
 
+/** Sets which group reviews an ensemble's arrangements. With null, only admins can. */
 export async function setArrangementReviewGroup(
   ensembleId: string,
   groupId: string | null,
-): Promise<{ error?: string }> {
-  if (groupId) {
-    const group = await db
-      .select({ id: Group.id })
-      .from(Group)
-      .where(and(eq(Group.id, groupId), eq(Group.ensembleId, ensembleId)))
-      .get();
-    if (!group) return { error: "Group not found in this ensemble." };
-  }
-
+): Promise<void> {
   await db
     .update(Ensemble)
     .set({ arrangementReviewGroupId: groupId })
     .where(eq(Ensemble.id, ensembleId));
-  return {};
 }
 
 /**
- * Approve an arrangement: create a Song in the ensemble's library, attach the
- * latest version's file to it, and mark the arrangement approved.
+ * Approves an arrangement and adds it to the song library with its latest file attached.
+ * `versionId` is the version the reviewer was looking at: if a newer one has been uploaded since,
+ * nothing is approved, so nobody adopts a file they haven't seen.
  */
 export async function approveArrangement(
   arrangementId: string,
+  versionId: string,
   approvedBy: string,
-): Promise<{ error?: string; songId?: string }> {
+): Promise<{ error: string } | { error?: undefined; songId: string }> {
   const arrangement = await getArrangementById(arrangementId);
-  if (!arrangement) return { error: "Arrangement not found." };
-  if (arrangement.status === "approved") return { error: "Already approved." };
+  const blocked = notInReview(arrangement);
+  if (!arrangement || blocked) return { error: blocked ?? NOT_FOUND };
 
-  const latest = await db
-    .select()
-    .from(ArrangementVersion)
-    .where(eq(ArrangementVersion.arrangementId, arrangementId))
-    .orderBy(desc(ArrangementVersion.versionNumber))
-    .get();
-  if (!latest) return { error: "This arrangement has no uploaded file." };
-
-  const songId = crypto.randomUUID();
-  await db.insert(Song).values({
-    id: songId,
-    ensembleId: arrangement.ensembleId,
-    name: arrangement.title,
-    composer: arrangement.composer,
-    arranger: arrangement.arranger,
-    runTime: arrangement.runTime,
-  });
+  const latest = await getLatestVersion(arrangementId);
+  if (latest?.id !== versionId) {
+    return { error: "A newer version has been uploaded. Review it before approving." };
+  }
 
   const parts = await db
     .select({ partId: ArrangementPart.partId })
     .from(ArrangementPart)
     .where(eq(ArrangementPart.arrangementId, arrangementId))
     .all();
-  for (const { partId } of parts) {
-    await db.insert(SongPart).values({ id: crypto.randomUUID(), songId, partId });
+
+  const url = await copyArrangementToSongs(latest.url, arrangement.ensembleId);
+
+  // The song reuses the arrangement's ID, so if two reviewers approve at the same moment the
+  // second batch hits the primary key and rolls back instead of adding the song twice.
+  const songId = arrangementId;
+  try {
+    await runBatch([
+      db.insert(Song).values({
+        id: songId,
+        ensembleId: arrangement.ensembleId,
+        name: arrangement.title,
+        composer: arrangement.composer,
+        arranger: arrangement.arranger,
+        runTime: arrangement.runTime,
+      }),
+      ...parts.map(({ partId }) =>
+        db.insert(SongPart).values({ id: crypto.randomUUID(), songId, partId }),
+      ),
+      db.insert(SongFile).values({
+        id: crypto.randomUUID(),
+        songId,
+        name: latest.fileName,
+        url,
+        category: isAudioFile(latest.fileName) ? "rehearsal_track" : "sheet_music",
+        uploadedBy: approvedBy,
+      }),
+      db
+        .update(Arrangement)
+        .set({ status: "approved", approvedSongId: songId })
+        .where(eq(Arrangement.id, arrangementId)),
+    ]);
+  } catch (error) {
+    await deleteStorageFile(url);
+    const current = await getArrangementById(arrangementId);
+    if (current?.status === "approved") return { error: ALREADY_APPROVED };
+    throw error;
   }
-
-  // Copy rather than share the object: deleting the song's file must not
-  // destroy the arrangement's version history, or vice versa.
-  const songFileUrl = await copyArrangementToSongs(latest.url, arrangement.ensembleId);
-
-  await db.insert(SongFile).values({
-    id: crypto.randomUUID(),
-    songId,
-    name: latest.fileName,
-    url: songFileUrl,
-    category: isAudioFile(latest.fileName) ? "rehearsal_track" : "sheet_music",
-    uploadedBy: approvedBy,
-  });
-
-  await db
-    .update(Arrangement)
-    .set({ status: "approved", approvedSongId: songId })
-    .where(eq(Arrangement.id, arrangementId));
 
   return { songId };
 }
 
 export async function declineArrangement(arrangementId: string): Promise<{ error?: string }> {
-  const arrangement = await getArrangementById(arrangementId);
-  if (!arrangement) return { error: "Arrangement not found." };
-  if (arrangement.status === "approved") return { error: "Already approved." };
-
-  await db.update(Arrangement).set({ status: "declined" }).where(eq(Arrangement.id, arrangementId));
-  return {};
+  const declined = await db
+    .update(Arrangement)
+    .set({ status: "declined" })
+    .where(and(eq(Arrangement.id, arrangementId), eq(Arrangement.status, "in_review")));
+  if (declined.rowsAffected > 0) return {};
+  return { error: notInReview(await getArrangementById(arrangementId)) ?? NOT_FOUND };
 }
 
-/** Deletes arrangements with their versions, comments, voice parts and stored files. */
-export async function deleteArrangements(arrangementIds: string[]): Promise<void> {
-  if (arrangementIds.length === 0) return;
-  const versions = await db
-    .select({ id: ArrangementVersion.id, url: ArrangementVersion.url })
-    .from(ArrangementVersion)
-    .where(inArray(ArrangementVersion.arrangementId, arrangementIds))
-    .all();
-  await deleteVersionRows(versions.map((v) => v.id));
-  await db.delete(ArrangementPart).where(inArray(ArrangementPart.arrangementId, arrangementIds));
-  await db.delete(Arrangement).where(inArray(Arrangement.id, arrangementIds));
+/** Deletes an arrangement and its stored files. A song it was adopted as stays in the library. */
+export async function deleteArrangement(arrangementId: string): Promise<void> {
+  const [versions] = await db.batch([
+    db
+      .select({ url: ArrangementVersion.url })
+      .from(ArrangementVersion)
+      .where(eq(ArrangementVersion.arrangementId, arrangementId)),
+    db.delete(Arrangement).where(eq(Arrangement.id, arrangementId)),
+  ]);
   await Promise.all(versions.map((v) => deleteStorageFile(v.url)));
-}
-
-/**
- * Removes a user's arrangement activity so the user can be deleted: their submissions, versions
- * they uploaded to other people's submissions, and their comments.
- */
-export async function deleteUserArrangements(userId: string): Promise<void> {
-  const submitted = await db
-    .select({ id: Arrangement.id })
-    .from(Arrangement)
-    .where(eq(Arrangement.submittedBy, userId))
-    .all();
-  await deleteArrangements(submitted.map((a) => a.id));
-
-  const uploaded = await db
-    .select({ id: ArrangementVersion.id, url: ArrangementVersion.url })
-    .from(ArrangementVersion)
-    .where(eq(ArrangementVersion.uploadedBy, userId))
-    .all();
-  await deleteVersionRows(uploaded.map((v) => v.id));
-  await Promise.all(uploaded.map((v) => deleteStorageFile(v.url)));
-
-  await db.delete(ArrangementComment).where(eq(ArrangementComment.userId, userId));
-}
-
-async function deleteVersionRows(versionIds: string[]): Promise<void> {
-  if (versionIds.length === 0) return;
-  await db.delete(ArrangementComment).where(inArray(ArrangementComment.versionId, versionIds));
-  await db.delete(ArrangementVersion).where(inArray(ArrangementVersion.id, versionIds));
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -493,14 +441,8 @@ export function isAudioFile(fileName: string): boolean {
   return /\.mp3$/i.test(fileName);
 }
 
-export function statusLabel(status: string): string {
-  if (status === "in_review") return "In Review";
-  if (status === "approved") return "Approved";
-  return "Declined";
-}
-
-export function statusTagClass(status: string): string {
-  if (status === "in_review") return "is-warning";
-  if (status === "approved") return "is-success";
-  return "is-danger";
-}
+export const STATUS_TAGS = {
+  in_review: { label: "In Review", color: "warning" },
+  approved: { label: "Approved", color: "success" },
+  declined: { label: "Declined", color: "danger" },
+} as const;

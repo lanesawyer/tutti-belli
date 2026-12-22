@@ -6,6 +6,8 @@ import {
   db,
   User,
   Announcement,
+  Arrangement,
+  ArrangementVersion,
   Attendance,
   EnsembleLink,
   Ensemble,
@@ -357,4 +359,37 @@ export async function createAttendance(
   return db.select().from(Attendance).where(eq(Attendance.id, id)).get() as Promise<
     typeof Attendance.$inferSelect
   >;
+}
+
+/** An arrangement in review with one version, whose stored file is never uploaded for real. */
+export async function createArrangement(
+  ensembleId: string,
+  submittedBy: string,
+  overrides: {
+    title?: string;
+    runTime?: number;
+    fileName?: string;
+    status?: "in_review" | "approved" | "declined";
+  } = {},
+) {
+  const id = crypto.randomUUID();
+  const versionId = crypto.randomUUID();
+  const fileName = overrides.fileName ?? "score.pdf";
+  await db.insert(Arrangement).values({
+    id,
+    ensembleId,
+    submittedBy,
+    title: overrides.title ?? "Test Arrangement",
+    runTime: overrides.runTime,
+    status: overrides.status,
+  });
+  await db.insert(ArrangementVersion).values({
+    id: versionId,
+    arrangementId: id,
+    versionNumber: 1,
+    fileName,
+    url: `${ensembleId}/arrangements/${versionId}-${fileName}`,
+    uploadedBy: submittedBy,
+  });
+  return { id, versionId, url: `${ensembleId}/arrangements/${versionId}-${fileName}` };
 }

@@ -12,43 +12,27 @@ import {
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import AudioPlayer from "@components/song/AudioPlayer.astro";
+import PdfViewer from "@components/PdfViewer.astro";
 import { actions } from "astro:actions";
-import { getEnsembleBySlugOrId, getEnsembleAccess, getActiveMembership } from "@lib/ensemble";
-import { isSiteAdmin } from "@lib/permissions";
-import { getEnsembleUrlId } from "@lib/slug";
+import { loadEnsemblePage } from "@lib/ensemble";
 import { formatRuntime } from "@lib/songs";
+import { formatZonedDate, formatZonedTime } from "@lib/timezone";
 import {
   getArrangementDetail,
-  isArrangementReviewer,
+  getArrangementPermissions,
   isAudioFile,
   isPdfFile,
-  statusLabel,
-  statusTagClass,
+  STATUS_TAGS,
 } from "@lib/arrangements";
 
 const user = Astro.locals.user!;
-
-const { id, arrangementId } = Astro.params;
-const ensemble = await getEnsembleBySlugOrId(id!);
-
-if (!ensemble) {
-  return new Response("Ensemble not found", { status: 404 });
-}
-
-const canonicalId = getEnsembleUrlId(ensemble);
-if (Astro.request.method === "GET" && id !== canonicalId) {
-  return Astro.redirect(
-    Astro.url.pathname.replace(`/ensembles/${id}`, `/ensembles/${canonicalId}`),
-    301,
-  );
-}
-
-const access = await getEnsembleAccess(user, ensemble.id);
-if (!access) return new Response("Unauthorized - Not a member", { status: 403 });
-const { isAdmin } = access;
-if (!isSiteAdmin(user) && !(await getActiveMembership(ensemble.id, user.id))) {
-  return new Response("Your membership is pending approval", { status: 403 });
-}
+const page = await loadEnsemblePage(user, {
+  id: Astro.params.id,
+  method: Astro.request.method,
+  pathname: Astro.url.pathname,
+});
+if (page.response) return page.response;
+const { ensemble, canonicalId, isAdmin } = page;
 
 // Checked before loading the arrangement, which no longer exists after a delete.
 const deleteResult = Astro.getActionResult(actions.arrangements.delete);
@@ -56,28 +40,23 @@ if (deleteResult && !deleteResult.error) {
   return Astro.redirect(`/ensembles/${canonicalId}/arrangements`);
 }
 
-const { arrangement, versions, comments, parts } = await getArrangementDetail(arrangementId!);
-if (!arrangement || arrangement.ensembleId !== ensemble.id) {
+const arrangement = await getArrangementDetail(Astro.params.arrangementId!);
+const permissions = arrangement && (await getArrangementPermissions(arrangement, user));
+if (!arrangement || arrangement.ensembleId !== ensemble.id || !permissions?.canView) {
   return new Response("Arrangement not found", { status: 404 });
 }
 
-const canReview = isAdmin || (await isArrangementReviewer(ensemble.id, user.id));
-const isSubmitter = arrangement.submittedBy === user.id;
-if (!canReview && !isSubmitter) {
-  return new Response("Unauthorized", { status: 403 });
-}
-
-const canUpload = (isSubmitter || isAdmin) && arrangement.status !== "approved";
-const canDelete = isAdmin || (isSubmitter && arrangement.status !== "approved");
+const { versions, comments, parts } = arrangement;
+const { canDelete } = permissions;
+const canUpload = permissions.canUpload && arrangement.status !== "approved";
+const canDecide = permissions.canReview && arrangement.status === "in_review";
+const deleteLabel = isAdmin ? "Delete" : "Withdraw";
+const statusTag = STATUS_TAGS[arrangement.status];
 const latestVersion = versions[0] ?? null;
 
 const approveResult = Astro.getActionResult(actions.arrangements.approve);
 if (approveResult && !approveResult.error) {
-  return Astro.redirect(
-    approveResult.data.songId
-      ? `/ensembles/${canonicalId}/songs/${approveResult.data.songId}`
-      : `/ensembles/${canonicalId}/arrangements`,
-  );
+  return Astro.redirect(`/ensembles/${canonicalId}/songs/${approveResult.data.songId}`);
 }
 
 const commentResult = Astro.getActionResult(actions.arrangements.comment);
@@ -121,7 +100,7 @@ if (approveResult?.error) {
         <span>New Version</span>
       </Button>
     )}
-    {canReview && arrangement.status === "in_review" && (
+    {canDecide && (
       <>
         <Button color="success" id="approve-btn">
           <Icon icon="fa-check" />
@@ -137,12 +116,13 @@ if (approveResult?.error) {
       <form
         method="POST"
         action={actions.arrangements.delete}
-        onsubmit={`return confirm('${isSubmitter && !isAdmin ? "Withdraw" : "Delete"} this arrangement and all its versions? This cannot be undone.');`}
+        data-confirm={`${deleteLabel} this arrangement and all its versions? This cannot be undone.`}
       >
+        <input type="hidden" name="ensembleId" value={ensemble.id} />
         <input type="hidden" name="arrangementId" value={arrangement.id} />
         <Button type="submit" color="danger" outlined>
           <Icon icon="fa-trash" />
-          <span>{isSubmitter && !isAdmin ? "Withdraw" : "Delete"}</span>
+          <span>{deleteLabel}</span>
         </Button>
       </form>
     )}
@@ -153,23 +133,19 @@ if (approveResult?.error) {
       <Title as="h3" size={5} class="mb-0">
         Details
       </Title>
-      <Tag class={statusTagClass(arrangement.status)}>{statusLabel(arrangement.status)}</Tag>
+      <Tag color={statusTag.color}>{statusTag.label}</Tag>
     </div>
     <p>
-      <strong>Composer:</strong>
-      {arrangement.composer ?? "-"}
+      <strong>Composer:</strong> {arrangement.composer ?? "-"}
       <br />
-      <strong>Arranger:</strong>
-      {arrangement.arranger ?? "-"}
+      <strong>Arranger:</strong> {arrangement.arranger ?? "-"}
       <br />
-      <strong>Runtime:</strong>
-      {formatRuntime(arrangement.runTime)}
+      <strong>Runtime:</strong> {formatRuntime(arrangement.runTime)}
       <br />
-      <strong>Parts:</strong>
-      {parts.length > 0 ? parts.map((part) => part.name).join(", ") : "-"}
+      <strong>Parts:</strong> {parts.length > 0 ? parts.map((part) => part.name).join(", ") : "-"}
       <br />
-      <strong>Submitted by:</strong>
-      {arrangement.submitterName} on {new Date(arrangement.createdAt).toLocaleDateString()}
+      <strong>Submitted by:</strong> {arrangement.submitterName ?? "Former member"} on{" "}
+      {formatZonedDate(arrangement.createdAt, ensemble.timezone)}
     </p>
     {arrangement.notes && (
       <p class="mt-3" style="white-space: pre-wrap;">
@@ -208,12 +184,20 @@ if (approveResult?.error) {
               </Tag>
             )}
             <span class="has-text-grey ml-2 is-size-7">
-              {version.uploaderName} · {new Date(version.uploadedAt).toLocaleDateString()}
+              {version.uploaderName ?? "Former member"} ·{" "}
+              {formatZonedDate(version.uploadedAt, ensemble.timezone)}
             </span>
           </p>
-          <Button href={`/arrangement-files/${version.id}`} size="small" title="Download">
+          <Button
+            href={`/arrangement-files/${version.id}`}
+            size="small"
+            title="Download"
+            style="max-width: 100%;"
+          >
             <Icon icon="fa-download" size="small" />
-            <span>{version.fileName}</span>
+            <span class="is-clipped" style="text-overflow: ellipsis;">
+              {version.fileName}
+            </span>
           </Button>
         </div>
         {version.notes && (
@@ -222,23 +206,7 @@ if (approveResult?.error) {
           </p>
         )}
         {isPdfFile(version.fileName) && (
-          <details>
-            <summary
-              class="is-clickable has-text-grey is-size-7"
-              style="list-style: none; display: flex; align-items: center; gap: 0.3rem; width: fit-content;"
-            >
-              <span class="pdf-arrow" style="display: inline-block; transition: transform 0.15s;">
-                ▶
-              </span>
-              <span>Show PDF</span>
-            </summary>
-            <embed
-              src={`/arrangement-files/${version.id}?inline`}
-              type="application/pdf"
-              class="mt-2"
-              style="width: 100%; height: 80vh; min-height: 600px;"
-            />
-          </details>
+          <PdfViewer src={`/arrangement-files/${version.id}?inline`} />
         )}
         {isAudioFile(version.fileName) && (
           <AudioPlayer src={`/arrangement-files/${version.id}?inline`} id={`audio-${version.id}`} />
@@ -262,11 +230,14 @@ if (approveResult?.error) {
         {comments.map((comment) => (
           <div class="mb-4">
             <p>
-              <strong>{comment.authorName}</strong>
+              <strong>{comment.authorName ?? "Former member"}</strong>
               <Tag size="small" class="mx-2">
                 v{comment.versionNumber}
               </Tag>
-              <small class="has-text-grey">{new Date(comment.createdAt).toLocaleString()}</small>
+              <small class="has-text-grey">
+                {formatZonedDate(comment.createdAt, ensemble.timezone)} at{" "}
+                {formatZonedTime(comment.createdAt, ensemble.timezone)}
+              </small>
             </p>
             <p style="white-space: pre-wrap;">{comment.content}</p>
           </div>
@@ -276,6 +247,7 @@ if (approveResult?.error) {
 
     {latestVersion && (
       <form method="POST" action={actions.arrangements.comment}>
+        <input type="hidden" name="ensembleId" value={ensemble.id} />
         <input type="hidden" name="versionId" value={latestVersion.id} />
         <Textarea
           name="content"
@@ -303,7 +275,8 @@ if (approveResult?.error) {
           <FileInput
             name="file"
             id="version-file"
-            label="Arrangement File *"
+            label="Arrangement File"
+            required
             accept=".pdf,.mp3,application/pdf,audio/mpeg"
             help="PDF or MP3, max 50 MB"
           />
@@ -327,7 +300,7 @@ if (approveResult?.error) {
       </Modal>
     )}
 
-    {canReview && arrangement.status === "in_review" && (
+    {canDecide && (
       <>
         <Modal id="approve-modal" title="Approve Arrangement">
           <p>
@@ -336,7 +309,9 @@ if (approveResult?.error) {
             {latestVersion && ` (v${latestVersion.versionNumber})`}.
           </p>
           <form id="approveForm" method="POST" action={actions.arrangements.approve}>
+            <input type="hidden" name="ensembleId" value={ensemble.id} />
             <input type="hidden" name="arrangementId" value={arrangement.id} />
+            <input type="hidden" name="versionId" value={latestVersion?.id} />
           </form>
 
           <div slot="footer">
@@ -356,6 +331,7 @@ if (approveResult?.error) {
             version to reopen the review.
           </p>
           <form id="declineForm" method="POST" action={actions.arrangements.decline}>
+            <input type="hidden" name="ensembleId" value={ensemble.id} />
             <input type="hidden" name="arrangementId" value={arrangement.id} />
           </form>
 
@@ -372,9 +348,9 @@ if (approveResult?.error) {
       </>
     )}
 
-    <script is:inline>
+    <script>
       document.addEventListener("astro:page-load", () => {
-        const wire = (btnId, modalId) => {
+        const wire = (btnId: string, modalId: string) => {
           document.getElementById(btnId)?.addEventListener("click", () => {
             document.getElementById(modalId)?.classList.add("is-active");
           });
@@ -382,14 +358,6 @@ if (approveResult?.error) {
         wire("new-version-btn", "version-modal");
         wire("approve-btn", "approve-modal");
         wire("decline-btn", "decline-modal");
-
-        document.querySelectorAll("details").forEach((details) => {
-          const arrow = details.querySelector(".pdf-arrow");
-          if (!arrow) return;
-          details.addEventListener("toggle", () => {
-            arrow.style.transform = details.open ? "rotate(90deg)" : "";
-          });
-        });
       });
     </script>
   </Fragment>

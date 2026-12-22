@@ -1,5 +1,6 @@
 ---
 import { Box, Button, Icon } from "astro-bulma";
+import PdfViewer from "@components/PdfViewer.astro";
 import SongFileHeader from "./SongFileHeader.astro";
 import SongFileDeleteModal from "./SongFileDeleteModal.astro";
 
@@ -25,21 +26,5 @@ const { id, name, category, uploaderName, uploadedAt, ensembleId, isAdmin } = As
       {isAdmin && <SongFileDeleteModal fileId={id} {ensembleId} fileName={name} />}
     </SongFileHeader>
   </div>
-  <details>
-    <summary
-      class="is-clickable has-text-grey is-size-7"
-      style="list-style: none; display: flex; align-items: center; gap: 0.3rem; width: fit-content;"
-    >
-      <span class="pdf-arrow" style="display: inline-block; transition: transform 0.15s;">
-        ▶
-      </span>
-      <span>Show PDF</span>
-    </summary>
-    <embed
-      src={`/files/${id}?inline`}
-      type="application/pdf"
-      class="mt-2"
-      style="width: 100%; height: 80vh; min-height: 600px;"
-    />
-  </details>
+  <PdfViewer src={`/files/${id}?inline`} />
 </Box>

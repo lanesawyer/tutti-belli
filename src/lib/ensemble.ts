@@ -53,12 +53,6 @@ export async function getEnsembleMembership(ensembleId: string, userId: string) 
   );
 }
 
-/** The user's membership if it's active; a pending join request returns null. */
-export async function getActiveMembership(ensembleId: string, userId: string) {
-  const membership = await getEnsembleMembership(ensembleId, userId);
-  return membership?.status === "active" ? membership : null;
-}
-
 /**
  * Fetch membership and derive isAdmin for a user in an ensemble.
  * Returns null if the user has no access: not a site admin, and not an active member.

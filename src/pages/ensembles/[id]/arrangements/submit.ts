@@ -1,6 +1,5 @@
 import type { APIRoute } from "astro";
-import { getEnsembleBySlugOrId, getActiveMembership } from "@lib/ensemble";
-import { isSiteAdmin } from "@lib/permissions";
+import { getEnsembleAccess, getEnsembleBySlugOrId } from "@lib/ensemble";
 import { submitArrangement } from "@lib/arrangements";
 
 export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
@@ -13,8 +12,7 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
   const ensemble = await getEnsembleBySlugOrId(id);
   if (!ensemble) return new Response("Ensemble not found", { status: 404 });
 
-  const membership = await getActiveMembership(ensemble.id, user.id);
-  if (!membership && !isSiteAdmin(user)) {
+  if (!(await getEnsembleAccess(user, ensemble.id))) {
     return new Response("Forbidden", { status: 403 });
   }
 
@@ -26,9 +24,10 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
   }
 
   const file = formData.get("file");
-  const toNumber = (value: FormDataEntryValue | null) => {
-    const parsed = Number(value);
-    return value === null || value === "" || Number.isNaN(parsed) ? undefined : parsed;
+  // Blank or nonsense counts as unset; the form's own min/max catch honest mistakes.
+  const toCount = (value: FormDataEntryValue | null) => {
+    const parsed = typeof value === "string" && value !== "" ? Number(value) : NaN;
+    return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : undefined;
   };
 
   const result = await submitArrangement(ensemble.id, user.id, {
@@ -36,13 +35,13 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
     composer: (formData.get("composer") as string | null) ?? undefined,
     arranger: (formData.get("arranger") as string | null) ?? undefined,
     notes: (formData.get("notes") as string | null) ?? undefined,
-    runTimeMinutes: toNumber(formData.get("runTimeMinutes")),
-    runTimeSeconds: toNumber(formData.get("runTimeSeconds")),
+    runTimeMinutes: toCount(formData.get("runTimeMinutes")),
+    runTimeSeconds: toCount(formData.get("runTimeSeconds")),
     parts: formData.getAll("parts").filter((v): v is string => typeof v === "string"),
     file: file instanceof File && file.size > 0 ? file : undefined,
   });
 
-  if (result.error) {
+  if (result.error !== undefined) {
     return redirect(
       `/ensembles/${id}/arrangements?submitError=${encodeURIComponent(result.error)}`,
     );

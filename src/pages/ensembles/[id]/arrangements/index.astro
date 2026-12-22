@@ -16,48 +16,22 @@ import {
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
-import {
-  getEnsembleBySlugOrId,
-  getEnsembleAccess,
-  getActiveMembership,
-  getEnsembleParts,
-} from "@lib/ensemble";
-import { isSiteAdmin } from "@lib/permissions";
-import { getEnsembleUrlId } from "@lib/slug";
+import { getEnsembleParts, loadEnsemblePage } from "@lib/ensemble";
 import { getEnsembleGroups } from "@lib/groups";
 import { formatRuntime } from "@lib/songs";
-import {
-  getEnsembleArrangements,
-  isArrangementReviewer,
-  statusLabel,
-  statusTagClass,
-} from "@lib/arrangements";
+import { formatZonedDate } from "@lib/timezone";
+import { canReviewArrangements, getEnsembleArrangements, STATUS_TAGS } from "@lib/arrangements";
 
 const user = Astro.locals.user!;
+const page = await loadEnsemblePage(user, {
+  id: Astro.params.id,
+  method: Astro.request.method,
+  pathname: Astro.url.pathname,
+});
+if (page.response) return page.response;
+const { ensemble, canonicalId, isAdmin } = page;
 
-const { id } = Astro.params;
-const ensemble = await getEnsembleBySlugOrId(id!);
-
-if (!ensemble) {
-  return new Response("Ensemble not found", { status: 404 });
-}
-
-const canonicalId = getEnsembleUrlId(ensemble);
-if (Astro.request.method === "GET" && id !== canonicalId) {
-  return Astro.redirect(
-    Astro.url.pathname.replace(`/ensembles/${id}`, `/ensembles/${canonicalId}`),
-    301,
-  );
-}
-
-const access = await getEnsembleAccess(user, ensemble.id);
-if (!access) return new Response("Unauthorized - Not a member", { status: 403 });
-const { isAdmin } = access;
-if (!isSiteAdmin(user) && !(await getActiveMembership(ensemble.id, user.id))) {
-  return new Response("Your membership is pending approval", { status: 403 });
-}
-
-const canReview = isAdmin || (await isArrangementReviewer(ensemble.id, user.id));
+const canReview = isAdmin || (await canReviewArrangements(ensemble.id, user));
 
 const setReviewGroupResult = Astro.getActionResult(actions.arrangements.setReviewGroup);
 if (setReviewGroupResult && !setReviewGroupResult.error) {
@@ -72,12 +46,7 @@ if (setReviewGroupResult?.error) {
   messageType = "danger";
 }
 
-const { arrangements, versionCounts, partsByArrangement } = await getEnsembleArrangements(
-  ensemble.id,
-  user.id,
-  canReview,
-);
-
+const arrangements = await getEnsembleArrangements(ensemble.id, canReview ? undefined : user.id);
 const parts = await getEnsembleParts(ensemble.id);
 const groups = isAdmin ? await getEnsembleGroups(ensemble.id) : [];
 const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupId) ?? null;
@@ -114,11 +83,10 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
       <form
         method="POST"
         action={actions.arrangements.setReviewGroup}
-        class="is-flex is-align-items-flex-end"
-        style="gap: 0.75rem;"
+        class="field has-addons mb-0"
       >
         <input type="hidden" name="ensembleId" value={ensemble.id} />
-        <Select name="groupId" label="Group" standalone>
+        <Select name="groupId" aria-label="Review group" standalone>
           <option value="">None (admins only)</option>
           {groups.map((group) => (
             <option value={group.id} selected={group.id === ensemble.arrangementReviewGroupId}>
@@ -126,9 +94,11 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
             </option>
           ))}
         </Select>
-        <Button type="submit" color="info">
-          Save
-        </Button>
+        <div class="control">
+          <Button type="submit" color="info">
+            Save
+          </Button>
+        </div>
       </form>
     </Box>
   )}
@@ -142,8 +112,8 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
 
   {arrangements.length === 0 ? (
     <Notification color="info" light>
-      No arrangements {canReview ? "have been submitted" : "submitted"} yet. Click "Submit
-      Arrangement" to send one in for review.
+      {canReview ? "No arrangements have been submitted yet." : "You haven't submitted any yet."}{" "}
+      Click "Submit Arrangement" to send one in for review.
     </Notification>
   ) : (
     <Table>
@@ -172,15 +142,15 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
             </td>
             <td>{arrangement.arranger ?? "-"}</td>
             <td>{formatRuntime(arrangement.runTime)}</td>
-            <td>{(partsByArrangement.get(arrangement.id) ?? []).join(", ") || "-"}</td>
-            {canReview && <td>{arrangement.submitterName}</td>}
-            <td>{versionCounts.get(arrangement.id) ?? 0}</td>
+            <td>{arrangement.parts.join(", ") || "-"}</td>
+            {canReview && <td>{arrangement.submitterName ?? "Former member"}</td>}
+            <td>{arrangement.versionCount}</td>
             <td>
-              <Tag class={statusTagClass(arrangement.status)}>
-                {statusLabel(arrangement.status)}
+              <Tag color={STATUS_TAGS[arrangement.status].color}>
+                {STATUS_TAGS[arrangement.status].label}
               </Tag>
             </td>
-            <td>{new Date(arrangement.createdAt).toLocaleDateString()}</td>
+            <td>{formatZonedDate(arrangement.createdAt, ensemble.timezone)}</td>
           </tr>
         ))}
       </tbody>
@@ -235,7 +205,13 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
             <label class="label">Parts</label>
             <div class="control">
               {parts.map((part) => (
-                <Checkbox name="parts" value={part.id} label={part.name} class="is-block mb-2" />
+                <Checkbox
+                  name="parts"
+                  id={`part-${part.id}`}
+                  value={part.id}
+                  label={part.name}
+                  class="is-block mb-2"
+                />
               ))}
             </div>
             <p class="help">Select which parts this arrangement is written for</p>
@@ -251,7 +227,8 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
         <FileInput
           name="file"
           id="submit-file"
-          label="Arrangement File *"
+          label="Arrangement File"
+          required
           accept=".pdf,.mp3,application/pdf,audio/mpeg"
           help="PDF or MP3, max 50 MB"
         />
@@ -268,7 +245,7 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
       </div>
     </Modal>
 
-    <script is:inline>
+    <script>
       document.addEventListener("astro:page-load", () => {
         document.getElementById("submit-arrangement-btn")?.addEventListener("click", () => {
           document.getElementById("submit-modal")?.classList.add("is-active");

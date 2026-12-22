@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
+import type { APIContext, APIRoute } from "astro";
 import {
   db,
   eq,
@@ -6,755 +7,579 @@ import {
   ArrangementComment,
   ArrangementPart,
   ArrangementVersion,
-  Part,
   Song,
   SongFile,
   SongPart,
-  User,
 } from "@db";
-import {
-  createUser,
-  createEnsemble,
-  createMembership,
-  createGroup,
-  createGroupMembership,
-  createPart,
-} from "./fixtures.ts";
-import {
-  submitArrangement,
-  addArrangementVersion,
-  addArrangementComment,
-  approveArrangement,
-  declineArrangement,
-  setArrangementReviewGroup,
-  isArrangementReviewer,
-  isAudioFile,
-  isPdfFile,
-  toRunTime,
-  getEnsembleArrangements,
-  getArrangementDetail,
-  getArrangementFileWithAccess,
-  deleteArrangements,
-} from "../../src/lib/arrangements.ts";
-import { deleteSong } from "../../src/lib/songs.ts";
-import { deletePart } from "../../src/lib/ensemble.ts";
-import { adminDeleteUser } from "../../src/lib/profile.ts";
-import { deleteStorageFile, validateSongFile } from "../../src/lib/storage.ts";
 
 vi.mock("../../src/lib/storage.ts", () => ({
-  validateSongFile: vi.fn().mockReturnValue({ valid: true }),
-  uploadArrangementFile: vi.fn().mockResolvedValue("https://storage.example.com/arrangement.pdf"),
-  uploadSongFile: vi.fn().mockResolvedValue("https://storage.example.com/test.pdf"),
-  copyArrangementToSongs: vi.fn().mockResolvedValue("https://storage.example.com/song-copy.pdf"),
-  deleteStorageFile: vi.fn().mockResolvedValue(undefined),
-  deleteImage: vi.fn().mockResolvedValue(undefined),
+  validateSongFile: vi.fn(),
+  uploadArrangementFile: vi.fn(),
+  copyArrangementToSongs: vi.fn(),
+  deleteStorageFile: vi.fn(),
+  deleteImage: vi.fn(),
+  getFileStream: vi.fn(),
 }));
 
-function pdfFile(name = "score.pdf") {
-  return new File([new Uint8Array(16)], name, { type: "application/pdf" });
-}
+import {
+  copyArrangementToSongs,
+  deleteStorageFile,
+  getFileStream,
+  uploadArrangementFile,
+  validateSongFile,
+} from "../../src/lib/storage.ts";
+import {
+  addArrangementComment,
+  addArrangementVersion,
+  approveArrangement,
+  canReviewArrangements,
+  declineArrangement,
+  deleteArrangement,
+  getArrangementById,
+  getArrangementDetail,
+  getArrangementFileWithAccess,
+  getArrangementPermissions,
+  getEnsembleArrangements,
+  isAudioFile,
+  isPdfFile,
+  setArrangementReviewGroup,
+  submitArrangement,
+  toRunTime,
+  type SubmitArrangementInput,
+} from "../../src/lib/arrangements.ts";
+import { deletePart } from "../../src/lib/ensemble.ts";
+import { deleteGroup } from "../../src/lib/groups.ts";
+import { adminDeleteUser } from "../../src/lib/profile.ts";
+import { deleteSong } from "../../src/lib/songs.ts";
+import { GET as downloadRoute } from "../../src/pages/arrangement-files/[versionId].ts";
+import { POST as submitRoute } from "../../src/pages/ensembles/[id]/arrangements/submit.ts";
+import { POST as uploadRoute } from "../../src/pages/ensembles/[id]/arrangements/[arrangementId]/upload.ts";
+import {
+  createArrangement,
+  createEnsemble,
+  createGroup,
+  createGroupMembership,
+  createMembership,
+  createPart,
+  createUser,
+} from "./fixtures.ts";
 
-async function setupEnsemble() {
-  const admin = await createUser();
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(validateSongFile).mockReturnValue({ valid: true });
+  vi.mocked(uploadArrangementFile).mockImplementation(
+    async (file) => `arrangements/${crypto.randomUUID()}-${file.name}`,
+  );
+  vi.mocked(copyArrangementToSongs).mockResolvedValue("songs/copy.pdf");
+});
+
+const pdfFile = (name = "score.pdf") =>
+  new File([new Uint8Array(16)], name, { type: "application/pdf" });
+
+async function setup() {
+  const admin = await createUser({ name: "Ad Min" });
   const submitter = await createUser({ name: "Sub Mitter" });
-  const ensemble = await createEnsemble(admin!.id);
-  await createMembership(ensemble!.id, admin!.id, { role: "admin" });
-  await createMembership(ensemble!.id, submitter!.id);
+  const ensemble = await createEnsemble(admin.id);
+  await createMembership(ensemble.id, admin.id, { role: "admin" });
+  await createMembership(ensemble.id, submitter.id);
   return { admin, submitter, ensemble };
 }
 
-describe("arrangements lib", () => {
-  describe("file type helpers", () => {
-    it("detects PDFs and audio files case-insensitively", () => {
-      expect(isPdfFile("score.pdf")).toBe(true);
-      expect(isPdfFile("SCORE.PDF")).toBe(true);
-      expect(isPdfFile("track.mp3")).toBe(false);
-      expect(isAudioFile("track.mp3")).toBe(true);
-      expect(isAudioFile("track.MP3")).toBe(true);
-      expect(isAudioFile("score.pdf")).toBe(false);
+async function submit(
+  ensembleId: string,
+  userId: string,
+  input: Partial<SubmitArrangementInput> = {},
+) {
+  const result = await submitArrangement(ensembleId, userId, {
+    title: "Test",
+    file: pdfFile(),
+    ...input,
+  });
+  if (result.error !== undefined) throw new Error(result.error);
+  return result.arrangementId;
+}
+
+/** An active member who is in the ensemble's review group. */
+async function addReviewer(ensembleId: string) {
+  const reviewer = await createUser({ name: "Re Viewer" });
+  await createMembership(ensembleId, reviewer.id);
+  const group = await createGroup(ensembleId, { name: "Artistic Guild" });
+  await createGroupMembership(group.id, reviewer.id);
+  await setArrangementReviewGroup(ensembleId, group.id);
+  return { reviewer, group };
+}
+
+async function latestVersionId(arrangementId: string) {
+  return (await getArrangementDetail(arrangementId))!.versions[0].id;
+}
+
+describe("helpers", () => {
+  it("detects PDFs and audio files case-insensitively", () => {
+    expect(isPdfFile("SCORE.PDF")).toBe(true);
+    expect(isPdfFile("track.mp3")).toBe(false);
+    expect(isAudioFile("track.MP3")).toBe(true);
+    expect(isAudioFile("score.pdf")).toBe(false);
+  });
+
+  it("toRunTime converts minutes and seconds, treating zero as unset", () => {
+    expect(toRunTime(3, 45)).toBe(225);
+    expect(toRunTime(undefined, 30)).toBe(30);
+    expect(toRunTime(2, undefined)).toBe(120);
+    expect(toRunTime(0, 0)).toBeNull();
+    expect(toRunTime()).toBeNull();
+  });
+});
+
+describe("submitArrangement", () => {
+  it("creates an arrangement in review with parts and a first version", async () => {
+    const { submitter, ensemble } = await setup();
+    const bass = await createPart(ensemble.id, { name: "Bass", sortOrder: 3 });
+    const soprano = await createPart(ensemble.id, { name: "Soprano", sortOrder: 0 });
+
+    const id = await submit(ensemble.id, submitter.id, {
+      title: "  My Arrangement  ",
+      composer: "Bach",
+      arranger: " ",
+      runTimeMinutes: 3,
+      runTimeSeconds: 45,
+      parts: [bass.id, soprano.id, bass.id],
+    });
+
+    const detail = await getArrangementDetail(id);
+    expect(detail).toMatchObject({
+      title: "My Arrangement",
+      composer: "Bach",
+      arranger: null,
+      runTime: 225,
+      status: "in_review",
+      submitterName: "Sub Mitter",
+    });
+    expect(detail!.parts.map((p) => p.name)).toEqual(["Soprano", "Bass"]);
+    expect(detail!.versions).toHaveLength(1);
+    expect(detail!.versions[0]).toMatchObject({ versionNumber: 1, fileName: "score.pdf" });
+  });
+
+  it("rejects a missing title, a missing or invalid file, and another ensemble's parts", async () => {
+    const { submitter, ensemble } = await setup();
+    const other = await createEnsemble(submitter.id);
+    const foreignPart = await createPart(other.id);
+    const attempt = (input: SubmitArrangementInput) =>
+      submitArrangement(ensemble.id, submitter.id, input);
+
+    expect(await attempt({ title: " ", file: pdfFile() })).toEqual({
+      error: "A title is required.",
+    });
+    expect(await attempt({ title: "T" })).toEqual({ error: "An arrangement file is required." });
+    expect(await attempt({ title: "T", file: pdfFile(), parts: [foreignPart.id] })).toEqual({
+      error: "Unknown voice part.",
+    });
+    vi.mocked(validateSongFile).mockReturnValueOnce({ valid: false, error: "Only PDF and MP3." });
+    expect(await attempt({ title: "T", file: pdfFile("bad.txt") })).toEqual({
+      error: "Only PDF and MP3.",
+    });
+
+    expect(await db.select().from(Arrangement).all()).toHaveLength(0);
+    expect(uploadArrangementFile).not.toHaveBeenCalled();
+  });
+});
+
+describe("addArrangementVersion", () => {
+  it("numbers versions in order and lists the newest first", async () => {
+    const { submitter, ensemble } = await setup();
+    const id = await submit(ensemble.id, submitter.id);
+
+    expect(
+      await addArrangementVersion(id, submitter.id, { notes: "Fixed altos", file: pdfFile() }),
+    ).toEqual({});
+
+    const { versions } = (await getArrangementDetail(id))!;
+    expect(versions.map((v) => [v.versionNumber, v.notes])).toEqual([
+      [2, "Fixed altos"],
+      [1, null],
+    ]);
+  });
+
+  it("gives uploads that arrive together different numbers", async () => {
+    const { submitter, ensemble } = await setup();
+    const id = await submit(ensemble.id, submitter.id);
+
+    await Promise.all([
+      addArrangementVersion(id, submitter.id, { file: pdfFile() }),
+      addArrangementVersion(id, submitter.id, { file: pdfFile() }),
+    ]);
+
+    const { versions } = (await getArrangementDetail(id))!;
+    expect(versions.map((v) => v.versionNumber)).toEqual([3, 2, 1]);
+  });
+
+  it("puts a declined arrangement back in review", async () => {
+    const { submitter, ensemble } = await setup();
+    const id = await submit(ensemble.id, submitter.id);
+    await declineArrangement(id);
+
+    await addArrangementVersion(id, submitter.id, { file: pdfFile() });
+
+    expect((await getArrangementById(id))!.status).toBe("in_review");
+  });
+
+  it("rejects an approved arrangement", async () => {
+    const { submitter, ensemble } = await setup();
+    const { id } = await createArrangement(ensemble.id, submitter.id, { status: "approved" });
+    expect(await addArrangementVersion(id, submitter.id, { file: pdfFile() })).toEqual({
+      error: "This arrangement has already been approved.",
+    });
+    expect(uploadArrangementFile).not.toHaveBeenCalled();
+  });
+
+  it("discards the upload if the arrangement is approved while it's in progress", async () => {
+    const { submitter, ensemble } = await setup();
+    const id = await submit(ensemble.id, submitter.id);
+    vi.mocked(uploadArrangementFile).mockImplementationOnce(async () => {
+      await db.update(Arrangement).set({ status: "approved" }).where(eq(Arrangement.id, id));
+      return "arrangements/late.pdf";
+    });
+
+    expect(await addArrangementVersion(id, submitter.id, { file: pdfFile() })).toEqual({
+      error: "This arrangement has already been approved.",
+    });
+
+    expect(deleteStorageFile).toHaveBeenCalledWith("arrangements/late.pdf");
+    expect((await getArrangementDetail(id))!.versions).toHaveLength(1);
+  });
+});
+
+describe("approveArrangement", () => {
+  it("adds a song with the details, parts and its own copy of the latest file", async () => {
+    const { admin, submitter, ensemble } = await setup();
+    const part = await createPart(ensemble.id);
+    const id = await submit(ensemble.id, submitter.id, {
+      title: "Adopted",
+      composer: "Composer",
+      runTimeMinutes: 2,
+      parts: [part.id],
+    });
+    await addArrangementVersion(id, submitter.id, { file: pdfFile("score-v2.pdf") });
+
+    const result = await approveArrangement(id, await latestVersionId(id), admin.id);
+
+    expect(result.error).toBeUndefined();
+    const song = await db.select().from(Song).where(eq(Song.ensembleId, ensemble.id)).get();
+    expect(song).toMatchObject({ name: "Adopted", composer: "Composer", runTime: 120 });
+    expect(result).toEqual({ songId: song!.id });
+    expect((await db.select().from(SongPart).all()).map((p) => p.partId)).toEqual([part.id]);
+    expect(await db.select().from(SongFile).all()).toMatchObject([
+      { name: "score-v2.pdf", url: "songs/copy.pdf", category: "sheet_music" },
+    ]);
+    expect(await getArrangementById(id)).toMatchObject({
+      status: "approved",
+      approvedSongId: song!.id,
     });
   });
 
-  describe("submitArrangement", () => {
-    it("creates an arrangement with an initial version", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-
-      const result = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "  My Arrangement  ",
-        composer: "Bach",
-        arranger: "Me",
-        notes: "First draft",
-        file: pdfFile(),
-      });
-
-      expect(result.error).toBeUndefined();
-      const arrangement = await db
-        .select()
-        .from(Arrangement)
-        .where(eq(Arrangement.id, result.arrangementId!))
-        .get();
-      expect(arrangement!.title).toBe("My Arrangement");
-      expect(arrangement!.composer).toBe("Bach");
-      expect(arrangement!.status).toBe("in_review");
-      expect(arrangement!.submittedBy).toBe(submitter!.id);
-
-      const versions = await db
-        .select()
-        .from(ArrangementVersion)
-        .where(eq(ArrangementVersion.arrangementId, arrangement!.id))
-        .all();
-      expect(versions).toHaveLength(1);
-      expect(versions[0].versionNumber).toBe(1);
-      expect(versions[0].fileName).toBe("score.pdf");
-      expect(versions[0].uploadedBy).toBe(submitter!.id);
+  it("files an mp3 as a rehearsal track", async () => {
+    const { admin, submitter, ensemble } = await setup();
+    const { id, versionId } = await createArrangement(ensemble.id, submitter.id, {
+      fileName: "demo.MP3",
     });
-
-    it("rejects a missing title", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-      const result = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "   ",
-        file: pdfFile(),
-      });
-      expect(result.error).toBe("A title is required.");
-    });
-
-    it("rejects a missing file", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-      const result = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "No File",
-      });
-      expect(result.error).toBe("An arrangement file is required.");
-    });
-
-    it("rejects an invalid file", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-      vi.mocked(validateSongFile).mockReturnValueOnce({
-        valid: false,
-        error: "Only PDF and MP3 files are allowed.",
-      });
-      const result = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Bad File",
-        file: pdfFile("bad.txt"),
-      });
-      expect(result.error).toBe("Only PDF and MP3 files are allowed.");
-    });
+    await approveArrangement(id, versionId, admin.id);
+    expect((await db.select().from(SongFile).get())!.category).toBe("rehearsal_track");
   });
 
-  describe("addArrangementVersion", () => {
-    it("increments the version number", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Versioned",
-        file: pdfFile(),
-      });
+  it("refuses when a newer version was uploaded after the reviewer opened the page", async () => {
+    const { admin, submitter, ensemble } = await setup();
+    const id = await submit(ensemble.id, submitter.id);
+    const seen = await latestVersionId(id);
+    await addArrangementVersion(id, submitter.id, { file: pdfFile() });
 
-      const result = await addArrangementVersion(arrangementId!, submitter!.id, {
-        notes: "Fixed the alto line",
-        file: pdfFile("score-v2.pdf"),
-      });
-
-      expect(result.error).toBeUndefined();
-      const versions = await db
-        .select()
-        .from(ArrangementVersion)
-        .where(eq(ArrangementVersion.arrangementId, arrangementId!))
-        .all();
-      expect(versions).toHaveLength(2);
-      expect(versions.map((v) => v.versionNumber).sort()).toEqual([1, 2]);
-    });
-
-    it("rejects uploads to an approved arrangement", async () => {
-      const { admin, submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Done",
-        file: pdfFile(),
-      });
-      await approveArrangement(arrangementId!, admin!.id);
-
-      const result = await addArrangementVersion(arrangementId!, submitter!.id, {
-        file: pdfFile(),
-      });
-      expect(result.error).toBe("This arrangement has already been approved.");
-    });
-
-    it("reopens a declined arrangement", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Declined",
-        file: pdfFile(),
-      });
-      await declineArrangement(arrangementId!);
-
-      await addArrangementVersion(arrangementId!, submitter!.id, { file: pdfFile() });
-
-      const arrangement = await db
-        .select()
-        .from(Arrangement)
-        .where(eq(Arrangement.id, arrangementId!))
-        .get();
-      expect(arrangement!.status).toBe("in_review");
-    });
+    expect((await approveArrangement(id, seen, admin.id)).error).toMatch(/newer version/);
+    expect(await db.select().from(Song).all()).toHaveLength(0);
   });
 
-  describe("review group", () => {
-    it("setArrangementReviewGroup assigns a group of the same ensemble", async () => {
-      const { admin, ensemble } = await setupEnsemble();
-      const group = await createGroup(ensemble!.id, { name: "Artistic Guild" });
+  it("adds one song when two reviewers approve at the same moment", async () => {
+    const { admin, submitter, ensemble } = await setup();
+    const { id, versionId } = await createArrangement(ensemble.id, submitter.id);
+    vi.mocked(copyArrangementToSongs)
+      .mockResolvedValueOnce("songs/first.pdf")
+      .mockResolvedValueOnce("songs/second.pdf");
 
-      const result = await setArrangementReviewGroup(ensemble!.id, group!.id);
-      expect(result.error).toBeUndefined();
+    const results = await Promise.all([
+      approveArrangement(id, versionId, admin.id),
+      approveArrangement(id, versionId, admin.id),
+    ]);
 
-      const reviewer = await createUser();
-      await createMembership(ensemble!.id, reviewer!.id);
-      await createGroupMembership(group!.id, reviewer!.id);
-
-      expect(await isArrangementReviewer(ensemble!.id, reviewer!.id)).toBe(true);
-      expect(await isArrangementReviewer(ensemble!.id, admin!.id)).toBe(false);
-    });
-
-    it("rejects a group belonging to a different ensemble", async () => {
-      const { ensemble } = await setupEnsemble();
-      const otherOwner = await createUser();
-      const otherEnsemble = await createEnsemble(otherOwner!.id);
-      const foreignGroup = await createGroup(otherEnsemble!.id);
-
-      const result = await setArrangementReviewGroup(ensemble!.id, foreignGroup!.id);
-      expect(result.error).toBe("Group not found in this ensemble.");
-    });
-
-    it("clears the review group with null", async () => {
-      const { ensemble } = await setupEnsemble();
-      const group = await createGroup(ensemble!.id);
-      await setArrangementReviewGroup(ensemble!.id, group!.id);
-      const reviewer = await createUser();
-      await createGroupMembership(group!.id, reviewer!.id);
-
-      await setArrangementReviewGroup(ensemble!.id, null);
-      expect(await isArrangementReviewer(ensemble!.id, reviewer!.id)).toBe(false);
-    });
-
-    it("isArrangementReviewer is false when no group is assigned", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-      expect(await isArrangementReviewer(ensemble!.id, submitter!.id)).toBe(false);
-    });
+    expect(results.filter((r) => r.error === undefined)).toHaveLength(1);
+    expect(results.find((r) => r.error !== undefined)!.error).toBe(
+      "This arrangement has already been approved.",
+    );
+    expect(await db.select().from(Song).all()).toHaveLength(1);
+    const files = await db.select().from(SongFile).all();
+    expect(files).toHaveLength(1);
+    expect(deleteStorageFile).toHaveBeenCalledTimes(1);
+    expect(deleteStorageFile).not.toHaveBeenCalledWith(files[0].url);
   });
 
-  describe("getEnsembleArrangements", () => {
-    it("shows only own submissions unless the viewer can see all", async () => {
-      const { admin, submitter, ensemble } = await setupEnsemble();
-      await submitArrangement(ensemble!.id, submitter!.id, { title: "Mine", file: pdfFile() });
-      await submitArrangement(ensemble!.id, admin!.id, { title: "Theirs", file: pdfFile() });
+  it("changes nothing when the file can't be copied", async () => {
+    const { admin, submitter, ensemble } = await setup();
+    const { id, versionId } = await createArrangement(ensemble.id, submitter.id);
+    vi.mocked(copyArrangementToSongs).mockRejectedValueOnce(new Error("storage is down"));
 
-      const own = await getEnsembleArrangements(ensemble!.id, submitter!.id, false);
-      expect(own.arrangements).toHaveLength(1);
-      expect(own.arrangements[0].title).toBe("Mine");
-      expect(own.arrangements[0].submitterName).toBe("Sub Mitter");
+    await expect(approveArrangement(id, versionId, admin.id)).rejects.toThrow("storage is down");
 
-      const all = await getEnsembleArrangements(ensemble!.id, submitter!.id, true);
-      expect(all.arrangements).toHaveLength(2);
-    });
+    expect(await db.select().from(Song).all()).toHaveLength(0);
+    expect((await getArrangementById(id))!.status).toBe("in_review");
+  });
+});
 
-    it("counts versions per arrangement", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Counted",
-        file: pdfFile(),
-      });
-      await addArrangementVersion(arrangementId!, submitter!.id, { file: pdfFile() });
-
-      const { versionCounts } = await getEnsembleArrangements(ensemble!.id, submitter!.id, false);
-      expect(versionCounts.get(arrangementId!)).toBe(2);
-    });
+describe("deciding only while in review", () => {
+  it.each([
+    ["approved", "This arrangement has already been approved."],
+    ["declined", "This arrangement has already been declined."],
+  ] as const)("refuses an arrangement that is %s", async (status, error) => {
+    const { admin, submitter, ensemble } = await setup();
+    const { id, versionId } = await createArrangement(ensemble.id, submitter.id, { status });
+    expect(await approveArrangement(id, versionId, admin.id)).toEqual({ error });
+    expect(await declineArrangement(id)).toEqual({ error });
+    expect((await getArrangementById(id))!.status).toBe(status);
   });
 
-  describe("comments and detail", () => {
-    it("adds a comment and returns it with the version number", async () => {
-      const { admin, submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Discussed",
-        file: pdfFile(),
-      });
-      const detailBefore = await getArrangementDetail(arrangementId!);
-      const versionId = detailBefore.versions[0].id;
+  it("declines one in review", async () => {
+    const { submitter, ensemble } = await setup();
+    const { id } = await createArrangement(ensemble.id, submitter.id);
+    expect(await declineArrangement(id)).toEqual({});
+    expect((await getArrangementById(id))!.status).toBe("declined");
+  });
+});
 
-      const result = await addArrangementComment(versionId, admin!.id, "  Needs work  ");
-      expect(result.error).toBeUndefined();
+describe("queries", () => {
+  it("lists everyone's submissions or just one person's", async () => {
+    const { admin, submitter, ensemble } = await setup();
+    const part = await createPart(ensemble.id, { name: "Alto" });
+    const mine = await submit(ensemble.id, submitter.id, { title: "Mine", parts: [part.id] });
+    await submit(ensemble.id, admin.id, { title: "Theirs" });
+    await addArrangementVersion(mine, submitter.id, { file: pdfFile() });
 
-      const { arrangement, versions, comments } = await getArrangementDetail(arrangementId!);
-      expect(arrangement!.title).toBe("Discussed");
-      expect(versions).toHaveLength(1);
-      expect(comments).toHaveLength(1);
-      expect(comments[0].content).toBe("Needs work");
-      expect(comments[0].versionNumber).toBe(1);
-    });
-
-    it("rejects an empty comment", async () => {
-      const { admin, submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Quiet",
-        file: pdfFile(),
-      });
-      const { versions } = await getArrangementDetail(arrangementId!);
-
-      const result = await addArrangementComment(versions[0].id, admin!.id, "   ");
-      expect(result.error).toBe("A comment is required.");
-    });
-
-    it("lists versions newest first", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Ordered",
-        file: pdfFile(),
-      });
-      await addArrangementVersion(arrangementId!, submitter!.id, { file: pdfFile() });
-
-      const { versions } = await getArrangementDetail(arrangementId!);
-      expect(versions.map((v) => v.versionNumber)).toEqual([2, 1]);
-    });
+    expect(await getEnsembleArrangements(ensemble.id, submitter.id)).toMatchObject([
+      { title: "Mine", submitterName: "Sub Mitter", versionCount: 2, parts: ["Alto"] },
+    ]);
+    const all = await getEnsembleArrangements(ensemble.id);
+    expect(all.map((a) => a.title).sort()).toEqual(["Mine", "Theirs"]);
   });
 
-  describe("approveArrangement", () => {
-    it("creates a song with the latest file and marks the arrangement approved", async () => {
-      const { admin, submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Adopted",
-        composer: "Composer",
-        arranger: "Arranger",
-        file: pdfFile(),
-      });
+  it("returns comments with the version they were left on", async () => {
+    const { admin, submitter, ensemble } = await setup();
+    const { id, versionId } = await createArrangement(ensemble.id, submitter.id);
+    await addArrangementComment(versionId, admin.id, "  Needs work  ");
+    await addArrangementVersion(id, submitter.id, { file: pdfFile() });
 
-      const result = await approveArrangement(arrangementId!, admin!.id);
-      expect(result.error).toBeUndefined();
+    expect((await getArrangementDetail(id))!.comments).toMatchObject([
+      { content: "Needs work", versionNumber: 1, authorName: "Ad Min" },
+    ]);
+  });
+});
 
-      const song = await db.select().from(Song).where(eq(Song.id, result.songId!)).get();
-      expect(song!.name).toBe("Adopted");
-      expect(song!.composer).toBe("Composer");
-      expect(song!.arranger).toBe("Arranger");
-      expect(song!.ensembleId).toBe(ensemble!.id);
+describe("permissions", () => {
+  const NONE = { canView: false, canReview: false, canUpload: false, canDelete: false };
 
-      const files = await db.select().from(SongFile).where(eq(SongFile.songId, song!.id)).all();
-      expect(files).toHaveLength(1);
-      expect(files[0].category).toBe("sheet_music");
-      expect(files[0].uploadedBy).toBe(admin!.id);
+  async function permissionsOf(
+    user: { id: string; role: string },
+    arrangement: { id: string; versionId: string },
+  ) {
+    const permissions = await getArrangementPermissions(
+      (await getArrangementById(arrangement.id))!,
+      user,
+    );
+    // Opening a file follows the same rule as seeing the page.
+    const file = await getArrangementFileWithAccess(arrangement.versionId, user);
+    expect(file !== null).toBe(permissions.canView);
+    return permissions;
+  }
 
-      // The song owns a copy, not the arrangement's object, so deleting either
-      // file cannot destroy the other.
-      const version = await db
-        .select()
-        .from(ArrangementVersion)
-        .where(eq(ArrangementVersion.arrangementId, arrangementId!))
-        .get();
-      expect(files[0].url).not.toBe(version!.url);
+  it("gives admins everything, reviewers review rights, submitters their own, others nothing", async () => {
+    const { admin, submitter, ensemble } = await setup();
+    const { reviewer } = await addReviewer(ensemble.id);
+    const siteAdmin = await createUser({ role: "admin" });
+    const member = await createUser();
+    await createMembership(ensemble.id, member.id);
+    const outsider = await createUser();
+    const arrangement = await createArrangement(ensemble.id, submitter.id);
 
-      const arrangement = await db
-        .select()
-        .from(Arrangement)
-        .where(eq(Arrangement.id, arrangementId!))
-        .get();
-      expect(arrangement!.status).toBe("approved");
-      expect(arrangement!.approvedSongId).toBe(song!.id);
+    const all = { canView: true, canReview: true, canUpload: true, canDelete: true };
+    expect(await permissionsOf(admin, arrangement)).toEqual(all);
+    expect(await permissionsOf(siteAdmin, arrangement)).toEqual(all);
+    expect(await permissionsOf(submitter, arrangement)).toEqual({ ...all, canReview: false });
+    expect(await permissionsOf(reviewer, arrangement)).toEqual({
+      ...NONE,
+      canView: true,
+      canReview: true,
     });
-
-    it("categorizes an mp3 as a rehearsal track", async () => {
-      const { admin, submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Audio",
-        file: pdfFile("demo.MP3"),
-      });
-
-      const result = await approveArrangement(arrangementId!, admin!.id);
-      const files = await db
-        .select()
-        .from(SongFile)
-        .where(eq(SongFile.songId, result.songId!))
-        .all();
-      expect(files[0].category).toBe("rehearsal_track");
-    });
-
-    it("cannot approve twice", async () => {
-      const { admin, submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Once",
-        file: pdfFile(),
-      });
-      await approveArrangement(arrangementId!, admin!.id);
-
-      const result = await approveArrangement(arrangementId!, admin!.id);
-      expect(result.error).toBe("Already approved.");
-    });
+    expect(await permissionsOf(member, arrangement)).toEqual(NONE);
+    expect(await permissionsOf(outsider, arrangement)).toEqual(NONE);
   });
 
-  describe("declineArrangement", () => {
-    it("marks the arrangement declined", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Rejected",
-        file: pdfFile(),
-      });
-
-      const result = await declineArrangement(arrangementId!);
-      expect(result.error).toBeUndefined();
-
-      const arrangement = await db
-        .select()
-        .from(Arrangement)
-        .where(eq(Arrangement.id, arrangementId!))
-        .get();
-      expect(arrangement!.status).toBe("declined");
-    });
-
-    it("cannot decline an approved arrangement", async () => {
-      const { admin, submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Locked",
-        file: pdfFile(),
-      });
-      await approveArrangement(arrangementId!, admin!.id);
-
-      const result = await declineArrangement(arrangementId!);
-      expect(result.error).toBe("Already approved.");
-    });
-  });
-
-  describe("parts and runtime", () => {
-    it("stores runtime and selected parts on submission", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-      const soprano = await createPart(ensemble!.id, { name: "Soprano", sortOrder: 0 });
-      const alto = await createPart(ensemble!.id, { name: "Alto", sortOrder: 1 });
-
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "With Parts",
-        runTimeMinutes: 3,
-        runTimeSeconds: 45,
-        parts: [soprano!.id, alto!.id],
-        file: pdfFile(),
-      });
-
-      const arrangement = await db
-        .select()
-        .from(Arrangement)
-        .where(eq(Arrangement.id, arrangementId!))
-        .get();
-      expect(arrangement!.runTime).toBe(225);
-
-      const linked = await db
-        .select()
-        .from(ArrangementPart)
-        .where(eq(ArrangementPart.arrangementId, arrangementId!))
-        .all();
-      expect(linked).toHaveLength(2);
-    });
-
-    it("leaves runtime null when omitted and records no parts", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Bare",
-        file: pdfFile(),
-      });
-
-      const arrangement = await db
-        .select()
-        .from(Arrangement)
-        .where(eq(Arrangement.id, arrangementId!))
-        .get();
-      expect(arrangement!.runTime).toBeNull();
-
-      const { parts } = await getArrangementDetail(arrangementId!);
-      expect(parts).toHaveLength(0);
-    });
-
-    it("returns parts ordered by sortOrder in detail and list views", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-      const bass = await createPart(ensemble!.id, { name: "Bass", sortOrder: 3 });
-      const soprano = await createPart(ensemble!.id, { name: "Soprano", sortOrder: 0 });
-
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Ordered Parts",
-        parts: [bass!.id, soprano!.id],
-        file: pdfFile(),
-      });
-
-      const { parts } = await getArrangementDetail(arrangementId!);
-      expect(parts.map((p) => p.name)).toEqual(["Soprano", "Bass"]);
-
-      const { partsByArrangement } = await getEnsembleArrangements(
-        ensemble!.id,
-        submitter!.id,
-        true,
-      );
-      expect(partsByArrangement.get(arrangementId!)).toEqual(["Soprano", "Bass"]);
-    });
-
-    it("carries runtime and parts onto the song when approved", async () => {
-      const { admin, submitter, ensemble } = await setupEnsemble();
-      const soprano = await createPart(ensemble!.id, { name: "Soprano", sortOrder: 0 });
-      const tenor = await createPart(ensemble!.id, { name: "Tenor", sortOrder: 2 });
-
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Inherited",
-        runTimeMinutes: 2,
-        runTimeSeconds: 30,
-        parts: [soprano!.id, tenor!.id],
-        file: pdfFile(),
-      });
-
-      const result = await approveArrangement(arrangementId!, admin!.id);
-
-      const song = await db.select().from(Song).where(eq(Song.id, result.songId!)).get();
-      expect(song!.runTime).toBe(150);
-
-      const songParts = await db
-        .select()
-        .from(SongPart)
-        .where(eq(SongPart.songId, result.songId!))
-        .all();
-      expect(songParts.map((sp) => sp.partId).sort()).toEqual([soprano!.id, tenor!.id].sort());
-    });
-
-    it("toRunTime converts minutes and seconds, treating zero as unset", () => {
-      expect(toRunTime(3, 45)).toBe(225);
-      expect(toRunTime(0, 30)).toBe(30);
-      expect(toRunTime(2, undefined)).toBe(120);
-      expect(toRunTime(undefined, undefined)).toBeNull();
-      expect(toRunTime(0, 0)).toBeNull();
-    });
-  });
-
-  describe("getArrangementFileWithAccess", () => {
-    async function setupWithVersion() {
-      const { admin, submitter, ensemble } = await setupEnsemble();
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "Guarded",
-        file: pdfFile(),
-      });
-      const { versions } = await getArrangementDetail(arrangementId!);
-      return { admin, submitter, ensemble, versionId: versions[0].id };
+  it("gives pending and former members nothing, even as submitter in the review group", async () => {
+    const { submitter, ensemble } = await setup();
+    const { group } = await addReviewer(ensemble.id);
+    const pending = await createUser();
+    await createMembership(ensemble.id, pending.id, { status: "pending" });
+    const former = await createUser();
+    for (const user of [pending, former]) {
+      await createGroupMembership(group.id, user.id);
+      const arrangement = await createArrangement(ensemble.id, user.id);
+      expect(await permissionsOf(user, arrangement)).toEqual(NONE);
+      expect(await canReviewArrangements(ensemble.id, user)).toBe(false);
     }
-
-    it("allows the submitter", async () => {
-      const { submitter, versionId } = await setupWithVersion();
-      const result = await getArrangementFileWithAccess(versionId, {
-        id: submitter!.id,
-        role: "user",
-      });
-      expect(result).not.toBeNull();
-      expect(result!.name).toBe("score.pdf");
-    });
-
-    it("allows an ensemble admin", async () => {
-      const { admin, versionId } = await setupWithVersion();
-      const result = await getArrangementFileWithAccess(versionId, {
-        id: admin!.id,
-        role: "user",
-      });
-      expect(result).not.toBeNull();
-    });
-
-    it("allows a review-group member", async () => {
-      const { ensemble, versionId } = await setupWithVersion();
-      const group = await createGroup(ensemble!.id);
-      await setArrangementReviewGroup(ensemble!.id, group!.id);
-      const reviewer = await createUser();
-      await createMembership(ensemble!.id, reviewer!.id);
-      await createGroupMembership(group!.id, reviewer!.id);
-
-      const result = await getArrangementFileWithAccess(versionId, {
-        id: reviewer!.id,
-        role: "user",
-      });
-      expect(result).not.toBeNull();
-    });
-
-    it("denies a regular member who is not the submitter", async () => {
-      const { ensemble, versionId } = await setupWithVersion();
-      const other = await createUser();
-      await createMembership(ensemble!.id, other!.id);
-
-      const result = await getArrangementFileWithAccess(versionId, {
-        id: other!.id,
-        role: "user",
-      });
-      expect(result).toBeNull();
-    });
-
-    it("denies a non-member", async () => {
-      const { versionId } = await setupWithVersion();
-      const outsider = await createUser();
-      const result = await getArrangementFileWithAccess(versionId, {
-        id: outsider!.id,
-        role: "user",
-      });
-      expect(result).toBeNull();
-    });
-
-    it("allows a site admin", async () => {
-      const { versionId } = await setupWithVersion();
-      const siteAdmin = await createUser({ role: "admin" });
-      const result = await getArrangementFileWithAccess(versionId, {
-        id: siteAdmin!.id,
-        role: "admin",
-      });
-      expect(result).not.toBeNull();
-    });
-
-    it("returns null for a missing version", async () => {
-      const user = await createUser();
-      const result = await getArrangementFileWithAccess(crypto.randomUUID(), {
-        id: user!.id,
-        role: "user",
-      });
-      expect(result).toBeNull();
-    });
+    expect(await canReviewArrangements(ensemble.id, submitter)).toBe(false);
   });
 
-  describe("access for pending members", () => {
-    it("does not let a pending member review or download, even in the review group", async () => {
-      const { admin, ensemble } = await setupEnsemble();
-      const pending = await createUser();
-      await createMembership(ensemble!.id, pending!.id, { status: "pending" });
-      const group = await createGroup(ensemble!.id);
-      await createGroupMembership(group!.id, pending!.id);
-      await setArrangementReviewGroup(ensemble!.id, group!.id);
-      const { arrangementId } = await submitArrangement(ensemble!.id, admin!.id, {
-        title: "T",
-        file: pdfFile(),
-      });
-      const version = await db
-        .select()
-        .from(ArrangementVersion)
-        .where(eq(ArrangementVersion.arrangementId, arrangementId!))
-        .get();
-
-      expect(await isArrangementReviewer(ensemble!.id, pending!.id)).toBe(false);
-      expect(
-        await getArrangementFileWithAccess(version!.id, { id: pending!.id, role: "user" }),
-      ).toBeNull();
-    });
+  it("doesn't carry a review group over to another ensemble", async () => {
+    const { ensemble, submitter } = await setup();
+    const { reviewer } = await addReviewer(ensemble.id);
+    const other = await createEnsemble(submitter.id);
+    await createMembership(other.id, reviewer.id);
+    expect(await canReviewArrangements(ensemble.id, reviewer)).toBe(true);
+    expect(await canReviewArrangements(other.id, reviewer)).toBe(false);
   });
 
-  describe("voice part validation", () => {
-    it("rejects another ensemble's parts", async () => {
-      const { submitter, ensemble } = await setupEnsemble();
-      const other = await createEnsemble(submitter!.id);
-      const foreign = await createPart(other!.id);
+  it("ends review rights when the group is unassigned or deleted", async () => {
+    const { ensemble } = await setup();
+    const { reviewer, group } = await addReviewer(ensemble.id);
+    await setArrangementReviewGroup(ensemble.id, null);
+    expect(await canReviewArrangements(ensemble.id, reviewer)).toBe(false);
 
-      const result = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "T",
-        file: pdfFile(),
-        parts: [foreign!.id],
-      });
-
-      expect(result.error).toBe("Unknown voice part.");
-      expect(
-        await db.select().from(Arrangement).where(eq(Arrangement.ensembleId, ensemble!.id)).all(),
-      ).toHaveLength(0);
-    });
+    await setArrangementReviewGroup(ensemble.id, group.id);
+    await deleteGroup(group.id);
+    expect(await canReviewArrangements(ensemble.id, reviewer)).toBe(false);
   });
 
-  describe("deleting", () => {
-    async function approvedArrangement() {
-      const { admin, submitter, ensemble } = await setupEnsemble();
-      const part = await createPart(ensemble!.id);
-      const { arrangementId } = await submitArrangement(ensemble!.id, submitter!.id, {
-        title: "T",
-        file: pdfFile(),
-        parts: [part!.id],
-      });
-      const version = await db
-        .select()
-        .from(ArrangementVersion)
-        .where(eq(ArrangementVersion.arrangementId, arrangementId!))
-        .get();
-      await addArrangementComment(version!.id, admin!.id, "Lovely");
-      const { songId } = await approveArrangement(arrangementId!, admin!.id);
-      return { admin, submitter, ensemble, part, arrangementId: arrangementId!, songId: songId! };
+  it("returns no file for a version that doesn't exist", async () => {
+    const { admin } = await setup();
+    expect(await getArrangementFileWithAccess(crypto.randomUUID(), admin)).toBeNull();
+  });
+});
+
+describe("deleting", () => {
+  async function approved() {
+    const { admin, submitter, ensemble } = await setup();
+    const part = await createPart(ensemble.id);
+    const id = await submit(ensemble.id, submitter.id, { parts: [part.id] });
+    const versionId = await latestVersionId(id);
+    await addArrangementComment(versionId, submitter.id, "Lovely");
+    const result = await approveArrangement(id, versionId, admin.id);
+    if (result.error !== undefined) throw new Error(result.error);
+    return { submitter, ensemble, part, id, songId: result.songId };
+  }
+
+  it("removes an arrangement with its rows and files but keeps the adopted song", async () => {
+    const { id, songId } = await approved();
+    const { url } = (await db.select().from(ArrangementVersion).get())!;
+
+    await deleteArrangement(id);
+
+    expect(await getArrangementById(id)).toBeNull();
+    for (const table of [ArrangementVersion, ArrangementPart, ArrangementComment]) {
+      expect(await db.select().from(table).all()).toHaveLength(0);
     }
+    expect(vi.mocked(deleteStorageFile).mock.calls).toEqual([[url]]);
+    expect(await db.select().from(Song).where(eq(Song.id, songId)).get()).toBeDefined();
+  });
 
-    it("deletes an arrangement with its versions, comments, parts and files", async () => {
-      const { arrangementId } = await approvedArrangement();
-      vi.mocked(deleteStorageFile).mockClear();
+  it("keeps the arrangement when its song or a voice part is deleted", async () => {
+    const { id, songId, part, ensemble } = await approved();
+    await deleteSong(songId);
+    expect(await deletePart(part.id, ensemble.id)).toEqual({ ok: true });
+    expect(await getArrangementDetail(id)).toMatchObject({ approvedSongId: null, parts: [] });
+  });
 
-      await deleteArrangements([arrangementId]);
+  it("keeps a deleted user's arrangements and comments without their name", async () => {
+    const { id, submitter } = await approved();
+    await adminDeleteUser(submitter.id);
+    expect(await getArrangementDetail(id)).toMatchObject({
+      submitterName: null,
+      versions: [{ uploaderName: null }],
+      comments: [{ authorName: null, content: "Lovely" }],
+    });
+  });
+});
 
-      expect(
-        await db.select().from(Arrangement).where(eq(Arrangement.id, arrangementId)).get(),
-      ).toBeUndefined();
-      expect(
-        await db
-          .select()
-          .from(ArrangementVersion)
-          .where(eq(ArrangementVersion.arrangementId, arrangementId))
-          .all(),
-      ).toHaveLength(0);
-      expect(
-        await db
-          .select()
-          .from(ArrangementPart)
-          .where(eq(ArrangementPart.arrangementId, arrangementId))
-          .all(),
-      ).toHaveLength(0);
-      expect(deleteStorageFile).toHaveBeenCalledWith("https://storage.example.com/arrangement.pdf");
+describe("file routes", () => {
+  type TestUser = { id: string; role: string };
+
+  function call(
+    route: APIRoute,
+    user: TestUser | null,
+    params: Record<string, string>,
+    fields?: Record<string, string | File>,
+  ) {
+    const body = fields && new FormData();
+    for (const [name, value] of Object.entries(fields ?? {})) body!.append(name, value);
+    return route({
+      params,
+      locals: { user },
+      request: new Request("http://localhost/", { method: body ? "POST" : "GET", body }),
+      redirect: (location: string) =>
+        new Response(null, { status: 302, headers: { Location: location } }),
+    } as unknown as APIContext) as Promise<Response>;
+  }
+
+  it("submit is open to active members only", async () => {
+    const { submitter, ensemble } = await setup();
+    const pending = await createUser();
+    await createMembership(ensemble.id, pending.id, { status: "pending" });
+    const outsider = await createUser();
+    const params = { id: ensemble.id };
+    const fields = { title: "New", file: pdfFile(), runTimeMinutes: "-5", runTimeSeconds: "30" };
+
+    expect((await call(submitRoute, null, params, fields)).status).toBe(401);
+    expect((await call(submitRoute, pending, params, fields)).status).toBe(403);
+    expect((await call(submitRoute, outsider, params, fields)).status).toBe(403);
+    expect(await db.select().from(Arrangement).all()).toHaveLength(0);
+
+    const response = await call(submitRoute, submitter, params, fields);
+    const created = (await db.select().from(Arrangement).get())!;
+    expect(created).toMatchObject({ title: "New", runTime: 30, submittedBy: submitter.id });
+    expect(response.headers.get("Location")).toBe(
+      `/ensembles/${ensemble.id}/arrangements/${created.id}`,
+    );
+  });
+
+  it("submit sends errors back to the list", async () => {
+    const { submitter, ensemble } = await setup();
+    const response = await call(submitRoute, submitter, { id: ensemble.id }, { title: "No file" });
+    expect(response.headers.get("Location")).toContain("/arrangements?submitError=");
+  });
+
+  it("upload is for the submitter and admins, within the arrangement's own ensemble", async () => {
+    const { admin, submitter, ensemble } = await setup();
+    const { reviewer } = await addReviewer(ensemble.id);
+    const other = await createEnsemble(submitter.id);
+    await createMembership(other.id, submitter.id, { role: "admin" });
+    const { id } = await createArrangement(ensemble.id, submitter.id);
+    const upload = async (user: TestUser | null, ensembleId = ensemble.id) =>
+      (await call(uploadRoute, user, { id: ensembleId, arrangementId: id }, { file: pdfFile() }))
+        .status;
+
+    expect(await upload(null)).toBe(401);
+    expect(await upload(reviewer)).toBe(403);
+    expect(await upload(submitter, other.id)).toBe(404);
+    expect(await upload(submitter)).toBe(302);
+    expect(await upload(admin)).toBe(302);
+    expect((await getArrangementDetail(id))!.versions).toHaveLength(3);
+  });
+
+  it("download hides arrangements the user can't see", async () => {
+    const { submitter, ensemble } = await setup();
+    const member = await createUser();
+    await createMembership(ensemble.id, member.id);
+    const { versionId } = await createArrangement(ensemble.id, submitter.id);
+    vi.mocked(getFileStream).mockResolvedValue({
+      body: new Blob(["%PDF"]).stream(),
+      contentType: "application/pdf",
+      status: 200,
     });
 
-    it("can delete a song that came from an arrangement", async () => {
-      const { arrangementId, songId } = await approvedArrangement();
-
-      await deleteSong(songId);
-
-      expect(await db.select().from(Song).where(eq(Song.id, songId)).get()).toBeUndefined();
-      expect(
-        (await db.select().from(Arrangement).where(eq(Arrangement.id, arrangementId)).get())!
-          .approvedSongId,
-      ).toBeNull();
-    });
-
-    it("can delete a voice part that an arrangement and its song use", async () => {
-      const { ensemble, part, arrangementId } = await approvedArrangement();
-
-      expect(await deletePart(part!.id, ensemble!.id)).toEqual({ ok: true });
-      expect(await db.select().from(Part).where(eq(Part.id, part!.id)).get()).toBeUndefined();
-      expect(
-        await db
-          .select()
-          .from(ArrangementPart)
-          .where(eq(ArrangementPart.arrangementId, arrangementId))
-          .all(),
-      ).toHaveLength(0);
-    });
-
-    it("can delete a user who submitted, uploaded and commented on arrangements", async () => {
-      const { admin, submitter, ensemble, arrangementId } = await approvedArrangement();
-      const { arrangementId: othersId } = await submitArrangement(ensemble!.id, admin!.id, {
-        title: "Other",
-        file: pdfFile(),
-      });
-      await addArrangementVersion(othersId!, submitter!.id, { file: pdfFile() });
-      const othersVersion = await db
-        .select()
-        .from(ArrangementVersion)
-        .where(eq(ArrangementVersion.arrangementId, othersId!))
-        .get();
-      await addArrangementComment(othersVersion!.id, submitter!.id, "Nice");
-
-      await adminDeleteUser(submitter!.id);
-
-      expect(await db.select().from(User).where(eq(User.id, submitter!.id)).get()).toBeUndefined();
-      expect(
-        await db.select().from(Arrangement).where(eq(Arrangement.id, arrangementId)).get(),
-      ).toBeUndefined();
-      const remaining = await db
-        .select()
-        .from(ArrangementVersion)
-        .where(eq(ArrangementVersion.arrangementId, othersId!))
-        .all();
-      expect(remaining.map((v) => v.uploadedBy)).toEqual([admin!.id]);
-      expect(
-        await db
-          .select()
-          .from(ArrangementComment)
-          .where(eq(ArrangementComment.userId, submitter!.id))
-          .all(),
-      ).toHaveLength(0);
-    });
+    expect((await call(downloadRoute, null, { versionId })).status).toBe(401);
+    expect((await call(downloadRoute, member, { versionId })).status).toBe(404);
+    expect(getFileStream).not.toHaveBeenCalled();
+    expect((await call(downloadRoute, submitter, { versionId })).status).toBe(200);
   });
 });

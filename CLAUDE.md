@@ -97,7 +97,7 @@ Form mutations use **Astro Actions** (`src/actions/`). Do not use the old patter
 
 ### Database Schema
 
-Defined in `db/schema.ts` (drizzle `sqliteTable` definitions, 28 tables). Seed data in `db/seed.ts`. Key relationships:
+Defined in `db/schema.ts` (drizzle `sqliteTable` definitions, 32 tables). Seed data in `db/seed.ts`. Key relationships:
 
 - **User** → **EnsembleMember** → **Ensemble** (many-to-many with role/status)
 - **Ensemble** → **Part** (voice parts like Soprano, Alto, etc.)
@@ -106,6 +106,7 @@ Defined in `db/schema.ts` (drizzle `sqliteTable` definitions, 28 tables). Seed d
 - **Season** → **SeasonSong**, **SeasonMembership**
 - **Ensemble** → **Group** → **GroupMembership** (arbitrary member groupings)
 - **Ensemble** → **Audition** → **AuditionSignup** (optionally linked to a song)
+- **Ensemble** → **Arrangement** → **ArrangementVersion** → **ArrangementComment** (plus **ArrangementPart**; `Ensemble.arrangementReviewGroupId` is the group that reviews them, and approving one creates a **Song**)
 - **Ensemble** → **Announcement**, **EnsembleInvite**
 - **User** → **PasswordResetToken**
 
@@ -131,6 +132,7 @@ File-based routing under `src/pages/`. Ensemble pages live under `ensembles/[id]
 
 - `auth.ts` — password hashing/verification
 - `session.ts` — JWT creation, validation, user lookup from session
+- `file-response.ts` — streams a stored file (song or arrangement) with range support and the headers inline PDFs need
 - `upload.ts` — image upload validation (type and size)
 - `avatar.ts` — generates initials and consistent colors from user names
 - `permissions.ts` — role-checking helpers

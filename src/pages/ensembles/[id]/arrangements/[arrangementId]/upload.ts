@@ -1,7 +1,10 @@
 import type { APIRoute } from "astro";
-import { getEnsembleBySlugOrId, getActiveMembership } from "@lib/ensemble";
-import { canManageEnsemble } from "@lib/permissions";
-import { addArrangementVersion, getArrangementById } from "@lib/arrangements";
+import { getEnsembleBySlugOrId } from "@lib/ensemble";
+import {
+  addArrangementVersion,
+  getArrangementById,
+  getArrangementPermissions,
+} from "@lib/arrangements";
 
 export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
   const user = locals.user;
@@ -18,9 +21,7 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
     return new Response("Not found", { status: 404 });
   }
 
-  const membership = await getActiveMembership(ensemble.id, user.id);
-  const isSubmitter = !!membership && arrangement.submittedBy === user.id;
-  if (!isSubmitter && !canManageEnsemble(user, membership)) {
+  if (!(await getArrangementPermissions(arrangement, user)).canUpload) {
     return new Response("Forbidden", { status: 403 });
   }
 

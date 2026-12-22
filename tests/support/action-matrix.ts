@@ -6,6 +6,8 @@ import {
   and,
   eq,
   Announcement,
+  Arrangement,
+  ArrangementComment,
   Attendance,
   Audition,
   AuditionSignup,
@@ -946,5 +948,65 @@ export const matrix: Record<string, MatrixEntry> = {
     fields: (w) => ({ ensembleId: w.a.ensemble.id, signupId: w.a.auditionSignupId }),
     foreign: { signupId: (w) => w.b.auditionSignupId },
     verify: async (w) => expect(await find(AuditionSignup, w.a.auditionSignupId)).toBeUndefined(),
+  },
+
+  // Submitters and the review group have rights of their own here: see the arrangements tests in
+  // actions.test.ts. World arrangements are submitted by the admin, with no review group.
+  "arrangements.comment": {
+    access: "ensembleAdmin",
+    fields: (w) => ({
+      ensembleId: w.a.ensemble.id,
+      versionId: w.a.arrangement.versionId,
+      content: "Raise the alto line",
+    }),
+    foreign: { versionId: (w) => w.b.arrangement.versionId },
+    verify: async (w) => {
+      const comment = await db.select().from(ArrangementComment).get();
+      expect(comment).toMatchObject({
+        versionId: w.a.arrangement.versionId,
+        userId: w.a.admin.id,
+        content: "Raise the alto line",
+      });
+    },
+  },
+  "arrangements.approve": {
+    access: "ensembleAdmin",
+    fields: (w) => ({
+      ensembleId: w.a.ensemble.id,
+      arrangementId: w.a.arrangement.id,
+      versionId: w.a.arrangement.versionId,
+    }),
+    foreign: {
+      arrangementId: (w) => w.b.arrangement.id,
+      versionId: (w) => w.b.arrangement.versionId,
+    },
+    verify: async (w, { data }) => {
+      const { songId } = data as { songId: string };
+      expect(await find(Song, songId)).toMatchObject({
+        ensembleId: w.a.ensemble.id,
+        name: "Arrangement A",
+      });
+      expect((await find(Arrangement, w.a.arrangement.id))?.status).toBe("approved");
+    },
+  },
+  "arrangements.decline": {
+    access: "ensembleAdmin",
+    fields: (w) => ({ ensembleId: w.a.ensemble.id, arrangementId: w.a.arrangement.id }),
+    foreign: { arrangementId: (w) => w.b.arrangement.id },
+    verify: async (w) =>
+      expect((await find(Arrangement, w.a.arrangement.id))?.status).toBe("declined"),
+  },
+  "arrangements.delete": {
+    access: "ensembleAdmin",
+    fields: (w) => ({ ensembleId: w.a.ensemble.id, arrangementId: w.a.arrangement.id }),
+    foreign: { arrangementId: (w) => w.b.arrangement.id },
+    verify: async (w) => expect(await find(Arrangement, w.a.arrangement.id)).toBeUndefined(),
+  },
+  "arrangements.setReviewGroup": {
+    access: "ensembleAdmin",
+    fields: (w) => ({ ensembleId: w.a.ensemble.id, groupId: w.a.group.id }),
+    foreign: { groupId: (w) => w.b.group.id },
+    verify: async (w) =>
+      expect((await find(Ensemble, w.a.ensemble.id))?.arrangementReviewGroupId).toBe(w.a.group.id),
   },
 };

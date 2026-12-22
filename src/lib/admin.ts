@@ -1,4 +1,14 @@
-import { db, eq, Ensemble, EnsembleMember, Song, SongFile, User } from "@db";
+import {
+  db,
+  eq,
+  Arrangement,
+  ArrangementVersion,
+  Ensemble,
+  EnsembleMember,
+  Song,
+  SongFile,
+  User,
+} from "@db";
 import { findUniqueSlug } from "./slug";
 import { deleteImage, deleteStorageFile } from "./storage";
 
@@ -64,12 +74,17 @@ export async function createEnsemble(params: {
  * nothing in the database points at them.
  */
 export async function deleteEnsemble(ensembleId: string) {
-  const [songFiles, deleted] = await db.batch([
+  const [songFiles, arrangementFiles, deleted] = await db.batch([
     db
       .select({ url: SongFile.url, category: SongFile.category })
       .from(SongFile)
       .innerJoin(Song, eq(SongFile.songId, Song.id))
       .where(eq(Song.ensembleId, ensembleId)),
+    db
+      .select({ url: ArrangementVersion.url })
+      .from(ArrangementVersion)
+      .innerJoin(Arrangement, eq(ArrangementVersion.arrangementId, Arrangement.id))
+      .where(eq(Arrangement.ensembleId, ensembleId)),
     db
       .delete(Ensemble)
       .where(eq(Ensemble.id, ensembleId))
@@ -78,7 +93,9 @@ export async function deleteEnsemble(ensembleId: string) {
   if (deleted.length === 0) return;
 
   await Promise.all(
-    songFiles.filter((f) => f.category !== "link").map((f) => deleteStorageFile(f.url)),
+    [...songFiles.filter((f) => f.category !== "link"), ...arrangementFiles].map((f) =>
+      deleteStorageFile(f.url),
+    ),
   );
   await deleteImage(deleted[0].imageUrl);
 }
