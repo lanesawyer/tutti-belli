@@ -97,7 +97,7 @@ Form mutations use **Astro Actions** (`src/actions/`). Do not use the old patter
 
 ### Database Schema
 
-Defined in `db/schema.ts` (drizzle `sqliteTable` definitions, 26 tables). Seed data in `db/seed.ts`. Key relationships:
+Defined in `db/schema.ts` (drizzle `sqliteTable` definitions, 28 tables). Seed data in `db/seed.ts`. Key relationships:
 
 - **User** → **EnsembleMember** → **Ensemble** (many-to-many with role/status)
 - **Ensemble** → **Part** (voice parts like Soprano, Alto, etc.)
@@ -105,6 +105,7 @@ Defined in `db/schema.ts` (drizzle `sqliteTable` definitions, 26 tables). Seed d
 - **Ensemble** → **Song** → **SongPart** (links songs to voice parts)
 - **Season** → **SeasonSong**, **SeasonMembership**
 - **Ensemble** → **Group** → **GroupMembership** (arbitrary member groupings)
+- **Ensemble** → **Audition** → **AuditionSignup** (optionally linked to a song)
 - **Ensemble** → **Announcement**, **EnsembleInvite**
 - **User** → **PasswordResetToken**
 

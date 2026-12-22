@@ -1,5 +1,6 @@
-import { db, eq, User } from "@db";
+import { db, eq, AuditionSignup, User } from "@db";
 import { hashPassword } from "@lib/auth";
+import { createAudition } from "@lib/auditions";
 import {
   createAnnouncement,
   createAttendance,
@@ -67,6 +68,9 @@ async function createWorldEnsemble(label: string) {
   const attendance = await createAttendance(event.id, member.id);
   const task = await createTask(ensemble.id, { title: `Task ${label}` });
   const announcement = await createAnnouncement(ensemble.id, admin.id);
+  const auditionId = await createAudition(ensemble.id, { title: `Audition ${label}` });
+  const auditionSignupId = crypto.randomUUID();
+  await db.insert(AuditionSignup).values({ id: auditionSignupId, auditionId, userId: admin.id });
   const invite = await createInvite(ensemble.id, admin.id);
   const link = await createEnsembleLink(ensemble.id);
 
@@ -92,6 +96,8 @@ async function createWorldEnsemble(label: string) {
     attendance,
     task,
     announcement,
+    auditionId,
+    auditionSignupId,
     invite,
     link,
   };

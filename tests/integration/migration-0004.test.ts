@@ -20,14 +20,14 @@ type Row = Record<string, unknown>;
 let dir: string;
 let client: Client;
 
-/** A copy of the migrations folder that stops at the one before 0004. */
-function migrationsBefore0004(): string {
-  const folder = path.join(dir, "drizzle");
+/** A copy of the migrations folder that stops at 0004, or at the one before it. */
+function migrationsUpTo0004({ inclusive }: { inclusive: boolean }): string {
+  const folder = path.join(dir, inclusive ? "through-0004" : "before-0004");
   mkdirSync(path.join(folder, "meta"), { recursive: true });
   const journal = JSON.parse(readFileSync(path.join(MIGRATIONS, "meta/_journal.json"), "utf8"));
   const index = journal.entries.findIndex((e: { tag: string }) => e.tag === TARGET);
   expect(index).toBeGreaterThan(0);
-  journal.entries = journal.entries.slice(0, index);
+  journal.entries = journal.entries.slice(0, inclusive ? index + 1 : index);
   for (const entry of journal.entries) {
     copyFileSync(path.join(MIGRATIONS, `${entry.tag}.sql`), path.join(folder, `${entry.tag}.sql`));
   }
@@ -492,7 +492,7 @@ const UNIQUE_PAIRS: Record<string, string[]> = {
 beforeEach(async () => {
   dir = mkdtempSync(path.join(tmpdir(), "tutti-migration-"));
   client = createClient({ url: `file:${path.join(dir, "test.db")}` });
-  await migrate(drizzle(client), { migrationsFolder: migrationsBefore0004() });
+  await migrate(drizzle(client), { migrationsFolder: migrationsUpTo0004({ inclusive: false }) });
   await seed();
 });
 
@@ -508,7 +508,7 @@ describe("migration 0004", () => {
       await Promise.all((await tables()).map(async (t) => [t, await columns(t)])),
     );
 
-    await migrate(drizzle(client), { migrationsFolder: MIGRATIONS });
+    await migrate(drizzle(client), { migrationsFolder: migrationsUpTo0004({ inclusive: true }) });
 
     const after = await snapshot();
     expect(Object.keys(after)).toEqual(Object.keys(before));
@@ -531,7 +531,7 @@ describe("migration 0004", () => {
   });
 
   it("gives every foreign key its ON DELETE rule and adds the unique indexes", async () => {
-    await migrate(drizzle(client), { migrationsFolder: MIGRATIONS });
+    await migrate(drizzle(client), { migrationsFolder: migrationsUpTo0004({ inclusive: true }) });
 
     const rules: Record<string, string> = {};
     for (const table of await tables()) {
@@ -558,7 +558,7 @@ describe("migration 0004", () => {
   });
 
   it("leaves the new schema enforcing what the app relies on", async () => {
-    await migrate(drizzle(client), { migrationsFolder: MIGRATIONS });
+    await migrate(drizzle(client), { migrationsFolder: migrationsUpTo0004({ inclusive: true }) });
 
     await expect(
       insert("Attendance", { id: "A9", eventId: "EV1", userId: "U2", checkedInMethod: "qr" }),
@@ -592,9 +592,9 @@ describe("migration 0004", () => {
   it("aborts and changes nothing if foreign keys are enforced while it runs", async () => {
     const before = await snapshot();
     const schemaBefore = (await client.execute("SELECT sql FROM sqlite_schema ORDER BY name")).rows;
-    const migration = readMigrationFiles({ migrationsFolder: MIGRATIONS }).find((m) =>
-      m.sql.join("").includes("__fk_guard_parent"),
-    );
+    const migration = readMigrationFiles({
+      migrationsFolder: migrationsUpTo0004({ inclusive: true }),
+    }).find((m) => m.sql.join("").includes("__fk_guard_parent"));
     expect(migration).toBeDefined();
 
     // client.batch() runs the statements in one transaction without turning enforcement off,
@@ -632,7 +632,7 @@ describe("migration 0004", () => {
     expect((await client.execute("SELECT * FROM pragma_foreign_key_check")).rows).toEqual([]);
     const before = await snapshot();
 
-    await migrate(drizzle(client), { migrationsFolder: MIGRATIONS });
+    await migrate(drizzle(client), { migrationsFolder: migrationsUpTo0004({ inclusive: true }) });
 
     expect(await snapshot()).toEqual(before);
   });

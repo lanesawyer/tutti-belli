@@ -7,6 +7,8 @@ import {
   eq,
   Announcement,
   Attendance,
+  Audition,
+  AuditionSignup,
   EmailChangeToken,
   Ensemble,
   EnsembleInvite,
@@ -835,5 +837,114 @@ export const matrix: Record<string, MatrixEntry> = {
         await db.select().from(TaskCompletion).where(eq(TaskCompletion.taskId, w.a.task.id)).all(),
       ).toHaveLength(0);
     },
+  },
+  "auditions.create": {
+    access: "ensembleAdmin",
+    fields: (w) => ({ ensembleId: w.a.ensemble.id, title: "Alto solo", songId: w.a.song.id }),
+    foreign: { songId: (w) => w.b.song.id },
+    verify: async (w) => {
+      const audition = await db
+        .select()
+        .from(Audition)
+        .where(eq(Audition.title, "Alto solo"))
+        .get();
+      expect(audition).toMatchObject({ ensembleId: w.a.ensemble.id, songId: w.a.song.id });
+    },
+  },
+  "auditions.edit": {
+    access: "ensembleAdmin",
+    fields: (w) => ({
+      ensembleId: w.a.ensemble.id,
+      auditionId: w.a.auditionId,
+      title: "Renamed audition",
+      songId: w.a.song.id,
+    }),
+    foreign: { auditionId: (w) => w.b.auditionId, songId: (w) => w.b.song.id },
+    verify: async (w) =>
+      expect((await find(Audition, w.a.auditionId))?.title).toBe("Renamed audition"),
+  },
+  "auditions.setStatus": {
+    access: "ensembleAdmin",
+    fields: (w) => ({
+      ensembleId: w.a.ensemble.id,
+      auditionId: w.a.auditionId,
+      status: "closed",
+    }),
+    foreign: { auditionId: (w) => w.b.auditionId },
+    verify: async (w) => expect((await find(Audition, w.a.auditionId))?.status).toBe("closed"),
+  },
+  "auditions.delete": {
+    access: "ensembleAdmin",
+    fields: (w) => ({ ensembleId: w.a.ensemble.id, auditionId: w.a.auditionId }),
+    foreign: { auditionId: (w) => w.b.auditionId },
+    verify: async (w) => expect(await find(Audition, w.a.auditionId)).toBeUndefined(),
+  },
+  "auditions.signUp": {
+    access: "member",
+    fields: (w) => ({ ensembleId: w.a.ensemble.id, auditionId: w.a.auditionId }),
+    foreign: { auditionId: (w) => w.b.auditionId },
+    verify: async (w) => {
+      const signup = await db
+        .select()
+        .from(AuditionSignup)
+        .where(eq(AuditionSignup.userId, w.a.member.id))
+        .get();
+      expect(signup).toMatchObject({ auditionId: w.a.auditionId });
+    },
+  },
+  "auditions.withdraw": {
+    access: "member",
+    fields: async (w) => {
+      await db.insert(AuditionSignup).values({
+        id: crypto.randomUUID(),
+        auditionId: w.a.auditionId,
+        userId: w.a.member.id,
+      });
+      return { ensembleId: w.a.ensemble.id, auditionId: w.a.auditionId };
+    },
+    foreign: { auditionId: (w) => w.b.auditionId },
+    verify: async (w) => {
+      expect(
+        await db
+          .select()
+          .from(AuditionSignup)
+          .where(eq(AuditionSignup.userId, w.a.member.id))
+          .all(),
+      ).toHaveLength(0);
+    },
+  },
+  "auditions.setSelected": {
+    access: "ensembleAdmin",
+    fields: (w) => ({
+      ensembleId: w.a.ensemble.id,
+      signupId: w.a.auditionSignupId,
+      selected: "true",
+    }),
+    foreign: { signupId: (w) => w.b.auditionSignupId },
+    verify: async (w) =>
+      expect((await find(AuditionSignup, w.a.auditionSignupId))?.selected).toBe(true),
+  },
+  "auditions.addSignup": {
+    access: "ensembleAdmin",
+    fields: (w) => ({
+      ensembleId: w.a.ensemble.id,
+      auditionId: w.a.auditionId,
+      userId: w.a.member.id,
+    }),
+    foreign: { auditionId: (w) => w.b.auditionId, userId: (w) => w.b.member.id },
+    verify: async (w) => {
+      const signup = await db
+        .select()
+        .from(AuditionSignup)
+        .where(eq(AuditionSignup.userId, w.a.member.id))
+        .get();
+      expect(signup).toMatchObject({ auditionId: w.a.auditionId });
+    },
+  },
+  "auditions.removeSignup": {
+    access: "ensembleAdmin",
+    fields: (w) => ({ ensembleId: w.a.ensemble.id, signupId: w.a.auditionSignupId }),
+    foreign: { signupId: (w) => w.b.auditionSignupId },
+    verify: async (w) => expect(await find(AuditionSignup, w.a.auditionSignupId)).toBeUndefined(),
   },
 };

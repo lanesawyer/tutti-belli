@@ -472,3 +472,48 @@ export const TaskCompletion = sqliteTable(
     index("TaskCompletion_userId_idx").on(t.userId),
   ],
 );
+
+export const Audition = sqliteTable(
+  "Audition",
+  {
+    id: text("id").primaryKey(),
+    ensembleId: text("ensembleId")
+      .notNull()
+      .references(() => Ensemble.id, { onDelete: "cascade" }),
+    // Auditions outlive their song so signups and posted results aren't lost.
+    songId: text("songId").references(() => Song.id, { onDelete: "set null" }),
+    title: text("title").notNull(), // e.g. "Soprano solo, mm. 32-48"
+    description: text("description"),
+    scheduledAt: date("scheduledAt"), // When the audition is held
+    location: text("location"),
+    signupDeadline: date("signupDeadline"),
+    status: text("status", { enum: ["open", "closed"] })
+      .notNull()
+      .default("open"),
+    closedAt: date("closedAt"), // When results were posted; null while open
+    createdAt: date("createdAt").notNull().default(NOW),
+  },
+  (t) => [
+    index("Audition_ensembleId_idx").on(t.ensembleId),
+    index("Audition_songId_idx").on(t.songId),
+  ],
+);
+
+export const AuditionSignup = sqliteTable(
+  "AuditionSignup",
+  {
+    id: text("id").primaryKey(),
+    auditionId: text("auditionId")
+      .notNull()
+      .references(() => Audition.id, { onDelete: "cascade" }),
+    userId: text("userId")
+      .notNull()
+      .references(() => User.id, { onDelete: "cascade" }),
+    selected: integer("selected", { mode: "boolean" }).notNull().default(false),
+    createdAt: date("createdAt").notNull().default(NOW),
+  },
+  (t) => [
+    uniqueIndex("AuditionSignup_auditionId_userId_unique").on(t.auditionId, t.userId),
+    index("AuditionSignup_userId_idx").on(t.userId),
+  ],
+);

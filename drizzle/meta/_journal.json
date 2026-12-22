@@ -36,6 +36,13 @@
       "when": 1794733342286,
       "tag": "0004_delete_rules_unique_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797895283754,
+      "tag": "0005_auditions",
+      "breakpoints": true
     }
   ]
 }
