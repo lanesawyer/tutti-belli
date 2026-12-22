@@ -1,20 +1,12 @@
 ---
-import {
-  Box,
-  Button,
-  FileInput,
-  Icon,
-  Modal,
-  Notification,
-  Tag,
-  Textarea,
-  Title,
-} from "astro-bulma";
+import { Box, Button, Icon, Modal, Notification, Tag, Textarea, Title } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import AudioPlayer from "@components/song/AudioPlayer.astro";
+import ArrangementFields from "@components/ArrangementFields.astro";
+import ArrangementFileInputs from "@components/ArrangementFileInputs.astro";
 import PdfViewer from "@components/PdfViewer.astro";
 import { actions } from "astro:actions";
-import { loadEnsemblePage } from "@lib/ensemble";
+import { getEnsembleParts, loadEnsemblePage } from "@lib/ensemble";
 import { formatRuntime } from "@lib/songs";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
 import {
@@ -48,8 +40,12 @@ if (!arrangement || arrangement.ensembleId !== ensemble.id || !permissions?.canV
 
 const { versions, comments, parts } = arrangement;
 const { canDelete } = permissions;
-const canUpload = permissions.canUpload && arrangement.status !== "approved";
-const canDecide = permissions.canReview && arrangement.status === "in_review";
+const canEdit = permissions.canEdit && arrangement.status !== "approved";
+const canDecide = permissions.canDecide && arrangement.status === "in_review";
+const canReopen = permissions.canDecide && arrangement.status === "declined";
+const needsSomeoneElse =
+  permissions.canReview && !permissions.canDecide && arrangement.status === "in_review";
+const ensembleParts = canEdit ? await getEnsembleParts(ensemble.id) : [];
 const deleteLabel = isAdmin ? "Delete" : "Withdraw";
 const statusTag = STATUS_TAGS[arrangement.status];
 const latestVersion = versions[0] ?? null;
@@ -61,7 +57,9 @@ if (approveResult && !approveResult.error) {
 
 const commentResult = Astro.getActionResult(actions.arrangements.comment);
 const declineResult = Astro.getActionResult(actions.arrangements.decline);
-if ((commentResult && !commentResult.error) || (declineResult && !declineResult.error)) {
+const reopenResult = Astro.getActionResult(actions.arrangements.reopen);
+const updateResult = Astro.getActionResult(actions.arrangements.update);
+if ([commentResult, declineResult, reopenResult, updateResult].some((r) => r && !r.error)) {
   return Astro.redirect(Astro.url.pathname);
 }
 
@@ -73,6 +71,12 @@ if (approveResult?.error) {
   messageType = "danger";
 } else if (declineResult?.error) {
   message = declineResult.error.message ?? "Failed to decline arrangement.";
+  messageType = "danger";
+} else if (reopenResult?.error) {
+  message = reopenResult.error.message ?? "Failed to reopen arrangement.";
+  messageType = "danger";
+} else if (updateResult?.error) {
+  message = updateResult.error.message ?? "Failed to save the details.";
   messageType = "danger";
 } else if (deleteResult?.error) {
   message = deleteResult.error.message ?? "Failed to delete arrangement.";
@@ -94,7 +98,13 @@ if (approveResult?.error) {
   isAdmin={isAdmin}
 >
   <div slot="action" class="buttons">
-    {canUpload && (
+    {canEdit && (
+      <Button id="edit-btn">
+        <Icon icon="fa-edit" />
+        <span>Edit</span>
+      </Button>
+    )}
+    {canEdit && (
       <Button color="primary" id="new-version-btn">
         <Icon icon="fa-upload" />
         <span>New Version</span>
@@ -111,6 +121,16 @@ if (approveResult?.error) {
           <span>Decline</span>
         </Button>
       </>
+    )}
+    {canReopen && (
+      <form method="POST" action={actions.arrangements.reopen} data-submit-once>
+        <input type="hidden" name="ensembleId" value={ensemble.id} />
+        <input type="hidden" name="arrangementId" value={arrangement.id} />
+        <Button type="submit" color="warning">
+          <Icon icon="fa-undo" />
+          <span>Reopen Review</span>
+        </Button>
+      </form>
     )}
     {canDelete && (
       <form
@@ -135,6 +155,17 @@ if (approveResult?.error) {
       </Title>
       <Tag color={statusTag.color}>{statusTag.label}</Tag>
     </div>
+    {arrangement.declineReason && (
+      <Notification color="danger" light class="mb-4">
+        <strong>Why it was declined</strong>
+        <p style="white-space: pre-wrap;">{arrangement.declineReason}</p>
+      </Notification>
+    )}
+    {needsSomeoneElse && (
+      <Notification color="info" light class="mb-4">
+        You submitted this one, so another reviewer has to approve or decline it.
+      </Notification>
+    )}
     <p>
       <strong>Composer:</strong> {arrangement.composer ?? "-"}
       <br />
@@ -188,29 +219,35 @@ if (approveResult?.error) {
               {formatZonedDate(version.uploadedAt, ensemble.timezone)}
             </span>
           </p>
-          <Button
-            href={`/arrangement-files/${version.id}`}
-            size="small"
-            title="Download"
-            style="max-width: 100%;"
-          >
-            <Icon icon="fa-download" size="small" />
-            <span class="is-clipped" style="text-overflow: ellipsis;">
-              {version.fileName}
-            </span>
-          </Button>
+          <div class="is-flex" style="flex-wrap: wrap; gap: 0.5rem; max-width: 100%;">
+            {version.files.map((file) => (
+              <Button
+                href={`/arrangement-files/${file.id}`}
+                size="small"
+                title="Download"
+                style="max-width: 100%;"
+              >
+                <Icon icon="fa-download" size="small" />
+                <span class="is-clipped" style="text-overflow: ellipsis;">
+                  {file.fileName}
+                </span>
+              </Button>
+            ))}
+          </div>
         </div>
         {version.notes && (
           <p class="is-size-7 has-text-grey mb-2" style="white-space: pre-wrap;">
             {version.notes}
           </p>
         )}
-        {isPdfFile(version.fileName) && (
-          <PdfViewer src={`/arrangement-files/${version.id}?inline`} />
-        )}
-        {isAudioFile(version.fileName) && (
-          <AudioPlayer src={`/arrangement-files/${version.id}?inline`} id={`audio-${version.id}`} />
-        )}
+        {version.files.map((file) => (
+          <>
+            {isAudioFile(file.fileName) && (
+              <AudioPlayer src={`/arrangement-files/${file.id}?inline`} id={`audio-${file.id}`} />
+            )}
+            {isPdfFile(file.fileName) && <PdfViewer src={`/arrangement-files/${file.id}?inline`} />}
+          </>
+        ))}
       </div>
     ))}
   </Box>
@@ -234,6 +271,11 @@ if (approveResult?.error) {
               <Tag size="small" class="mx-2">
                 v{comment.versionNumber}
               </Tag>
+              {comment.kind === "decline" && (
+                <Tag size="small" color="danger" light class="mr-2">
+                  declined
+                </Tag>
+              )}
               <small class="has-text-grey">
                 {formatZonedDate(comment.createdAt, ensemble.timezone)} at{" "}
                 {formatZonedTime(comment.createdAt, ensemble.timezone)}
@@ -246,7 +288,7 @@ if (approveResult?.error) {
     )}
 
     {latestVersion && (
-      <form method="POST" action={actions.arrangements.comment}>
+      <form method="POST" action={actions.arrangements.comment} data-submit-once>
         <input type="hidden" name="ensembleId" value={ensemble.id} />
         <input type="hidden" name="versionId" value={latestVersion.id} />
         <Textarea
@@ -264,22 +306,39 @@ if (approveResult?.error) {
   </Box>
 
   <Fragment slot="modals">
-    {canUpload && (
+    {canEdit && (
+      <Modal id="edit-modal" title="Edit Details">
+        <form id="editForm" method="POST" action={actions.arrangements.update} data-submit-once>
+          <input type="hidden" name="ensembleId" value={ensemble.id} />
+          <input type="hidden" name="arrangementId" value={arrangement.id} />
+          <ArrangementFields idPrefix="edit" parts={ensembleParts} arrangement={arrangement} />
+        </form>
+
+        <div slot="footer">
+          <Button type="submit" form="editForm" color="primary">
+            Save Changes
+          </Button>
+          <Button type="button" data-modal-close>
+            Cancel
+          </Button>
+        </div>
+      </Modal>
+    )}
+
+    {canEdit && (
       <Modal id="version-modal" title="Upload New Version">
         <form
           id="versionForm"
           method="POST"
           action={`/ensembles/${canonicalId}/arrangements/${arrangement.id}/upload`}
           enctype="multipart/form-data"
+          data-submit-once
         >
-          <FileInput
-            name="file"
-            id="version-file"
-            label="Arrangement File"
-            required
-            accept=".pdf,.mp3,application/pdf,audio/mpeg"
-            help="PDF or MP3, max 50 MB"
-          />
+          <input type="hidden" name="id" value={crypto.randomUUID()} />
+          <ArrangementFileInputs idPrefix="version" />
+          <p class="help mb-4">
+            Files from earlier versions aren't carried over, so add everything this version needs.
+          </p>
           <Textarea
             name="notes"
             label="What changed?"
@@ -305,10 +364,15 @@ if (approveResult?.error) {
         <Modal id="approve-modal" title="Approve Arrangement">
           <p>
             Approving <strong>{arrangement.title}</strong> will add it to the ensemble's song
-            library along with the latest uploaded file
+            library along with the latest uploaded files
             {latestVersion && ` (v${latestVersion.versionNumber})`}.
           </p>
-          <form id="approveForm" method="POST" action={actions.arrangements.approve}>
+          <form
+            id="approveForm"
+            method="POST"
+            action={actions.arrangements.approve}
+            data-submit-once
+          >
             <input type="hidden" name="ensembleId" value={ensemble.id} />
             <input type="hidden" name="arrangementId" value={arrangement.id} />
             <input type="hidden" name="versionId" value={latestVersion?.id} />
@@ -326,13 +390,25 @@ if (approveResult?.error) {
         </Modal>
 
         <Modal id="decline-modal" title="Decline Arrangement">
-          <p>
-            Decline <strong>{arrangement.title}</strong>? The submitter can still upload a new
-            version to reopen the review.
+          <p class="mb-4">
+            Decline <strong>{arrangement.title}</strong>? The submitter can upload a new version to
+            put it back in review.
           </p>
-          <form id="declineForm" method="POST" action={actions.arrangements.decline}>
+          <form
+            id="declineForm"
+            method="POST"
+            action={actions.arrangements.decline}
+            data-submit-once
+          >
             <input type="hidden" name="ensembleId" value={ensemble.id} />
             <input type="hidden" name="arrangementId" value={arrangement.id} />
+            <Textarea
+              name="reason"
+              label="Reason *"
+              rows={3}
+              placeholder="What would need to change?"
+              required
+            />
           </form>
 
           <div slot="footer">
@@ -355,6 +431,7 @@ if (approveResult?.error) {
             document.getElementById(modalId)?.classList.add("is-active");
           });
         };
+        wire("edit-btn", "edit-modal");
         wire("new-version-btn", "version-modal");
         wire("approve-btn", "approve-modal");
         wire("decline-btn", "decline-modal");

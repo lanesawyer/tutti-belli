@@ -1,20 +1,8 @@
 ---
-import {
-  Box,
-  Button,
-  Checkbox,
-  FileInput,
-  Icon,
-  Modal,
-  Notification,
-  Select,
-  Table,
-  Tag,
-  TextInput,
-  Textarea,
-  Title,
-} from "astro-bulma";
+import { Box, Button, Icon, Modal, Notification, Select, Table, Tag, Title } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
+import ArrangementFields from "@components/ArrangementFields.astro";
+import ArrangementFileInputs from "@components/ArrangementFileInputs.astro";
 import { actions } from "astro:actions";
 import { getEnsembleParts, loadEnsemblePage } from "@lib/ensemble";
 import { getEnsembleGroups } from "@lib/groups";
@@ -164,74 +152,11 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
         method="POST"
         action={`/ensembles/${canonicalId}/arrangements/submit`}
         enctype="multipart/form-data"
+        data-submit-once
       >
-        <TextInput name="title" label="Title *" required />
-        <TextInput name="composer" label="Composer" />
-        <TextInput name="arranger" label="Arranger" />
-
-        <div class="field">
-          <label class="label">Runtime</label>
-          <div class="field has-addons">
-            <div class="control">
-              <TextInput
-                name="runTimeMinutes"
-                type="number"
-                placeholder="Min"
-                min="0"
-                style="width: 80px;"
-                standalone
-              />
-            </div>
-            <div class="control">
-              <span class="button is-static">:</span>
-            </div>
-            <div class="control">
-              <TextInput
-                name="runTimeSeconds"
-                type="number"
-                placeholder="Sec"
-                min="0"
-                max="59"
-                style="width: 80px;"
-                standalone
-              />
-            </div>
-          </div>
-          <p class="help">Leave blank if unknown</p>
-        </div>
-
-        {parts.length > 0 && (
-          <div class="field">
-            <label class="label">Parts</label>
-            <div class="control">
-              {parts.map((part) => (
-                <Checkbox
-                  name="parts"
-                  id={`part-${part.id}`}
-                  value={part.id}
-                  label={part.name}
-                  class="is-block mb-2"
-                />
-              ))}
-            </div>
-            <p class="help">Select which parts this arrangement is written for</p>
-          </div>
-        )}
-
-        <Textarea
-          name="notes"
-          label="Notes for reviewers"
-          rows={3}
-          placeholder="Anything the review group should know about this arrangement"
-        />
-        <FileInput
-          name="file"
-          id="submit-file"
-          label="Arrangement File"
-          required
-          accept=".pdf,.mp3,application/pdf,audio/mpeg"
-          help="PDF or MP3, max 50 MB"
-        />
+        <input type="hidden" name="id" value={crypto.randomUUID()} />
+        <ArrangementFields idPrefix="submit" parts={parts} />
+        <ArrangementFileInputs idPrefix="submit" />
       </form>
 
       <div slot="footer">

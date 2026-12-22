@@ -969,6 +969,26 @@ export const matrix: Record<string, MatrixEntry> = {
       });
     },
   },
+  "arrangements.update": {
+    access: "ensembleAdmin",
+    fields: (w) => ({
+      ensembleId: w.a.ensemble.id,
+      arrangementId: w.a.arrangement.id,
+      title: "Renamed",
+      runTimeMinutes: "",
+      runTimeSeconds: "45",
+      parts: [w.a.part.id],
+    }),
+    foreign: {
+      arrangementId: (w) => w.b.arrangement.id,
+      parts: (w) => [w.b.part.id],
+    },
+    verify: async (w) =>
+      expect(await find(Arrangement, w.a.arrangement.id)).toMatchObject({
+        title: "Renamed",
+        runTime: 45,
+      }),
+  },
   "arrangements.approve": {
     access: "ensembleAdmin",
     fields: (w) => ({
@@ -989,9 +1009,26 @@ export const matrix: Record<string, MatrixEntry> = {
       expect((await find(Arrangement, w.a.arrangement.id))?.status).toBe("approved");
     },
   },
+  "arrangements.reopen": {
+    access: "ensembleAdmin",
+    fields: async (w) => {
+      await db
+        .update(Arrangement)
+        .set({ status: "declined" })
+        .where(eq(Arrangement.id, w.a.arrangement.id));
+      return { ensembleId: w.a.ensemble.id, arrangementId: w.a.arrangement.id };
+    },
+    foreign: { arrangementId: (w) => w.b.arrangement.id },
+    verify: async (w) =>
+      expect((await find(Arrangement, w.a.arrangement.id))?.status).toBe("in_review"),
+  },
   "arrangements.decline": {
     access: "ensembleAdmin",
-    fields: (w) => ({ ensembleId: w.a.ensemble.id, arrangementId: w.a.arrangement.id }),
+    fields: (w) => ({
+      ensembleId: w.a.ensemble.id,
+      arrangementId: w.a.arrangement.id,
+      reason: "Too high for the tenors",
+    }),
     foreign: { arrangementId: (w) => w.b.arrangement.id },
     verify: async (w) =>
       expect((await find(Arrangement, w.a.arrangement.id))?.status).toBe("declined"),

@@ -19,7 +19,7 @@ async function submitArrangement(page: Page, title: string) {
   await page.getByRole("button", { name: "Submit Arrangement" }).click();
   await page.fill('#submit-modal input[name="title"]', title);
   await page.fill('#submit-modal input[name="arranger"]', "E2E Arranger");
-  await page.setInputFiles('#submit-modal input[name="file"]', pdf("score-v1.pdf"));
+  await page.setInputFiles('#submit-modal input[name="score"]', pdf("score-v1.pdf"));
   await page.locator('button[type="submit"][form="submitArrangementForm"]').click();
   await expect(page).toHaveURL(DETAIL_URL);
   await expect(page.locator("h1.title")).toHaveText(title);
@@ -46,14 +46,30 @@ test("a member's arrangement goes through feedback, decline, a new version and a
   await expect(page.locator("body")).toContainText("Lovely voicing");
 
   await page.getByRole("button", { name: "Decline" }).first().click();
+  await page.fill('#decline-modal textarea[name="reason"]', "Too high for the tenors");
   await page.locator('button[type="submit"][form="declineForm"]').click();
-  await expect(page.locator("body")).toContainText("Declined");
+  await expect(page.locator("body")).toContainText("Why it was declined");
+  await expect(page.locator("body")).toContainText("Too high for the tenors");
   await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
 
+  await page.getByRole("button", { name: "Reopen Review" }).click();
+  await expect(page.locator("body")).toContainText("In Review");
+  await page.getByRole("button", { name: "Decline" }).first().click();
+  await page.fill('#decline-modal textarea[name="reason"]', "Still too high");
+  await page.locator('button[type="submit"][form="declineForm"]').click();
+  await expect(page.locator("body")).toContainText("Still too high");
+
   await member.goto(detailUrl);
+  await expect(member.locator("body")).toContainText("Still too high");
+  await expect(member.getByRole("button", { name: "Reopen Review" })).toHaveCount(0);
   await expect(member.locator("body")).toContainText("Lovely voicing");
   await member.getByRole("button", { name: "New Version" }).click();
-  await member.setInputFiles('#version-modal input[name="file"]', pdf("score-v2.pdf"));
+  await member.setInputFiles('#version-modal input[name="score"]', pdf("score-v2.pdf"));
+  await member.setInputFiles('#version-modal input[name="recording"]', {
+    name: "demo-v2.mp3",
+    mimeType: "audio/mpeg",
+    buffer: Buffer.from("ID3"),
+  });
   await member.fill('#version-modal textarea[name="notes"]', "Second pass");
   await member.locator('button[type="submit"][form="versionForm"]').click();
   await expect(member.locator("body")).toContainText("Second pass");
@@ -66,11 +82,57 @@ test("a member's arrangement goes through feedback, decline, a new version and a
   await expect(page).toHaveURL(/\/songs\/[0-9a-f-]{36}$/);
   await expect(page.locator("h1.title")).toContainText(title);
   await expect(page.locator("body")).toContainText("score-v2.pdf");
+  await expect(page.locator("body")).toContainText("demo-v2.mp3");
 
   await member.goto(detailUrl);
   await expect(member.locator("body")).toContainText("adopted into the music library");
   await expect(member.getByRole("button", { name: "Withdraw" })).toHaveCount(0);
   await memberContext.close();
+});
+
+test("clicking submit twice sends one arrangement, which shows up on the dashboard", async ({
+  page,
+  browser,
+}, workerInfo) => {
+  const title = `E2E twice ${workerInfo.project.name} ${Date.now()}`;
+  const memberContext = await browser.newContext({ storageState: "tests/e2e/.auth/user.json" });
+  const member = await memberContext.newPage();
+  await member.route("**/arrangements/submit", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+
+  await member.goto(ARRANGEMENTS_URL);
+  await member.getByRole("button", { name: "Submit Arrangement" }).click();
+  await member.fill('#submit-modal input[name="title"]', title);
+  const submit = member.locator('button[type="submit"][form="submitArrangementForm"]');
+  await submit.click();
+  expect(
+    await member.locator("#submit-score").evaluate((el: HTMLInputElement) => el.validationMessage),
+  ).toContain("Add a score");
+  await member.setInputFiles('#submit-modal input[name="score"]', pdf("score.pdf"));
+  await submit.dblclick();
+  await expect(member).toHaveURL(DETAIL_URL);
+  await member.goto(ARRANGEMENTS_URL);
+  await expect(member.getByRole("link", { name: title })).toHaveCount(1);
+
+  await member.goto("/ensembles/chamber-orchestra");
+  await expect(member.locator("body")).toContainText("Your submissions");
+  await page.goto("/ensembles/chamber-orchestra");
+  await expect(page.locator("body")).toContainText("Waiting for review");
+  await memberContext.close();
+});
+
+test("the submitter can edit the details", async ({ page }, workerInfo) => {
+  const title = `E2E edit ${workerInfo.project.name} ${Date.now()}`;
+  await submitArrangement(page, title);
+  await page.getByRole("button", { name: "Edit" }).click();
+  await expect(page.locator('#edit-modal input[name="arranger"]')).toHaveValue("E2E Arranger");
+  await page.fill('#edit-modal input[name="title"]', `${title} (revised)`);
+  await page.fill('#edit-modal input[name="runTimeMinutes"]', "2");
+  await page.locator('button[type="submit"][form="editForm"]').click();
+  await expect(page.locator("h1.title")).toHaveText(`${title} (revised)`);
+  await expect(page.locator("body")).toContainText("2:00");
 });
 
 test("a member can't see someone else's arrangement", async ({ page, browser }, workerInfo) => {

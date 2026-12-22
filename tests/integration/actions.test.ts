@@ -43,6 +43,7 @@ vi.mock("@lib/storage", async (importOriginal) => ({
 
 vi.mock("@lib/email", () => ({
   sendAccountExistsEmail: vi.fn().mockResolvedValue({ success: true }),
+  sendArrangementEmail: vi.fn().mockResolvedValue({ success: true }),
   sendAnnouncementEmail: vi.fn().mockResolvedValue({ success: true }),
   sendEmailChangeVerificationEmail: vi.fn().mockResolvedValue({ success: true }),
   sendEmailChangeRequestedEmail: vi.fn().mockResolvedValue({ success: true }),
@@ -240,14 +241,18 @@ describe("arrangements", () => {
     arrangementId: arrangement.id,
     versionId: arrangement.versionId,
     content: "Lovely",
+    title: "Renamed",
+    reason: "Too high",
   });
 
-  it("lets submitters comment on and withdraw their own, but not decide on it", async () => {
+  it("lets submitters comment on, edit and withdraw their own, but not decide on it", async () => {
     const fields = fieldsFor(await createArrangement(w.a.ensemble.id, w.a.member.id));
     const as = { user: w.a.member };
     expect((await callAction(actions["arrangements.comment"], fields, as)).error).toBeUndefined();
     await expectRejected("arrangements.approve", fields, w.a.member, ["FORBIDDEN"]);
     await expectRejected("arrangements.decline", fields, w.a.member, ["FORBIDDEN"]);
+    await expectRejected("arrangements.reopen", fields, w.a.member, ["FORBIDDEN"]);
+    expect((await callAction(actions["arrangements.update"], fields, as)).error).toBeUndefined();
     expect((await callAction(actions["arrangements.delete"], fields, as)).error).toBeUndefined();
   });
 
@@ -258,7 +263,7 @@ describe("arrangements", () => {
     await expectRejected("arrangements.delete", fieldsFor(approved), w.a.member, ["FORBIDDEN"]);
   });
 
-  it("lets the review group comment and decide, but not delete", async () => {
+  it("lets the review group comment and decide, but not edit or delete", async () => {
     await callAction(
       actions["arrangements.setReviewGroup"],
       { ensembleId: w.a.ensemble.id, groupId: w.a.group.id },
@@ -268,6 +273,11 @@ describe("arrangements", () => {
     const as = { user: w.a.member };
     expect((await callAction(actions["arrangements.comment"], fields, as)).error).toBeUndefined();
     await expectRejected("arrangements.delete", fields, w.a.member, ["FORBIDDEN"]);
+    await expectRejected("arrangements.update", fields, w.a.member, ["FORBIDDEN"]);
+    // The admin submitted it, and now has someone else to review it.
+    for (const action of ["approve", "decline", "reopen"]) {
+      await expectRejected(`arrangements.${action}`, fields, w.a.admin, ["FORBIDDEN"]);
+    }
     expect((await callAction(actions["arrangements.approve"], fields, as)).error).toBeUndefined();
   });
 

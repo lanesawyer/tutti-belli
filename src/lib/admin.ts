@@ -2,6 +2,7 @@ import {
   db,
   eq,
   Arrangement,
+  ArrangementFile,
   ArrangementVersion,
   Ensemble,
   EnsembleMember,
@@ -81,8 +82,9 @@ export async function deleteEnsemble(ensembleId: string) {
       .innerJoin(Song, eq(SongFile.songId, Song.id))
       .where(eq(Song.ensembleId, ensembleId)),
     db
-      .select({ url: ArrangementVersion.url })
-      .from(ArrangementVersion)
+      .select({ url: ArrangementFile.url })
+      .from(ArrangementFile)
+      .innerJoin(ArrangementVersion, eq(ArrangementFile.versionId, ArrangementVersion.id))
       .innerJoin(Arrangement, eq(ArrangementVersion.arrangementId, Arrangement.id))
       .where(eq(Arrangement.ensembleId, ensembleId)),
     db

@@ -7,6 +7,7 @@ import {
   User,
   Announcement,
   Arrangement,
+  ArrangementFile,
   ArrangementVersion,
   Attendance,
   EnsembleLink,
@@ -387,9 +388,10 @@ export async function createArrangement(
     id: versionId,
     arrangementId: id,
     versionNumber: 1,
-    fileName,
-    url: `${ensembleId}/arrangements/${versionId}-${fileName}`,
     uploadedBy: submittedBy,
   });
-  return { id, versionId, url: `${ensembleId}/arrangements/${versionId}-${fileName}` };
+  const fileId = crypto.randomUUID();
+  const url = `${ensembleId}/arrangements/${fileId}-${fileName}`;
+  await db.insert(ArrangementFile).values({ id: fileId, versionId, fileName, url });
+  return { id, versionId, fileId, url };
 }

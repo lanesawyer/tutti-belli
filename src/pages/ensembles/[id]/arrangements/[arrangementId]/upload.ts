@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { getEnsembleBySlugOrId } from "@lib/ensemble";
 import {
   addArrangementVersion,
+  chosenFiles,
   getArrangementById,
   getArrangementPermissions,
 } from "@lib/arrangements";
@@ -21,7 +22,7 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
     return new Response("Not found", { status: 404 });
   }
 
-  if (!(await getArrangementPermissions(arrangement, user)).canUpload) {
+  if (!(await getArrangementPermissions(arrangement, user)).canEdit) {
     return new Response("Forbidden", { status: 403 });
   }
 
@@ -32,10 +33,10 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
     return new Response("Invalid form data", { status: 400 });
   }
 
-  const file = formData.get("file");
   const result = await addArrangementVersion(arrangementId, user.id, {
+    id: (formData.get("id") as string | null) ?? undefined,
     notes: (formData.get("notes") as string | null) ?? undefined,
-    file: file instanceof File && file.size > 0 ? file : undefined,
+    files: chosenFiles(formData),
   });
 
   if (result.error) {

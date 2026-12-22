@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { getEnsembleAccess, getEnsembleBySlugOrId } from "@lib/ensemble";
-import { submitArrangement } from "@lib/arrangements";
+import { chosenFiles, submitArrangement } from "@lib/arrangements";
 
 export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
   const user = locals.user;
@@ -23,7 +23,6 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
     return new Response("Invalid form data", { status: 400 });
   }
 
-  const file = formData.get("file");
   // Blank or nonsense counts as unset; the form's own min/max catch honest mistakes.
   const toCount = (value: FormDataEntryValue | null) => {
     const parsed = typeof value === "string" && value !== "" ? Number(value) : NaN;
@@ -31,6 +30,7 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
   };
 
   const result = await submitArrangement(ensemble.id, user.id, {
+    id: (formData.get("id") as string | null) ?? undefined,
     title: (formData.get("title") as string | null) ?? "",
     composer: (formData.get("composer") as string | null) ?? undefined,
     arranger: (formData.get("arranger") as string | null) ?? undefined,
@@ -38,7 +38,7 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
     runTimeMinutes: toCount(formData.get("runTimeMinutes")),
     runTimeSeconds: toCount(formData.get("runTimeSeconds")),
     parts: formData.getAll("parts").filter((v): v is string => typeof v === "string"),
-    file: file instanceof File && file.size > 0 ? file : undefined,
+    files: chosenFiles(formData),
   });
 
   if (result.error !== undefined) {

@@ -576,8 +576,6 @@ export const ArrangementVersion = sqliteTable(
       .notNull()
       .references(() => Arrangement.id, { onDelete: "cascade" }),
     versionNumber: integer("versionNumber").notNull(),
-    fileName: text("fileName").notNull(),
-    url: text("url").notNull(), // Object key in file storage
     notes: text("notes"), // What changed in this version
     uploadedBy: text("uploadedBy").references(() => User.id, { onDelete: "set null" }),
     uploadedAt: date("uploadedAt").notNull().default(NOW),
@@ -590,6 +588,19 @@ export const ArrangementVersion = sqliteTable(
   ],
 );
 
+export const ArrangementFile = sqliteTable(
+  "ArrangementFile",
+  {
+    id: text("id").primaryKey(),
+    versionId: text("versionId")
+      .notNull()
+      .references(() => ArrangementVersion.id, { onDelete: "cascade" }),
+    fileName: text("fileName").notNull(),
+    url: text("url").notNull(), // Object key in file storage
+  },
+  (t) => [index("ArrangementFile_versionId_idx").on(t.versionId)],
+);
+
 export const ArrangementComment = sqliteTable(
   "ArrangementComment",
   {
@@ -598,6 +609,10 @@ export const ArrangementComment = sqliteTable(
       .notNull()
       .references(() => ArrangementVersion.id, { onDelete: "cascade" }),
     userId: text("userId").references(() => User.id, { onDelete: "set null" }),
+    // "decline" is the reason given when a reviewer declined the arrangement.
+    kind: text("kind", { enum: ["feedback", "decline"] })
+      .notNull()
+      .default("feedback"),
     content: text("content").notNull(),
     createdAt: date("createdAt").notNull().default(NOW),
   },
