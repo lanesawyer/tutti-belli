@@ -138,6 +138,7 @@ File-based routing under `src/pages/`. Ensemble pages live under `ensembles/[id]
 - `arrangement-files.ts` — upload limits and checks for arrangement files, shared with the browser script
 - `arrangement-notifications.ts` — who gets emailed when something happens to an arrangement
 - `submit-once.ts` — blocks a second submit of any form marked `data-submit-once`; use it on slow forms such as uploads
+- `fill-form.ts` — fills a form from values by field name, in the browser
 - `file-response.ts` — streams a stored file (song or arrangement) with range support and the headers inline PDFs need
 - `upload-form.ts` — reads a large multipart form with its files on disk instead of in memory; use it rather than `request.formData()` for uploads of tens of MB
 - `upload.ts` — image upload validation (type and size)
