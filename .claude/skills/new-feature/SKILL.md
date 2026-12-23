@@ -69,9 +69,9 @@ Rules:
 Create the file. Use this structure as a template:
 
 ```ts
-import { defineAction, ActionError } from 'astro:actions';
+import { defineAction } from 'astro:actions';
 import { z } from 'astro/zod';
-import { assertEnsembleAdmin, assertInEnsemble } from './utils';
+import { assertEnsembleAdmin, assertInEnsemble, requireUser } from './utils';
 import { create<PascalName>, update<PascalName>, delete<PascalName> } from '@lib/<name>';
 
 export const <camelName> = {
@@ -82,8 +82,7 @@ export const <camelName> = {
       // feature-specific fields...
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: 'UNAUTHORIZED' });
+      const user = requireUser(context);
       // permission check:
       await assertEnsembleAdmin(input.ensembleId, user);  // if admin
       // or: await assertEnsembleMember(input.ensembleId, user);  // if member
@@ -99,7 +98,7 @@ export const <camelName> = {
 
 Rules:
 
-- Always check `context.locals.user` first and throw `UNAUTHORIZED` if missing
+- Always start with `requireUser(context)`, which throws `UNAUTHORIZED` for signed-out visitors
 - Use `assertEnsembleAdmin` from `./utils` for ensemble admin checks
 - After the permission check, call `assertInEnsemble(kind, id, ensembleId)` for every record ID in the input and `assertUserInEnsemble` for any target user — they are as attacker-controlled as `ensembleId`
 - Use `ActionError` (from `astro:actions`) for all error cases — never return error objects

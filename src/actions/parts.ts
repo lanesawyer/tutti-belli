@@ -1,6 +1,6 @@
 import { defineAction, ActionError } from "astro:actions";
 import { z } from "astro/zod";
-import { assertEnsembleAdmin, assertInEnsemble } from "./utils";
+import { assertEnsembleAdmin, assertInEnsemble, requireUser } from "./utils";
 import { addPart, editPart, deletePart } from "@lib/ensemble";
 
 export const parts = {
@@ -12,8 +12,7 @@ export const parts = {
       sortOrder: z.coerce.number().int().min(0).default(0),
     }),
     handler: async ({ ensembleId, name, sortOrder }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
 
       await addPart(ensembleId, name.trim(), sortOrder);
@@ -29,8 +28,7 @@ export const parts = {
       sortOrder: z.coerce.number().int().min(0).default(0),
     }),
     handler: async ({ ensembleId, partId, name, sortOrder }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("part", partId, ensembleId);
 
@@ -45,8 +43,7 @@ export const parts = {
       partId: z.string(),
     }),
     handler: async ({ ensembleId, partId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("part", partId, ensembleId);
 

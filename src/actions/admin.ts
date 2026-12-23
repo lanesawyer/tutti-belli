@@ -3,7 +3,7 @@ import { z } from "astro/zod";
 import { adminDeleteUser } from "@lib/profile";
 import { createEnsemble, deleteEnsemble, getUserById, setUserRole } from "@lib/admin";
 import { getEnsembleUrlId } from "@lib/slug";
-import { assertSiteAdmin, throwUserError } from "./utils";
+import { assertSiteAdmin, throwUserError, requireUser } from "./utils";
 import { setBanner, clearBanner } from "@lib/banner";
 
 export const admin = {
@@ -14,10 +14,7 @@ export const admin = {
       description: z.string().optional(),
     }),
     handler: async ({ name, description }, context) => {
-      const user = context.locals.user;
-      if (!user) {
-        throw new ActionError({ code: "UNAUTHORIZED" });
-      }
+      const user = requireUser(context);
 
       const ensemble = await createEnsemble({
         name,
