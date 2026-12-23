@@ -1,12 +1,14 @@
 import { defineAction, ActionError } from "astro:actions";
 import { z } from "astro/zod";
 import { canManageEnsemble } from "@lib/permissions";
+import { EVENT_CATEGORIES } from "@lib/event-info";
 import {
   assertEnsembleAdmin,
   assertEnsembleMember,
   assertInEnsemble,
   assertUserInEnsemble,
   throwUserError,
+  requireUser,
 } from "./utils";
 import {
   createEvent,
@@ -37,13 +39,12 @@ export const events = {
       time: z.string().min(1, "Time is required."),
       location: z.string().optional(),
       durationMinutes: z.coerce.number().int().min(15).max(480).default(90),
-      category: z.enum(["rehearsal", "performance", "social", "sectional"]).default("rehearsal"),
+      category: z.enum(EVENT_CATEGORIES.map((c) => c.value)).default("rehearsal"),
       groupId: z.string().optional(),
       rsvpEnabled: z.string().optional(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       if (input.groupId) await assertInEnsemble("group", input.groupId, input.ensembleId);
       const rsvpEnabled = input.rsvpEnabled === "1" ? 1 : input.rsvpEnabled === "0" ? 0 : null;
@@ -62,8 +63,7 @@ export const events = {
       eventId: z.string(),
     }),
     handler: async ({ ensembleId, eventId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("event", eventId, ensembleId);
       await deleteEvent(eventId);
@@ -85,8 +85,7 @@ export const events = {
       rsvpEnabled: z.string().optional(),
     }),
     handler: async ({ ensembleId, rsvpEnabled: rsvpRaw, ...params }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("event", params.eventId, ensembleId);
       if (params.groupId) await assertInEnsemble("group", params.groupId, ensembleId);
@@ -102,8 +101,7 @@ export const events = {
       eventId: z.string(),
     }),
     handler: async ({ ensembleId, eventId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       const membership = await assertEnsembleMember(ensembleId, user);
       await assertInEnsemble("event", eventId, ensembleId);
       const isAdmin = canManageEnsemble(user, membership);
@@ -123,8 +121,7 @@ export const events = {
       userId: z.string(),
     }),
     handler: async ({ ensembleId, eventId, userId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("event", eventId, ensembleId);
       await assertUserInEnsemble(userId, ensembleId);
@@ -139,8 +136,7 @@ export const events = {
       attendanceId: z.string(),
     }),
     handler: async ({ ensembleId, attendanceId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("attendance", attendanceId, ensembleId);
       await removeAttendance(attendanceId);
@@ -155,8 +151,7 @@ export const events = {
       response: z.enum(["yes", "no"]),
     }),
     handler: async ({ ensembleId, eventId, response }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleMember(ensembleId, user);
       await assertInEnsemble("event", eventId, ensembleId);
       await setRsvp(eventId, user.id, response);
@@ -170,8 +165,7 @@ export const events = {
       eventId: z.string(),
     }),
     handler: async ({ ensembleId, eventId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleMember(ensembleId, user);
       await assertInEnsemble("event", eventId, ensembleId);
       await removeRsvp(eventId, user.id);
@@ -188,8 +182,7 @@ export const events = {
       notes: z.string().optional(),
     }),
     handler: async ({ ensembleId, eventId, songId, length, notes }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("event", eventId, ensembleId);
       await assertInEnsemble("song", songId, ensembleId);
@@ -208,8 +201,7 @@ export const events = {
       notes: z.string().optional(),
     }),
     handler: async ({ ensembleId, eventId, type, label, length, notes }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("event", eventId, ensembleId);
       await addProgramItem(eventId, type, label, length, notes);
@@ -223,8 +215,7 @@ export const events = {
       programEntryId: z.string(),
     }),
     handler: async ({ ensembleId, programEntryId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("programEntry", programEntryId, ensembleId);
       await removeProgramSong(programEntryId);
@@ -239,8 +230,7 @@ export const events = {
       notes: z.string(),
     }),
     handler: async ({ ensembleId, programEntryId, notes }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("programEntry", programEntryId, ensembleId);
       await updateProgramSongNotes(programEntryId, notes);
@@ -258,8 +248,7 @@ export const events = {
       sortOrder: z.coerce.number().int().min(1).optional(),
     }),
     handler: async ({ ensembleId, programEntryId, label, notes, length, sortOrder }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("programEntry", programEntryId, ensembleId);
       await updateProgramEntry(programEntryId, { label, notes, length: length ?? null, sortOrder });
@@ -274,8 +263,7 @@ export const events = {
       orderedEntryIds: z.string(), // JSON array of entry IDs in order
     }),
     handler: async ({ ensembleId, eventId, orderedEntryIds }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("event", eventId, ensembleId);
       let ids: string[];
@@ -294,8 +282,7 @@ export const events = {
       code: z.string(),
     }),
     handler: async ({ code }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       try {
         return await checkInByCode({ code, userId: user.id });
       } catch (e) {

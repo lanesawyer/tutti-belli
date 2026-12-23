@@ -1,8 +1,19 @@
 ---
-import { Box, Button, Content, Icon, IconText, Notification, Subtitle, Title } from "astro-bulma";
+import {
+  Box,
+  Button,
+  Content,
+  Icon,
+  IconText,
+  Notification,
+  Subtitle,
+  Tag,
+  Title,
+} from "astro-bulma";
 import SingleColumnLayout from "@layouts/SingleColumnLayout.astro";
 import { actions } from "astro:actions";
 import { actionMessage } from "@lib/action-result";
+import { eventCategory } from "@lib/event-info";
 import { getCheckInPageData } from "@lib/ensemble/check-in";
 import { DEFAULT_TIMEZONE, formatZonedDate, formatZonedTime } from "@lib/timezone";
 
@@ -32,7 +43,7 @@ const { message } = actionMessage(Astro, [
 
 const scheduledDate = new Date(event.scheduledAt);
 const timeZone = ensemble?.timezone ?? DEFAULT_TIMEZONE;
-const isPerformance = event.category === "performance";
+const category = eventCategory(event.category);
 ---
 
 <SingleColumnLayout title="Check In" width="medium">
@@ -46,9 +57,9 @@ const isPerformance = event.category === "performance";
     <Content class="mt-4">
       <p>
         <strong>{event.title}</strong>
-        <span class={`tag ml-2 ${isPerformance ? "is-warning" : "is-primary"}`}>
-          {isPerformance ? "Performance" : "Rehearsal"}
-        </span>
+        <Tag color={category.color} class="ml-2">
+          {category.label}
+        </Tag>
       </p>
       <p>
         <IconText icon="fa-calendar">{formatZonedDate(scheduledDate, timeZone)}</IconText>

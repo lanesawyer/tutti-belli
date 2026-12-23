@@ -1,6 +1,6 @@
-import { defineAction, ActionError } from "astro:actions";
+import { defineAction } from "astro:actions";
 import { z } from "astro/zod";
-import { assertEnsembleAdmin, assertInEnsemble, assertUserInEnsemble } from "./utils";
+import { assertEnsembleAdmin, assertInEnsemble, assertUserInEnsemble, requireUser } from "./utils";
 import {
   createGroup,
   updateGroup,
@@ -19,8 +19,7 @@ export const groups = {
       color: z.string().default("info"),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await createGroup(
         input.ensembleId,
@@ -41,8 +40,7 @@ export const groups = {
       color: z.string().default("info"),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("group", input.groupId, input.ensembleId);
       await updateGroup(
@@ -61,8 +59,7 @@ export const groups = {
       groupId: z.string(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("group", input.groupId, input.ensembleId);
       await deleteGroup(input.groupId);
@@ -78,8 +75,7 @@ export const groups = {
       member: z.enum(["true", "false"]),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("group", input.groupId, input.ensembleId);
       await assertUserInEnsemble(input.userId, input.ensembleId);
@@ -96,8 +92,7 @@ export const groups = {
       role: z.string().optional(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("group", input.groupId, input.ensembleId);
       await assertUserInEnsemble(input.userId, input.ensembleId);

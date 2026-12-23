@@ -1,6 +1,6 @@
-import { defineAction, ActionError } from "astro:actions";
+import { defineAction } from "astro:actions";
 import { z } from "astro/zod";
-import { assertEnsembleAdmin, assertInEnsemble } from "./utils";
+import { assertEnsembleAdmin, assertInEnsemble, requireUser } from "./utils";
 import { createAnnouncement, updateAnnouncement, deleteAnnouncement } from "@lib/announcements";
 
 export const announcements = {
@@ -13,8 +13,7 @@ export const announcements = {
       postToDiscord: z.enum(["on"]).optional(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await createAnnouncement({
         ensembleId: input.ensembleId,
@@ -37,8 +36,7 @@ export const announcements = {
       postToDiscord: z.enum(["on"]).optional(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("announcement", input.announcementId, input.ensembleId);
       await updateAnnouncement({
@@ -59,8 +57,7 @@ export const announcements = {
       announcementId: z.string(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("announcement", input.announcementId, input.ensembleId);
       await deleteAnnouncement(input.announcementId);

@@ -18,6 +18,13 @@ export const newPassword = z.string().superRefine((password, ctx) => {
   if (message) ctx.addIssue({ code: "custom", message });
 });
 
+/** The signed-in user. Every action that isn't for visitors starts with this. */
+export function requireUser(context: { locals: App.Locals }) {
+  const { user } = context.locals;
+  if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+  return user;
+}
+
 export function assertSiteAdmin(user: { role: string } | undefined | null) {
   if (!user || user.role !== "admin") {
     throw new ActionError({ code: "FORBIDDEN" });

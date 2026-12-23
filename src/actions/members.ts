@@ -1,6 +1,6 @@
 import { defineAction, ActionError } from "astro:actions";
 import { z } from "astro/zod";
-import { assertEnsembleAdmin, assertInEnsemble, assertSiteAdmin } from "./utils";
+import { assertEnsembleAdmin, assertInEnsemble, assertSiteAdmin, requireUser } from "./utils";
 import {
   addMemberByEmail,
   approveMember,
@@ -62,8 +62,7 @@ export const members = {
       ensembleId: z.string(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("membership", input.membershipId, input.ensembleId);
 
@@ -80,8 +79,7 @@ export const members = {
       ensembleId: z.string(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("membership", input.membershipId, input.ensembleId);
       if (!(await removeMember(input.membershipId))) {
@@ -97,8 +95,7 @@ export const members = {
       ensembleId: z.string(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("membership", input.membershipId, input.ensembleId);
       if (!(await removeMember(input.membershipId))) {
@@ -114,8 +111,7 @@ export const members = {
       ensembleId: z.string(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("membership", input.membershipId, input.ensembleId);
       if (!(await setMemberRole(input.membershipId, "admin"))) {
@@ -134,8 +130,7 @@ export const members = {
       ensembleId: z.string(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("membership", input.membershipId, input.ensembleId);
       if (!(await setMemberRole(input.membershipId, "member"))) {

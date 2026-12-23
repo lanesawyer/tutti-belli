@@ -17,6 +17,7 @@ import {
   assertInEnsemble,
   assertUserInEnsemble,
   throwUserError,
+  requireUser,
 } from "./utils";
 
 const auditionFields = {
@@ -36,8 +37,7 @@ export const auditions = {
     accept: "form",
     input: z.object(auditionFields),
     handler: async ({ ensembleId, ...input }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       if (input.songId) await assertInEnsemble("song", input.songId, ensembleId);
       try {
@@ -52,8 +52,7 @@ export const auditions = {
     accept: "form",
     input: z.object({ ...auditionFields, auditionId: z.string() }),
     handler: async ({ ensembleId, auditionId, ...input }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("audition", auditionId, ensembleId);
       if (input.songId) await assertInEnsemble("song", input.songId, ensembleId);
@@ -73,8 +72,7 @@ export const auditions = {
       status: z.enum(["open", "closed"]),
     }),
     handler: async ({ ensembleId, auditionId, status }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("audition", auditionId, ensembleId);
       await setAuditionStatus(auditionId, status);
@@ -85,8 +83,7 @@ export const auditions = {
     accept: "form",
     input: z.object({ ensembleId: z.string(), auditionId: z.string() }),
     handler: async ({ ensembleId, auditionId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("audition", auditionId, ensembleId);
       await deleteAudition(auditionId);
@@ -100,8 +97,7 @@ export const auditions = {
       auditionId: z.string(),
     }),
     handler: async ({ ensembleId, auditionId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleMember(ensembleId, user);
       await assertInEnsemble("audition", auditionId, ensembleId);
       const result = await signUpForAudition(auditionId, user.id);
@@ -114,8 +110,7 @@ export const auditions = {
     accept: "form",
     input: z.object({ ensembleId: z.string(), auditionId: z.string() }),
     handler: async ({ ensembleId, auditionId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleMember(ensembleId, user);
       await assertInEnsemble("audition", auditionId, ensembleId);
       const result = await withdrawFromAudition(auditionId, user.id);
@@ -132,8 +127,7 @@ export const auditions = {
       selected: z.enum(["true", "false"]),
     }),
     handler: async ({ ensembleId, signupId, selected }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("auditionSignup", signupId, ensembleId);
       await setSignupSelected(signupId, selected === "true");
@@ -144,8 +138,7 @@ export const auditions = {
     accept: "form",
     input: z.object({ ensembleId: z.string(), auditionId: z.string(), userId: z.string() }),
     handler: async ({ ensembleId, auditionId, userId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("audition", auditionId, ensembleId);
       await assertUserInEnsemble(userId, ensembleId);
@@ -157,8 +150,7 @@ export const auditions = {
     accept: "form",
     input: z.object({ ensembleId: z.string(), signupId: z.string() }),
     handler: async ({ ensembleId, signupId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("auditionSignup", signupId, ensembleId);
       await removeSignup(signupId);
