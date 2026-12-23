@@ -2,6 +2,7 @@
  * Test data factory helpers for integration tests.
  * Each function inserts a row and returns the created record.
  */
+import bcrypt from "bcryptjs";
 import {
   db,
   User,
@@ -28,7 +29,6 @@ import {
   GroupMembership,
   eq,
 } from "@db";
-import { hashPassword } from "../../src/lib/auth.ts";
 
 export async function createUser(
   overrides: {
@@ -40,7 +40,8 @@ export async function createUser(
   } = {},
 ) {
   const id = overrides.id ?? crypto.randomUUID();
-  const passwordHash = await hashPassword(overrides.password ?? "test123");
+  // The app hashes with 10 rounds, which takes longer than most tests. 4 is the lowest bcrypt allows.
+  const passwordHash = await bcrypt.hash(overrides.password ?? "test123", 4);
   await db.insert(User).values({
     id,
     email: overrides.email ?? `user-${id.slice(0, 8)}@test.com`,
