@@ -129,12 +129,18 @@ const colorOptions = [
               {isAdmin && (
                 <td>
                   <div class="buttons are-small">
-                    <Button color="info" class="manage-members-btn" data-group-id={group.id}>
+                    <Button
+                      color="info"
+                      class="manage-members-btn"
+                      aria-label={`Manage members of ${group.name}`}
+                      data-group-id={group.id}
+                    >
                       <Icon icon="fa-users" />
                     </Button>
                     <Button
                       color="warning"
                       class="edit-group-btn"
+                      aria-label={`Edit ${group.name}`}
                       data-group-id={group.id}
                       data-group-name={group.name}
                       data-group-description={group.description || ""}
@@ -142,7 +148,12 @@ const colorOptions = [
                     >
                       <Icon icon="fa-edit" />
                     </Button>
-                    <Button color="danger" class="delete-group-btn" data-group-id={group.id}>
+                    <Button
+                      color="danger"
+                      class="delete-group-btn"
+                      aria-label={`Delete ${group.name}`}
+                      data-group-id={group.id}
+                    >
                       <Icon icon="fa-trash" />
                     </Button>
                   </div>

@@ -141,6 +141,7 @@ const { message, messageType } = actionMessage(
                         color="danger"
                         light
                         title="Remove link"
+                        data-confirm={`Remove the link "${link.label}"?`}
                       >
                         <Icon icon="fa-times" />
                       </Button>
