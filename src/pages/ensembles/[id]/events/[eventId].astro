@@ -14,6 +14,7 @@ import {
 } from "astro-bulma";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import { actions } from "astro:actions";
+import { actionMessage } from "@lib/action-result";
 import QRCode from "qrcode";
 import { ensembleAdminTools } from "@lib/config";
 import { loadEnsemblePage } from "@lib/ensemble";
@@ -43,7 +44,9 @@ const page = await loadEnsemblePage(user, {
   pathname: Astro.url.pathname,
 });
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { ensemble, canonicalId, membership, isAdmin } = page;
+// A site admin can open any ensemble, but only its members RSVP and check in.
+const isMember = membership?.status === "active";
 
 const event = await getEvent(ensemble.id, Astro.params.eventId!);
 if (!event) {
@@ -62,30 +65,18 @@ const canCheckIn = now >= checkInStartTime && now <= checkInEndTime;
 const isTooEarly = now < checkInStartTime;
 const isTooLate = now > checkInEndTime;
 
-const editResult = Astro.getActionResult(actions.events.edit);
-
-const checkInResult = Astro.getActionResult(actions.events.checkIn);
-const addAttendanceResult = Astro.getActionResult(actions.events.addAttendance);
-const removeAttendanceResult = Astro.getActionResult(actions.events.removeAttendance);
-const updateNotesResult = Astro.getActionResult(actions.events.updateProgramSongNotes);
-const rsvpResult = Astro.getActionResult(actions.events.rsvp);
-const removeRsvpResult = Astro.getActionResult(actions.events.removeRsvp);
-
-let message = "";
-if (checkInResult?.error) message = checkInResult.error.message || "Check-in failed.";
-else if (checkInResult) message = "Successfully checked in!";
-else if (addAttendanceResult && !addAttendanceResult.error) message = "Member marked as present.";
-else if (removeAttendanceResult && !removeAttendanceResult.error) message = "Attendance removed.";
-else if (editResult && !editResult.error) message = "Event updated successfully!";
-else if (editResult?.error) message = editResult.error.message || "Failed to update event.";
-else if (updateNotesResult && !updateNotesResult.error) message = "Notes updated.";
-else if (updateNotesResult?.error)
-  message = updateNotesResult.error.message || "Failed to update notes.";
-else if (rsvpResult && !rsvpResult.error) message = "RSVP saved!";
-else if (rsvpResult?.error) message = rsvpResult.error.message || "Failed to save RSVP.";
-else if (removeRsvpResult && !removeRsvpResult.error) message = "RSVP removed.";
-else if (removeRsvpResult?.error)
-  message = removeRsvpResult.error.message || "Failed to remove RSVP.";
+const { message, messageType } = actionMessage(Astro, [
+  [actions.events.edit, "Event updated successfully!"],
+  [actions.events.checkIn, "Successfully checked in!"],
+  [actions.events.addAttendance, "Member marked as present."],
+  [actions.events.removeAttendance, "Attendance removed."],
+  [actions.events.rsvp, "RSVP saved!"],
+  [actions.events.removeRsvp, "RSVP removed."],
+  [actions.events.addProgramSong, "Song added."],
+  [actions.events.addProgramItem, "Item added."],
+  [actions.events.updateProgramEntry, "Entry updated."],
+  [actions.events.removeProgramSong, "Entry removed."],
+]);
 
 const rsvpOn = isRsvpEnabled(event);
 const checkInUrl = siteLink(`/checkin/${encodeURIComponent(event.checkInCode)}`);
@@ -220,7 +211,7 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
   </Level>
 
   {message && (
-    <Notification color="success" light>
+    <Notification color={messageType} light>
       {message}
     </Notification>
   )}
@@ -233,7 +224,7 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
 
   <Columns>
     <Column>
-      {rsvpOn && !isAdmin && (
+      {rsvpOn && isMember && (
         <Rsvp ensembleId={ensemble.id} eventId={event.id} userRsvp={userRsvp} />
       )}
 
@@ -241,6 +232,7 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
         ensembleId={ensemble.id}
         eventId={event.id}
         isAdmin={isAdmin}
+        isMember={isMember}
         isPast={isPast}
         isUserCheckedIn={isUserCheckedIn}
         canCheckIn={canCheckIn}

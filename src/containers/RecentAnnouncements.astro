@@ -1,15 +1,17 @@
 ---
 import { getEnsembleAnnouncements } from "@lib/announcements";
+import { formatZonedDate } from "@lib/timezone";
 import DashboardSection from "@components/DashboardSection.astro";
 import { Message, Notification, Button, Icon } from "astro-bulma";
 
 interface Props {
   ensembleId: string;
+  timeZone: string;
   canonicalId: string;
   isAdmin: boolean;
 }
 
-const { ensembleId, canonicalId, isAdmin } = Astro.props;
+const { ensembleId, timeZone, canonicalId, isAdmin } = Astro.props;
 
 const latestAnnouncements = await getEnsembleAnnouncements(ensembleId, 3);
 ---
@@ -38,7 +40,7 @@ const latestAnnouncements = await getEnsembleAnnouncements(ensembleId, 3);
             <Message color="link" style="margin-bottom: 0;">
               <p slot="header">{announcement.title}</p>
               <small slot="header" class="has-text-weight-normal">
-                {new Date(announcement.createdAt).toLocaleDateString()}
+                {formatZonedDate(announcement.createdAt, timeZone)}
               </small>
               <p style="white-space: pre-wrap;">{announcement.content}</p>
               <p class="mt-2">

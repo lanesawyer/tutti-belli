@@ -1,13 +1,16 @@
 ---
 import { getEnsembleInvites } from "@lib/ensemble";
+import { siteLink } from "@lib/site-url";
+import { formatZonedDate } from "@lib/timezone";
 import { actions } from "astro:actions";
 import { Box, Button, Content, Icon, TextInput, Notification, Title } from "astro-bulma";
 
 interface Props {
   ensembleId: string;
+  timeZone: string;
 }
 
-const { ensembleId } = Astro.props;
+const { ensembleId, timeZone } = Astro.props;
 
 const invites = await getEnsembleInvites(ensembleId);
 ---
@@ -34,7 +37,7 @@ const invites = await getEnsembleInvites(ensembleId);
   {invites.length > 0 ? (
     <Content>
       {invites.map((invite) => {
-        const inviteUrl = new URL(`/invite/join?code=${invite.code}`, Astro.site).toString();
+        const inviteUrl = siteLink("/invite/join", { code: invite.code });
         return (
           <Box class="p-3 mb-2">
             <div class="is-flex is-flex-direction-column">
@@ -65,7 +68,7 @@ const invites = await getEnsembleInvites(ensembleId);
                 </div>
               </div>
               <small class="has-text-grey mb-2">
-                Created {new Date(invite.createdAt).toLocaleDateString()}
+                Created {formatZonedDate(invite.createdAt, timeZone)}
               </small>
               <form method="POST" action={actions.ensembles.deleteInvite}>
                 <input type="hidden" name="inviteId" value={invite.id} />

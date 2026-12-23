@@ -1,21 +1,17 @@
 ---
-import { getTasksWithCompletionsForUser } from "@lib/tasks";
+import type { TaskWithCompletion } from "@lib/tasks";
 import { Box, Button, Icon, Title } from "astro-bulma";
 
 interface Props {
-  ensembleId: string;
-  userId: string;
-  seasonId: string;
+  tasks: TaskWithCompletion[];
   canonicalId: string;
   isAdmin: boolean;
 }
 
-const { ensembleId, userId, seasonId, canonicalId, isAdmin } = Astro.props;
-
-const myTasks = await getTasksWithCompletionsForUser(ensembleId, userId, seasonId);
+const { tasks, canonicalId, isAdmin } = Astro.props;
 ---
 
-{myTasks.length > 0 && (
+{tasks.length > 0 && (
   <Box class="mb-5">
     <Title as="h2" size={5} class="mb-4">
       <span class="icon-text">
@@ -24,7 +20,7 @@ const myTasks = await getTasksWithCompletionsForUser(ensembleId, userId, seasonI
       </span>
     </Title>
     <ul>
-      {myTasks.map((task) => (
+      {tasks.map((task) => (
         <li class="mb-2">
           <span class="icon-text">
             {task.completed ? (

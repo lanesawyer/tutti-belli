@@ -14,11 +14,13 @@ import {
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { getSongDetailData, formatRuntime } from "@lib/songs";
 import { getAuditions } from "@lib/auditions";
+import { formatZonedDate } from "@lib/timezone";
 import { loadEnsemblePage } from "@lib/ensemble";
 import SongPdfFile from "@components/song/SongPdfFile.astro";
 import SongAudioFile from "@components/song/SongAudioFile.astro";
 import SongLinkFile from "@components/song/SongLinkFile.astro";
 import { actions } from "astro:actions";
+import { actionMessage, actionSucceeded } from "@lib/action-result";
 
 const user = Astro.locals.user!;
 const { songId } = Astro.params;
@@ -45,12 +47,12 @@ const auditions = await getAuditions({
   songId: song.id,
 });
 
-const deleteFileResult = Astro.getActionResult(actions.songs.deleteFile);
-if (deleteFileResult && !deleteFileResult.error) {
+if (actionSucceeded(Astro, [actions.songs.deleteFile])) {
   return Astro.redirect(`/ensembles/${canonicalId}/songs/${songId}`);
 }
 
-const fileError = Astro.url.searchParams.get("uploadError") ?? undefined;
+const { message, messageType } = actionMessage(Astro, [[actions.songs.deleteFile, null]]);
+const fileError = Astro.url.searchParams.get("uploadError");
 
 const songParts = songPartsData.map((sp) => parts.find((p) => p.id === sp.partId)).filter(Boolean);
 const songSeasons = seasonSongsData
@@ -68,6 +70,8 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
   ensembleId={canonicalId}
   pageTitle={song.name}
   extraBreadcrumbs={[["Songs", `/ensembles/${canonicalId}/songs`]]}
+  message={message}
+  messageType={messageType}
   isAdmin={isAdmin}
 >
   {isAdmin && (
@@ -94,7 +98,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
       </Column>
       <Column size="half">
         <p class="heading">Added</p>
-        <p class="is-size-5">{new Date(song.createdAt).toLocaleDateString()}</p>
+        <p class="is-size-5">{formatZonedDate(song.createdAt, ensemble.timezone)}</p>
       </Column>
       {songParts.length > 0 && (
         <Column size="half">
@@ -188,7 +192,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
               name={file.name}
               category={file.category}
               uploaderName={file.uploaderName ?? ""}
-              uploadedAt={file.uploadedAt}
+              uploadedOn={formatZonedDate(file.uploadedAt, ensemble.timezone)}
               ensembleId={ensemble.id}
               {isAdmin}
             />
@@ -207,7 +211,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
               name={file.name}
               category={file.category}
               uploaderName={file.uploaderName ?? ""}
-              uploadedAt={file.uploadedAt}
+              uploadedOn={formatZonedDate(file.uploadedAt, ensemble.timezone)}
               ensembleId={ensemble.id}
               {isAdmin}
             />
@@ -226,7 +230,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
           category={file.category}
           url={file.url}
           uploaderName={file.uploaderName ?? ""}
-          uploadedAt={file.uploadedAt}
+          uploadedOn={formatZonedDate(file.uploadedAt, ensemble.timezone)}
           ensembleId={ensemble.id}
           {isAdmin}
         />

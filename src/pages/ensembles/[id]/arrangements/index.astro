@@ -4,6 +4,7 @@ import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import ArrangementFields from "@components/ArrangementFields.astro";
 import ArrangementFilePicker from "@components/ArrangementFilePicker.astro";
 import { actions } from "astro:actions";
+import { actionMessage, actionSucceeded } from "@lib/action-result";
 import { getEnsembleParts, loadEnsemblePage } from "@lib/ensemble";
 import { getEnsembleGroups } from "@lib/groups";
 import { formatRuntime } from "@lib/songs";
@@ -21,18 +22,14 @@ const { ensemble, canonicalId, isAdmin } = page;
 
 const canReview = isAdmin || (await canReviewArrangements(ensemble.id, user));
 
-const setReviewGroupResult = Astro.getActionResult(actions.arrangements.setReviewGroup);
-if (setReviewGroupResult && !setReviewGroupResult.error) {
+if (actionSucceeded(Astro, [actions.arrangements.setReviewGroup])) {
   return Astro.redirect(`/ensembles/${canonicalId}/arrangements`);
 }
-
-let message = Astro.url.searchParams.get("submitError") ?? "";
-let messageType: "success" | "danger" | undefined = message ? "danger" : undefined;
-
-if (setReviewGroupResult?.error) {
-  message = setReviewGroupResult.error.message ?? "Failed to update review group.";
-  messageType = "danger";
-}
+const { message: actionError } = actionMessage(Astro, [
+  [actions.arrangements.setReviewGroup, null],
+]);
+const message = actionError || (Astro.url.searchParams.get("submitError") ?? "");
+const messageType = message ? "danger" : undefined;
 
 const arrangements = await getEnsembleArrangements(ensemble.id, canReview ? undefined : user.id);
 const parts = await getEnsembleParts(ensemble.id);
