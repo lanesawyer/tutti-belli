@@ -28,7 +28,11 @@ import {
 } from "../../src/lib/admin.ts";
 import { getEnsembleAnnouncements } from "../../src/lib/announcements.ts";
 import { getActiveSeasonRepertoire } from "../../src/lib/songs.ts";
-import { getTimedProgramEntries, getUpcomingEvents } from "../../src/lib/events.ts";
+import {
+  getEventsPageData,
+  getTimedProgramEntries,
+  getUpcomingEvents,
+} from "../../src/lib/events.ts";
 import {
   createUser,
   createEnsemble,
@@ -147,6 +151,32 @@ describe("getEnsembleMembersOverview", () => {
     expect(overview.members.map((m) => m.id)).toEqual([member!.id]);
     expect(overview.groups.map((g) => g.id)).toEqual([groupA!.id]);
     expect(overview.groupMemberships).toEqual([{ groupId: groupA!.id, userId: member!.id }]);
+  });
+});
+
+describe("getEventsPageData", () => {
+  it("lists group events, past ones too, only for that group's members and admins", async () => {
+    const admin = await createUser();
+    const member = await createUser();
+    const ensemble = await createEnsemble(admin!.id);
+    const season = await createSeason(ensemble!.id);
+    const mine = await createGroup(ensemble!.id, { name: "Mine" });
+    const other = await createGroup(ensemble!.id, { name: "Other" });
+    await createGroupMembership(mine!.id, member!.id);
+    for (const [title, groupId, hours] of [
+      ["Open", undefined, 1],
+      ["Ours", mine!.id, 2],
+      ["Theirs", other!.id, 3],
+      ["Theirs, past", other!.id, -48],
+    ] as const) {
+      const scheduledAt = new Date(Date.now() + hours * HOUR);
+      await createEvent(ensemble!.id, season!.id, { title, groupId, scheduledAt });
+    }
+    const titles = async (userId: string, isAdmin: boolean) =>
+      (await getEventsPageData(ensemble!.id, userId, isAdmin)).events.map((e) => e.title);
+
+    expect(await titles(member!.id, false)).toEqual(["Open", "Ours"]);
+    expect(await titles(admin!.id, true)).toEqual(["Theirs, past", "Open", "Ours", "Theirs"]);
   });
 });
 
