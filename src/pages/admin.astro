@@ -2,13 +2,15 @@
 import {
   Box,
   Button,
+  Buttons,
   Icon,
   Modal,
   Notification,
   Select,
   Table,
-  TextInput,
+  Tag,
   Textarea,
+  TextInput,
   Title,
 } from "astro-bulma";
 import PageLayout from "@layouts/PageLayout.astro";
@@ -86,7 +88,7 @@ const activeBanner = await getActiveBanner();
             <td>{ensemble.description}</td>
             <td>{formatZonedDate(ensemble.createdAt, ensemble.timezone)}</td>
             <td>
-              <div class="buttons are-small">
+              <Buttons size="small">
                 <Button href={`/ensembles/${ensemble.id}`} color="info" size="small">
                   View
                 </Button>
@@ -101,7 +103,7 @@ const activeBanner = await getActiveBanner();
                     Delete
                   </Button>
                 </form>
-              </div>
+              </Buttons>
             </td>
           </tr>
         ))}
@@ -130,14 +132,14 @@ const activeBanner = await getActiveBanner();
           <td>{u.name}</td>
           <td>{u.email}</td>
           <td>
-            <span class={`tag ${u.role === "admin" ? "is-danger" : "is-info"}`}>
+            <Tag color={u.role === "admin" ? "danger" : "info"}>
               {u.role === "admin" ? "Site Admin" : "User"}
-            </span>
+            </Tag>
           </td>
           <td>{formatZonedDate(u.createdAt, DEFAULT_TIMEZONE)}</td>
           <td>
             {u.id !== user.id && (
-              <div class="buttons are-small">
+              <Buttons size="small">
                 {u.role !== "admin" && (
                   <form method="POST" action="/view-as" style="display: inline;">
                     <input type="hidden" name="userId" value={u.id} />
@@ -167,7 +169,7 @@ const activeBanner = await getActiveBanner();
                     Delete
                   </Button>
                 </form>
-              </div>
+              </Buttons>
             )}
           </td>
         </tr>

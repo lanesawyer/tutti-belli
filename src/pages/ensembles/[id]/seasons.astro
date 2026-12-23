@@ -2,6 +2,7 @@
 import { actionMessage } from "@lib/action-result";
 import {
   Button,
+  Buttons,
   Checkbox,
   Column,
   Columns,
@@ -101,7 +102,7 @@ const membershipsBySeasonId = seasonMemberships.reduce(
               </td>
               {isAdmin && (
                 <td>
-                  <div class="buttons are-small">
+                  <Buttons size="small">
                     <Button
                       color="info"
                       class="manage-members-btn"
@@ -137,7 +138,7 @@ const membershipsBySeasonId = seasonMemberships.reduce(
                     >
                       <Icon icon="fa-trash" />
                     </Button>
-                  </div>
+                  </Buttons>
                 </td>
               )}
             </tr>

@@ -1,6 +1,7 @@
 ---
 import {
   Button,
+  Buttons,
   Card,
   Column,
   Columns,
@@ -8,6 +9,7 @@ import {
   Notification,
   Subtitle,
   Tag,
+  Tags,
   Title,
 } from "astro-bulma";
 import PageLayout from "@layouts/PageLayout.astro";
@@ -20,7 +22,7 @@ const userEnsembles = await getUserEnsembles(user.id);
 ---
 
 <PageLayout title="My Ensembles" pageTitle="My Ensembles">
-  <div slot="action" class="buttons">
+  <Buttons slot="action">
     <Button href="/invite/join" color="light">
       <Icon icon="fa-ticket" />
       <span>Join with Invite Code</span>
@@ -29,7 +31,7 @@ const userEnsembles = await getUserEnsembles(user.id);
       <Icon icon="fa-plus" />
       <span>Create Ensemble</span>
     </Button>
-  </div>
+  </Buttons>
 
   {userEnsembles.length > 0 ? (
     <Columns multiline>
@@ -44,11 +46,11 @@ const userEnsembles = await getUserEnsembles(user.id);
                 {ensemble.description}
               </Subtitle>
             )}
-            <div class="tags mt-2">
+            <Tags class="mt-2">
               <Tag color={ensemble.role === "admin" ? "warning" : "info"}>
                 {ensemble.role === "admin" ? "Ensemble Admin" : "Member"}
               </Tag>
-            </div>
+            </Tags>
             <a
               slot="footer"
               href={`/ensembles/${getEnsembleUrlId(ensemble)}`}

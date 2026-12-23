@@ -1,5 +1,15 @@
 ---
-import { Box, Button, Icon, Modal, Notification, Select, Table, TextInput } from "astro-bulma";
+import {
+  Box,
+  Button,
+  Buttons,
+  Icon,
+  Modal,
+  Notification,
+  Select,
+  Table,
+  TextInput,
+} from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
 import { actionErrorMessage, actionMessage, actionSucceeded } from "@lib/action-result";
@@ -67,7 +77,7 @@ const members = membersData;
   pageSubtitle={`Total Members: ${members.length}`}
   isAdmin
 >
-  <div slot="action" class="buttons">
+  <Buttons slot="action">
     {canAddMembers && (
       <Button color="primary" id="add-member-btn" data-modal-open="add-member-modal">
         <Icon icon="fa-user-plus" />
@@ -86,7 +96,7 @@ const members = membersData;
       <Icon icon="fa-arrow-left" />
       <span>Back to Ensemble</span>
     </Button>
-  </div>
+  </Buttons>
 
   {memberActionError && (
     <Notification color="danger" light>

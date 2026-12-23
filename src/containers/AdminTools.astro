@@ -1,6 +1,6 @@
 ---
 import { ensembleAdminTools } from "@lib/config";
-import { Box, Icon, Title } from "astro-bulma";
+import { Box, IconText, Title } from "astro-bulma";
 
 interface Props {
   canonicalId: string;
@@ -11,10 +11,7 @@ const { canonicalId } = Astro.props;
 
 <Box class="mb-5">
   <Title as="h2" size={5} class="mb-4">
-    <span class="icon-text">
-      <Icon icon="fa-cog" />
-      <span>Admin Tools</span>
-    </span>
+    <IconText icon="fa-cog">Admin Tools</IconText>
   </Title>
 
   <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;">

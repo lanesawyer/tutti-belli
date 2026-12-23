@@ -1,6 +1,7 @@
 ---
 import {
   Button,
+  Buttons,
   Column,
   Columns,
   Icon,
@@ -9,8 +10,8 @@ import {
   Select,
   Table,
   Tag,
-  TextInput,
   Textarea,
+  TextInput,
   Title,
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
@@ -150,10 +151,10 @@ const pastEvents = allEvents.filter((e) => {
                     <td>{formatDuration(event.durationMinutes)}</td>
                     <td>
                       {rsvpOn ? (
-                        <div class="buttons are-small">
+                        <Buttons size="small">
                           {userRsvp === "yes" ? (
                             <>
-                              <span class="tag is-success is-small">Attending</span>
+                              <Tag color="success">Attending</Tag>
                               <form
                                 method="POST"
                                 action={actions.events.rsvp}
@@ -169,7 +170,7 @@ const pastEvents = allEvents.filter((e) => {
                             </>
                           ) : userRsvp === "no" ? (
                             <>
-                              <span class="tag is-danger is-small">Not Attending</span>
+                              <Tag color="danger">Not Attending</Tag>
                               <form
                                 method="POST"
                                 action={actions.events.rsvp}
@@ -211,13 +212,13 @@ const pastEvents = allEvents.filter((e) => {
                               </form>
                             </>
                           )}
-                        </div>
+                        </Buttons>
                       ) : (
                         <span class="has-text-grey-light">—</span>
                       )}
                     </td>
                     <td>
-                      <div class="buttons are-small">
+                      <Buttons size="small">
                         <Button href={`/ensembles/${canonicalId}/events/${event.id}`} color="info">
                           View
                         </Button>
@@ -231,7 +232,7 @@ const pastEvents = allEvents.filter((e) => {
                             <Icon icon="fa-trash" />
                           </Button>
                         )}
-                      </div>
+                      </Buttons>
                     </td>
                   </tr>
                 );

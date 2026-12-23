@@ -1,5 +1,5 @@
 ---
-import { Button } from "astro-bulma";
+import { Button, Buttons, Tag } from "astro-bulma";
 import { actions } from "astro:actions";
 import Avatar from "@components/Avatar.astro";
 import type { getEnsembleMembersWithUsers } from "@lib/ensemble";
@@ -25,14 +25,14 @@ const { member, ensembleId, canonicalId, currentUserId, timeZone, viewAsBlocked 
   <td>{member.name}</td>
   <td>{member.email}</td>
   <td>
-    <span class={`tag ${member.role === "admin" ? "is-warning" : "is-info"}`}>
+    <Tag color={member.role === "admin" ? "warning" : "info"}>
       {member.role === "admin" ? "Admin" : "Member"}
-    </span>
+    </Tag>
   </td>
   <td>{formatZonedDate(member.joinedAt, timeZone)}</td>
   {member.id !== currentUserId && (
     <td>
-      <div class="buttons are-small">
+      <Buttons size="small">
         {viewAsBlocked && !viewAsBlocked.has(member.id) && (
           <form method="POST" action="/view-as" style="display: inline;">
             <input type="hidden" name="userId" value={member.id} />
@@ -71,7 +71,7 @@ const { member, ensembleId, canonicalId, currentUserId, timeZone, viewAsBlocked 
             Remove
           </Button>
         </form>
-      </div>
+      </Buttons>
     </td>
   )}
 </tr>

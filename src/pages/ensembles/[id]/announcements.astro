@@ -2,14 +2,15 @@
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import {
   Button,
+  Buttons,
   Checkbox,
   Icon,
   Modal,
   Notification,
   Table,
   Tag,
-  TextInput,
   Textarea,
+  TextInput,
 } from "astro-bulma";
 import { formatZonedDate } from "@lib/timezone";
 import { actions } from "astro:actions";
@@ -95,7 +96,7 @@ const announcements = await getEnsembleAnnouncements(ensemble.id);
             </td>
             {isAdmin && (
               <td>
-                <div class="buttons are-small">
+                <Buttons size="small">
                   <Button
                     color="warning"
                     class="edit-announcement-btn"
@@ -114,7 +115,7 @@ const announcements = await getEnsembleAnnouncements(ensemble.id);
                   >
                     <Icon icon="fa-trash" />
                   </Button>
-                </div>
+                </Buttons>
               </td>
             )}
           </tr>

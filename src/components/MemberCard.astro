@@ -1,5 +1,5 @@
 ---
-import { Card, Subtitle, Tag, Title } from "astro-bulma";
+import { Card, Subtitle, Tag, Tags, Title } from "astro-bulma";
 import Avatar from "@components/Avatar.astro";
 import { isColor } from "@lib/bulma";
 
@@ -30,7 +30,7 @@ const { name, avatarUrl, parts, groups } = Astro.props;
     </Subtitle>
   )}
   {groups && groups.length > 0 && (
-    <div class="tags are-small is-justify-content-center mt-2">
+    <Tags align="centered" class="mt-2">
       {groups.map((group) => (
         <Tag
           color={isColor(group.color) ? group.color : undefined}
@@ -39,6 +39,6 @@ const { name, avatarUrl, parts, groups } = Astro.props;
           {group.name}
         </Tag>
       ))}
-    </div>
+    </Tags>
   )}
 </Card>
