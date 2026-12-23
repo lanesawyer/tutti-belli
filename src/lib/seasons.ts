@@ -1,15 +1,4 @@
-import {
-  db,
-  eq,
-  and,
-  desc,
-  Season,
-  SeasonMembership,
-  EnsembleMember,
-  Event,
-  User,
-  runBatch,
-} from "@db";
+import { db, eq, and, desc, Season, SeasonMembership, Event, User, runBatch } from "@db";
 
 export async function getEnsembleSeasons(ensembleId: string) {
   return await db
@@ -31,15 +20,6 @@ export async function getSeasonMembershipsWithUsers(ensembleId: string) {
     .innerJoin(Season, eq(SeasonMembership.seasonId, Season.id))
     .innerJoin(User, eq(SeasonMembership.userId, User.id))
     .where(eq(Season.ensembleId, ensembleId))
-    .all();
-}
-
-export async function getEnsembleMembersBasic(ensembleId: string) {
-  return await db
-    .select({ id: User.id, name: User.name, email: User.email })
-    .from(EnsembleMember)
-    .innerJoin(User, eq(EnsembleMember.userId, User.id))
-    .where(eq(EnsembleMember.ensembleId, ensembleId))
     .all();
 }
 

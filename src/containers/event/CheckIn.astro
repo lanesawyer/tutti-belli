@@ -6,6 +6,8 @@ interface Props {
   ensembleId: string;
   eventId: string;
   isAdmin: boolean;
+  /** Only members check in; a site admin looking at someone else's ensemble doesn't. */
+  isMember: boolean;
   isPast: boolean;
   isUserCheckedIn: boolean;
   canCheckIn: boolean;
@@ -21,6 +23,7 @@ const {
   ensembleId,
   eventId,
   isAdmin,
+  isMember,
   isPast,
   isUserCheckedIn,
   canCheckIn,
@@ -46,7 +49,7 @@ const {
     </Notification>
   )}
 
-  {!isPast && !isUserCheckedIn && canCheckIn && (
+  {isMember && !isPast && !isUserCheckedIn && canCheckIn && (
     <form method="POST" action={actions.events.checkIn}>
       <input type="hidden" name="ensembleId" value={ensembleId} />
       <input type="hidden" name="eventId" value={eventId} />
@@ -57,7 +60,7 @@ const {
     </form>
   )}
 
-  {!isPast && !isUserCheckedIn && !canCheckIn && !isAdmin && (
+  {isMember && !isPast && !isUserCheckedIn && !canCheckIn && !isAdmin && (
     <div>
       <Button type="button" size="large" fullwidth disabled>
         <Icon icon="fa-lock" />
@@ -70,14 +73,15 @@ const {
     </div>
   )}
 
-  {!isPast && !isUserCheckedIn && !canCheckIn && isAdmin && (
+  {isMember && !isPast && !isUserCheckedIn && !canCheckIn && isAdmin && (
     <form method="POST" action={actions.events.checkIn}>
       <input type="hidden" name="ensembleId" value={ensembleId} />
       <input type="hidden" name="eventId" value={eventId} />
       <Button type="submit" color="warning" size="large" fullwidth>
         <Icon icon="fa-user-shield" />
-        <span>Admin Check-In (Bypasses Time Window)</span>
+        <span>Admin Check-In</span>
       </Button>
+      <p class="help mt-2 has-text-centered">Works outside the check-in window</p>
     </form>
   )}
 
@@ -90,7 +94,7 @@ const {
     </Notification>
   )}
 
-  {isPast && !isUserCheckedIn && (
+  {isMember && isPast && !isUserCheckedIn && (
     <Notification color="warning">This event has passed and you did not check in.</Notification>
   )}
 </Box>

@@ -1,4 +1,4 @@
-import { db, eq, and, desc, Group, GroupMembership, EnsembleMember, User } from "@db";
+import { db, eq, and, desc, Group, GroupMembership, User } from "@db";
 
 export async function getEnsembleGroups(ensembleId: string) {
   return await db
@@ -21,15 +21,6 @@ export async function getGroupMembershipsWithUsers(ensembleId: string) {
     .innerJoin(User, eq(GroupMembership.userId, User.id))
     .innerJoin(Group, eq(GroupMembership.groupId, Group.id))
     .where(eq(Group.ensembleId, ensembleId))
-    .all();
-}
-
-export async function getEnsembleMembersBasic(ensembleId: string) {
-  return await db
-    .select({ id: User.id, name: User.name, email: User.email })
-    .from(EnsembleMember)
-    .innerJoin(User, eq(EnsembleMember.userId, User.id))
-    .where(eq(EnsembleMember.ensembleId, ensembleId))
     .all();
 }
 

@@ -4,7 +4,6 @@ import {
   createGroup,
   deleteGroup,
   getEnsembleGroups,
-  getEnsembleMembersBasic,
   getGroupMembershipsWithUsers,
   setGroupMemberRole,
   setGroupMember,
@@ -150,16 +149,5 @@ describe("getGroupMembershipsWithUsers", () => {
 
     const memberships = await getGroupMembershipsWithUsers(ensemble.id);
     expect(memberships.map((row) => row.groupId)).not.toContain(other.group.id);
-  });
-});
-
-describe("getEnsembleMembersBasic", () => {
-  it("lists the ensemble's members and nobody else", async () => {
-    const { ensemble, admin, member } = await setup();
-    const other = await setup();
-
-    const members = await getEnsembleMembersBasic(ensemble.id);
-    expect(members.map((row) => row.id).sort()).toEqual([admin.id, member.id].sort());
-    expect(members.map((row) => row.id)).not.toContain(other.member.id);
   });
 });

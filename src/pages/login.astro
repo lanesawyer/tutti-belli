@@ -2,7 +2,8 @@
 import SingleColumnLayout from "@layouts/SingleColumnLayout.astro";
 import { Button, Notification, TextInput, Title } from "astro-bulma";
 import { actions } from "astro:actions";
-import { getRedirectUrl } from "@lib/redirect";
+import { actionErrorMessage, actionUrl, submittedFields } from "@lib/action-result";
+import { getRedirectUrl, redirectQuery } from "@lib/redirect";
 
 const customRedirect = Astro.url.searchParams.get("redirect");
 
@@ -13,15 +14,18 @@ if (Astro.locals.user) {
 
 const result = Astro.getActionResult(actions.auth.login);
 
+const email = (await submittedFields(Astro.request)).email?.[0] ?? "";
+const registerUrl = `/register${redirectQuery(customRedirect)}`;
+
 let error = "";
 let unverifiedEmail = "";
 
 if (result?.error) {
-  const msg = result.error.message ?? "";
+  const msg = actionErrorMessage(result.error);
   if (msg.startsWith("unverified:")) {
     unverifiedEmail = msg.slice("unverified:".length);
   } else {
-    error = msg || "An error occurred. Please try again.";
+    error = msg;
   }
 } else if (result?.data) {
   return Astro.redirect(result.data.redirectUrl);
@@ -37,7 +41,9 @@ if (result?.error) {
         <strong>Email not verified.</strong> Please check your inbox for a verification link.
       </p>
       <p class="mt-2 is-size-7">
-        <a href={`/resend-verification?email=${encodeURIComponent(unverifiedEmail)}`}>
+        <a
+          href={`/resend-verification${redirectQuery(customRedirect, { email: unverifiedEmail })}`}
+        >
           Resend verification email
         </a>
       </p>
@@ -50,13 +56,14 @@ if (result?.error) {
     </Notification>
   )}
 
-  <form method="POST" action={actions.auth.login}>
+  <form method="POST" action={actionUrl(actions.auth.login, { redirect: customRedirect })}>
     {customRedirect && <input type="hidden" name="redirect" value={customRedirect} />}
     <TextInput
       name="email"
       label="Email"
       type="email"
       placeholder="you@example.com"
+      value={email}
       iconLeft="fa-envelope"
       required
     />
@@ -84,7 +91,7 @@ if (result?.error) {
       <a href="/forgot-password">Forgot your password?</a>
     </p>
     <p class="mt-2">
-      Don't have an account? <a href="/register">Sign up</a>
+      Don't have an account? <a href={registerUrl}>Sign up</a>
     </p>
   </div>
 </SingleColumnLayout>

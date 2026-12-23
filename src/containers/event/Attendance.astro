@@ -25,7 +25,7 @@ const rsvpByUserId = new Map(rsvpRecords.map((r) => [r.userId, r.response as "ye
 
 const rsvpYesCount = rsvpRecords.filter((r) => r.response === "yes").length;
 const rsvpNoCount = rsvpRecords.filter((r) => r.response === "no").length;
-const rsvpNoResponseCount = allMembers.length - rsvpYesCount - rsvpNoCount;
+const rsvpNoResponseCount = allMembers.filter((m) => !rsvpByUserId.has(m.id)).length;
 ---
 
 <Box>
@@ -53,100 +53,102 @@ const rsvpNoResponseCount = allMembers.length - rsvpYesCount - rsvpNoCount;
   )}
 
   {allMembers.length > 0 ? (
-    <table class="table is-fullwidth is-striped is-size-7">
-      <thead>
-        <tr>
-          <th>Name</th>
-          {rsvpOn && <th>RSVP</th>}
-          <th>Checked In</th>
-          <th>Method</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {allMembers.map((member) => {
-          const attendance = attendanceByUserId.get(member.id);
-          const memberRsvp = rsvpByUserId.get(member.id) ?? null;
-          return (
-            <tr>
-              <td>{member.name}</td>
-              {rsvpOn && (
+    <div class="table-container">
+      <table class="table is-fullwidth is-striped is-size-7">
+        <thead>
+          <tr>
+            <th>Name</th>
+            {rsvpOn && <th>RSVP</th>}
+            <th>Checked In</th>
+            <th>Method</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {allMembers.map((member) => {
+            const attendance = attendanceByUserId.get(member.id);
+            const memberRsvp = rsvpByUserId.get(member.id) ?? null;
+            return (
+              <tr>
+                <td>{member.name}</td>
+                {rsvpOn && (
+                  <td>
+                    {memberRsvp === "yes" ? (
+                      <Tag color="success" size="small">
+                        Yes
+                      </Tag>
+                    ) : memberRsvp === "no" ? (
+                      <Tag color="danger" size="small">
+                        No
+                      </Tag>
+                    ) : (
+                      <span class="has-text-grey-light">—</span>
+                    )}
+                  </td>
+                )}
                 <td>
-                  {memberRsvp === "yes" ? (
-                    <Tag color="success" size="small">
-                      Yes
-                    </Tag>
-                  ) : memberRsvp === "no" ? (
-                    <Tag color="danger" size="small">
-                      No
+                  {attendance ? (
+                    formatZonedTime(new Date(attendance.checkedInAt), timeZone)
+                  ) : (
+                    <span class="has-text-grey-light">—</span>
+                  )}
+                </td>
+                <td>
+                  {attendance ? (
+                    <Tag
+                      size="small"
+                      color={
+                        attendance.checkedInMethod === "qr"
+                          ? "success"
+                          : attendance.checkedInMethod === "manual"
+                            ? "info"
+                            : "warning"
+                      }
+                    >
+                      {attendance.checkedInMethod === "qr"
+                        ? "QR Scan"
+                        : attendance.checkedInMethod === "manual"
+                          ? "Manual"
+                          : "Admin"}
                     </Tag>
                   ) : (
                     <span class="has-text-grey-light">—</span>
                   )}
                 </td>
-              )}
-              <td>
-                {attendance ? (
-                  formatZonedTime(new Date(attendance.checkedInAt), timeZone)
-                ) : (
-                  <span class="has-text-grey-light">—</span>
-                )}
-              </td>
-              <td>
-                {attendance ? (
-                  <Tag
-                    size="small"
-                    color={
-                      attendance.checkedInMethod === "qr"
-                        ? "success"
-                        : attendance.checkedInMethod === "manual"
-                          ? "info"
-                          : "warning"
-                    }
-                  >
-                    {attendance.checkedInMethod === "qr"
-                      ? "QR Scan"
-                      : attendance.checkedInMethod === "manual"
-                        ? "Manual"
-                        : "Admin"}
-                  </Tag>
-                ) : (
-                  <span class="has-text-grey-light">—</span>
-                )}
-              </td>
-              <td>
-                {attendance ? (
-                  <form
-                    method="POST"
-                    action={actions.events.removeAttendance}
-                    style="display: inline;"
-                  >
-                    <input type="hidden" name="ensembleId" value={ensembleId} />
-                    <input type="hidden" name="attendanceId" value={attendance.id} />
-                    <Button type="submit" color="danger" size="small">
-                      Remove
-                    </Button>
-                  </form>
-                ) : (
-                  <form
-                    method="POST"
-                    action={actions.events.addAttendance}
-                    style="display: inline;"
-                  >
-                    <input type="hidden" name="ensembleId" value={ensembleId} />
-                    <input type="hidden" name="eventId" value={eventId} />
-                    <input type="hidden" name="userId" value={member.id} />
-                    <Button type="submit" color="success" size="small">
-                      Mark Present
-                    </Button>
-                  </form>
-                )}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+                <td>
+                  {attendance ? (
+                    <form
+                      method="POST"
+                      action={actions.events.removeAttendance}
+                      style="display: inline;"
+                    >
+                      <input type="hidden" name="ensembleId" value={ensembleId} />
+                      <input type="hidden" name="attendanceId" value={attendance.id} />
+                      <Button type="submit" color="danger" size="small">
+                        Remove
+                      </Button>
+                    </form>
+                  ) : (
+                    <form
+                      method="POST"
+                      action={actions.events.addAttendance}
+                      style="display: inline;"
+                    >
+                      <input type="hidden" name="ensembleId" value={ensembleId} />
+                      <input type="hidden" name="eventId" value={eventId} />
+                      <input type="hidden" name="userId" value={member.id} />
+                      <Button type="submit" color="success" size="small">
+                        Mark Present
+                      </Button>
+                    </form>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   ) : (
     <Notification color="info" light>
       No members found for this event.
