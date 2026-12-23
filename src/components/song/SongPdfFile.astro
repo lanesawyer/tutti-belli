@@ -9,17 +9,17 @@ interface Props {
   name: string;
   category: string;
   uploaderName: string;
-  uploadedAt: string | Date;
+  uploadedOn: string;
   ensembleId: string;
   isAdmin: boolean;
 }
 
-const { id, name, category, uploaderName, uploadedAt, ensembleId, isAdmin } = Astro.props;
+const { id, name, category, uploaderName, uploadedOn, ensembleId, isAdmin } = Astro.props;
 ---
 
 <Box class="mb-3">
   <div class="mb-2">
-    <SongFileHeader {name} {category} {uploaderName} {uploadedAt}>
+    <SongFileHeader {name} {category} {uploaderName} {uploadedOn}>
       <Button href={`/files/${id}`} size="small" title="Download">
         <Icon icon="fa-download" size="small" />
       </Button>

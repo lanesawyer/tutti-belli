@@ -9,12 +9,12 @@ interface Props {
   name: string;
   category: string;
   uploaderName: string;
-  uploadedAt: string | Date;
+  uploadedOn: string;
   /** When true, renders the name as a link (for external URLs) */
   href?: string;
 }
 
-const { name, category, uploaderName, uploadedAt, href } = Astro.props;
+const { name, category, uploaderName, uploadedOn, href } = Astro.props;
 ---
 
 <div class="is-flex is-align-items-center" style="gap: 0.75rem;">
@@ -43,7 +43,7 @@ const { name, category, uploaderName, uploadedAt, href } = Astro.props;
     </span>
   )}
   <span class="has-text-grey is-size-7" style="flex-shrink:0; white-space:nowrap;">
-    {uploaderName} &middot; {new Date(uploadedAt).toLocaleDateString()}
+    {uploaderName} &middot; {uploadedOn}
   </span>
   <div class="is-flex is-align-items-center" style="gap: 0.5rem; flex-shrink: 0;">
     <slot />
