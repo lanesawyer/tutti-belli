@@ -1,0 +1,28 @@
+---
+/**
+ * What was wrong with a form in a dialog, when it was the one rejected. Put it in the dialog: the
+ * page then opens it again with the form as it was sent (`src/lib/fill-form.ts`).
+ */
+import { Notification } from "astro-bulma";
+import type { RejectedForm } from "@lib/action-result";
+
+interface Props {
+  /** The form's id */
+  form: string;
+  rejected?: RejectedForm | null;
+}
+
+const { form, rejected } = Astro.props;
+---
+
+{rejected?.form === form && (
+  <Notification
+    color="danger"
+    light
+    class="mb-4"
+    data-rejected-form={form}
+    data-fields={JSON.stringify(rejected.fields)}
+  >
+    {rejected.error}
+  </Notification>
+)}

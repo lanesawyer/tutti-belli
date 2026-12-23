@@ -29,22 +29,28 @@ function formById(id: string | undefined): HTMLFormElement | null {
 /**
  * Lets a button fill in a form before its dialog opens, so one dialog can serve every row:
  * `data-fill-form="<form id>"` and `data-fields={JSON.stringify({ songId: [song.id], … })}`,
- * usually next to `data-modal-open`.
+ * usually next to `data-modal-open`. An element of the dialog with `data-field-text="<field>"` shows
+ * that field's value, to say which record it is about.
  */
 export function installFillFormHandler(doc: Document) {
   doc.addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLElement>("[data-fill-form]");
     const form = formById(button?.dataset.fillForm);
     if (!button || !form) return;
-    fillForm(form, JSON.parse(button.dataset.fields || "{}"));
+    const fields: Record<string, string[]> = JSON.parse(button.dataset.fields || "{}");
+    fillForm(form, fields);
+    const modal = form.closest(".modal");
+    for (const el of modal?.querySelectorAll<HTMLElement>("[data-field-text]") ?? []) {
+      el.textContent = fields[el.dataset.fieldText!]?.[0] ?? "";
+    }
     // What was wrong with the last thing sent doesn't apply to another record.
-    form.closest(".modal")?.querySelector("[data-form-error]")?.remove();
+    modal?.querySelector("[data-rejected-form]")?.remove();
   });
 }
 
 /**
- * Opens a rejected form again as it was sent. The page renders an element with
- * `data-rejected-form="<form id>"` and `data-fields` from `submittedFields`.
+ * Opens a rejected form again as it was sent, from the `data-rejected-form="<form id>"` and
+ * `data-fields` of the `FormError` in its dialog.
  */
 export function reopenRejectedForm() {
   const rejected = document.querySelector<HTMLElement>("[data-rejected-form]");

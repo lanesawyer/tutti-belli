@@ -6,6 +6,7 @@ import {
   actionMessage,
   actionSucceeded,
   actionUrl,
+  rejectedForm,
   submittedFields,
 } from "@lib/action-result";
 
@@ -116,5 +117,38 @@ describe("submittedFields", () => {
 
   it("is empty for a GET", async () => {
     expect(await submittedFields(new Request("http://x.test"))).toEqual({});
+  });
+});
+
+describe("rejectedForm", () => {
+  const add = "add" as never;
+  const edit = "edit" as never;
+  const page = (failed: unknown, fields: Record<string, string> = {}) => {
+    const body = new URLSearchParams(fields);
+    const error = new ActionError({ code: "CONFLICT", message: "Taken." });
+    return {
+      request: new Request("http://localhost/parts", { method: "POST", body }),
+      getActionResult: (asked: unknown) => (asked === failed ? { error } : undefined),
+    } as never;
+  };
+
+  it("says which form failed, why, and what it sent", async () => {
+    const astro = page(edit, { partId: "p1", name: "Alto" });
+    const rejected = await rejectedForm(astro, { addForm: add, editForm: edit });
+    expect(rejected).toEqual({
+      form: "editForm",
+      error: "Taken.",
+      fields: { partId: ["p1"], name: ["Alto"] },
+    });
+    // The dialog shows the error, so the page doesn't repeat it.
+    expect(actionMessage(astro, [[edit, "Saved."]], rejected)).toEqual({ message: "" });
+  });
+
+  it("is null when nothing failed, or something else did", async () => {
+    expect(await rejectedForm(page(null), { addForm: add })).toBeNull();
+    const astro = page(edit);
+    const rejected = await rejectedForm(astro, { addForm: add });
+    expect(rejected).toBeNull();
+    expect(actionMessage(astro, [[edit, "Saved."]], rejected).message).toBe("Taken.");
   });
 });

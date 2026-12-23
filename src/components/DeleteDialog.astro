@@ -1,0 +1,38 @@
+---
+/**
+ * Asks before deleting a row of a list. The row's button fills it in, with the record's ID and its
+ * name to show: `data-fill-form="deleteForm"` and
+ * `data-fields={JSON.stringify({ partId: [part.id], name: [part.name] })}`. The slot is for
+ * anything else to know before deleting.
+ */
+import type { HTMLAttributes } from "astro/types";
+import FormDialog from "@components/FormDialog.astro";
+
+interface Props {
+  id?: string;
+  title: string;
+  action: HTMLAttributes<"form">["action"];
+  ensembleId: string;
+  /** The action's field for the record's ID, such as `partId` */
+  idField: string;
+}
+
+const { id = "delete-modal", title, action, ensembleId, idField } = Astro.props;
+---
+
+<FormDialog
+  {id}
+  {title}
+  formId="deleteForm"
+  {action}
+  {ensembleId}
+  submitLabel="Delete"
+  submitColor="danger"
+>
+  <input type="hidden" name={idField} />
+  <p>
+    Are you sure you want to delete <strong data-field-text="name"></strong>? This action cannot be
+    undone.
+  </p>
+  <slot />
+</FormDialog>

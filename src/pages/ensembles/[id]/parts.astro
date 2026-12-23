@@ -1,8 +1,10 @@
 ---
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
-import { Button, Buttons, Icon, Modal, Notification, Table, TextInput } from "astro-bulma";
+import DeleteDialog from "@components/DeleteDialog.astro";
+import FormDialog from "@components/FormDialog.astro";
+import { Button, Buttons, Icon, Notification, Table, TextInput } from "astro-bulma";
 import { actions } from "astro:actions";
-import { actionMessage } from "@lib/action-result";
+import { actionMessage, rejectedForm } from "@lib/action-result";
 import { loadEnsemblePage, getEnsembleParts } from "@lib/ensemble";
 const user = Astro.locals.user!;
 
@@ -14,11 +16,19 @@ const page = await loadEnsemblePage(
 if (page.response) return page.response;
 const { ensemble, canonicalId, isAdmin } = page;
 
-const { message, messageType } = actionMessage(Astro, [
-  [actions.parts.add, "Part added successfully!"],
-  [actions.parts.edit, "Part updated successfully!"],
-  [actions.parts.delete, "Part deleted."],
-]);
+const rejected = await rejectedForm(Astro, {
+  addForm: actions.parts.add,
+  editForm: actions.parts.edit,
+});
+const { message, messageType } = actionMessage(
+  Astro,
+  [
+    [actions.parts.add, "Part added successfully!"],
+    [actions.parts.edit, "Part updated successfully!"],
+    [actions.parts.delete, "Part deleted."],
+  ],
+  rejected,
+);
 
 const parts = await getEnsembleParts(ensemble.id);
 parts.sort((a, b) => a.sortOrder - b.sortOrder);
@@ -65,20 +75,23 @@ const nextSortOrder = parts.length > 0 ? Math.max(...parts.map((p) => p.sortOrde
               <Buttons size="small">
                 <Button
                   color="info"
-                  class="edit-part-btn"
                   aria-label={`Edit ${part.name}`}
-                  data-part-id={part.id}
-                  data-part-name={part.name}
-                  data-part-sort-order={part.sortOrder}
+                  data-modal-open="edit-modal"
+                  data-fill-form="editForm"
+                  data-fields={JSON.stringify({
+                    partId: [part.id],
+                    name: [part.name],
+                    sortOrder: [String(part.sortOrder)],
+                  })}
                 >
                   <Icon icon="fa-edit" />
                 </Button>
                 <Button
                   color="danger"
-                  class="delete-part-btn"
                   aria-label={`Delete ${part.name}`}
-                  data-part-id={part.id}
-                  data-part-name={part.name}
+                  data-modal-open="delete-modal"
+                  data-fill-form="deleteForm"
+                  data-fields={JSON.stringify({ partId: [part.id], name: [part.name] })}
                 >
                   <Icon icon="fa-trash" />
                 </Button>
@@ -91,111 +104,61 @@ const nextSortOrder = parts.length > 0 ? Math.max(...parts.map((p) => p.sortOrde
   )}
 
   <Fragment slot="modals">
-    <!-- Add Part Modal -->
-    <Modal id="add-modal" title="Add Part">
-      <form id="addForm" method="POST" action={actions.parts.add}>
-        <input type="hidden" name="ensembleId" value={ensemble.id} />
+    <FormDialog
+      id="add-modal"
+      title="Add Part"
+      formId="addForm"
+      action={actions.parts.add}
+      ensembleId={ensemble.id}
+      submitLabel="Add Part"
+      {rejected}
+    >
+      <TextInput
+        name="name"
+        id="add-name"
+        label="Part Name *"
+        placeholder="e.g., Soprano, Alto, Tenor"
+        required
+      />
+      <TextInput
+        name="sortOrder"
+        id="add-sortOrder"
+        label="Sort Order"
+        type="number"
+        value={nextSortOrder}
+        min="0"
+        help="Lower numbers appear first in lists."
+      />
+    </FormDialog>
 
-        <TextInput
-          name="name"
-          id="add-name"
-          label="Part Name *"
-          placeholder="e.g., Soprano, Alto, Tenor"
-          required
-        />
-        <TextInput
-          name="sortOrder"
-          id="add-sortOrder"
-          label="Sort Order"
-          type="number"
-          value={nextSortOrder}
-          min="0"
-          help="Lower numbers appear first in lists."
-        />
-      </form>
+    <FormDialog
+      id="edit-modal"
+      title="Edit Part"
+      formId="editForm"
+      action={actions.parts.edit}
+      ensembleId={ensemble.id}
+      submitLabel="Save Changes"
+      {rejected}
+    >
+      <input type="hidden" name="partId" />
+      <TextInput name="name" id="edit-name" label="Part Name *" required />
+      <TextInput
+        name="sortOrder"
+        id="edit-sortOrder"
+        label="Sort Order"
+        type="number"
+        min="0"
+        help="Lower numbers appear first in lists."
+      />
+    </FormDialog>
 
-      <div slot="footer">
-        <Button type="submit" form="addForm" color="primary">
-          Add Part
-        </Button>
-        <Button type="button" data-modal-close>
-          Cancel
-        </Button>
-      </div>
-    </Modal>
-
-    <!-- Edit Part Modal -->
-    <Modal id="edit-modal" title="Edit Part">
-      <form id="editForm" method="POST" action={actions.parts.edit}>
-        <input type="hidden" name="ensembleId" value={ensemble.id} />
-        <input type="hidden" name="partId" id="edit-part-id" />
-
-        <TextInput name="name" id="edit-name" label="Part Name *" required />
-        <TextInput
-          name="sortOrder"
-          id="edit-sortOrder"
-          label="Sort Order"
-          type="number"
-          min="0"
-          help="Lower numbers appear first in lists."
-        />
-      </form>
-
-      <div slot="footer">
-        <Button type="submit" form="editForm" color="primary">
-          Save Changes
-        </Button>
-        <Button type="button" data-modal-close>
-          Cancel
-        </Button>
-      </div>
-    </Modal>
-
-    <!-- Delete Confirmation Modal -->
-    <Modal id="delete-modal" title="Delete Part">
-      <p>
-        Are you sure you want to delete <strong id="delete-part-name"></strong>?
-      </p>
+    <DeleteDialog
+      title="Delete Part"
+      action={actions.parts.delete}
+      ensembleId={ensemble.id}
+      idField="partId"
+    >
       <p class="mt-2 has-text-grey">Parts with assigned members cannot be deleted.</p>
-      <form id="deleteForm" method="POST" action={actions.parts.delete}>
-        <input type="hidden" name="ensembleId" value={ensemble.id} />
-        <input type="hidden" name="partId" id="delete-part-id" />
-      </form>
-
-      <div slot="footer">
-        <Button type="submit" form="deleteForm" color="danger">
-          Delete
-        </Button>
-        <Button type="button" data-modal-close>
-          Cancel
-        </Button>
-      </div>
-    </Modal>
-
-    <script>
-      document.addEventListener("astro:page-load", () => {
-        document.querySelectorAll(".edit-part-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            (document.getElementById("edit-part-id") as HTMLInputElement).value =
-              btn.getAttribute("data-part-id") ?? "";
-            (document.getElementById("edit-name") as HTMLInputElement).value =
-              btn.getAttribute("data-part-name") ?? "";
-            (document.getElementById("edit-sortOrder") as HTMLInputElement).value =
-              btn.getAttribute("data-part-sort-order") ?? "";
-            document.getElementById("edit-modal")?.classList.add("is-active");
-          });
-        });
-
-        document.querySelectorAll(".delete-part-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            (document.getElementById("delete-part-id") as HTMLInputElement).value =
-              btn.getAttribute("data-part-id") ?? "";
-            document.getElementById("delete-part-name")!.textContent =
-              btn.getAttribute("data-part-name");
-            document.getElementById("delete-modal")?.classList.add("is-active");
-          });
-        });
-      });
-    </script>
+    </DeleteDialog>
   </Fragment>
 </EnsemblePageLayout>

@@ -1,0 +1,54 @@
+---
+/**
+ * A dialog around one form: the fields go in the slot, the buttons are below them. To edit a row
+ * of a list, fill it in from the row's button with `data-fill-form` (`src/lib/fill-form.ts`).
+ * Any other attribute, such as `data-submit-once`, goes on the form.
+ */
+import type { HTMLAttributes } from "astro/types";
+import { Button, Buttons, Icon, Modal } from "astro-bulma";
+import FormError from "@components/FormError.astro";
+import type { RejectedForm } from "@lib/action-result";
+
+interface Props extends Omit<HTMLAttributes<"form">, "id" | "title" | "method"> {
+  id: string;
+  title: string;
+  formId: string;
+  /** Sent along as a hidden field: every action on an ensemble's records checks it */
+  ensembleId?: string;
+  submitLabel: string;
+  submitColor?: "primary" | "danger";
+  submitIcon?: string;
+  /** From `rejectedForm`, to open the dialog again with what was sent */
+  rejected?: RejectedForm | null;
+}
+
+const {
+  id,
+  title,
+  formId,
+  ensembleId,
+  submitLabel,
+  submitColor = "primary",
+  submitIcon,
+  rejected,
+  ...form
+} = Astro.props;
+---
+
+<Modal {id} {title}>
+  <FormError form={formId} {rejected} />
+  <form id={formId} method="POST" {...form}>
+    {ensembleId && <input type="hidden" name="ensembleId" value={ensembleId} />}
+    <slot />
+  </form>
+
+  <Buttons slot="footer">
+    <Button type="submit" form={formId} color={submitColor}>
+      {submitIcon && <Icon icon={submitIcon} />}
+      <span>{submitLabel}</span>
+    </Button>
+    <Button type="button" data-modal-close>
+      Cancel
+    </Button>
+  </Buttons>
+</Modal>
