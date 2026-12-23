@@ -2,6 +2,7 @@
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { Table, Modal, Button, Icon, TextInput, Notification } from "astro-bulma";
 import { actions } from "astro:actions";
+import { actionMessage } from "@lib/action-result";
 import { loadEnsemblePage, getEnsembleParts } from "@lib/ensemble";
 const user = Astro.locals.user!;
 
@@ -13,38 +14,11 @@ const page = await loadEnsemblePage(
 if (page.response) return page.response;
 const { ensemble, canonicalId, isAdmin } = page;
 
-const addResult = Astro.getActionResult(actions.parts.add);
-const editResult = Astro.getActionResult(actions.parts.edit);
-const deleteResult = Astro.getActionResult(actions.parts.delete);
-
-let message = "";
-let messageType: "success" | "danger" | undefined;
-
-if (addResult) {
-  if (addResult.error) {
-    message = addResult.error.message ?? "Failed to add part.";
-    messageType = "danger";
-  } else {
-    message = "Part added successfully!";
-    messageType = "success";
-  }
-} else if (editResult) {
-  if (editResult.error) {
-    message = editResult.error.message ?? "Failed to update part.";
-    messageType = "danger";
-  } else {
-    message = "Part updated successfully!";
-    messageType = "success";
-  }
-} else if (deleteResult) {
-  if (deleteResult.error) {
-    message = deleteResult.error.message ?? "Failed to delete part.";
-    messageType = "danger";
-  } else {
-    message = "Part deleted.";
-    messageType = "success";
-  }
-}
+const { message, messageType } = actionMessage(Astro, [
+  [actions.parts.add, "Part added successfully!"],
+  [actions.parts.edit, "Part updated successfully!"],
+  [actions.parts.delete, "Part deleted."],
+]);
 
 const parts = await getEnsembleParts(ensemble.id);
 parts.sort((a, b) => a.sortOrder - b.sortOrder);

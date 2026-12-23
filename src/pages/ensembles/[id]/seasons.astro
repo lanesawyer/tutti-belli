@@ -1,4 +1,5 @@
 ---
+import { actionMessage } from "@lib/action-result";
 import {
   Button,
   Checkbox,
@@ -31,32 +32,11 @@ const page = await loadEnsemblePage(user, {
 if (page.response) return page.response;
 const { ensemble, canonicalId, isAdmin } = page;
 
-const createResult = Astro.getActionResult(actions.seasons.create);
-const updateResult = Astro.getActionResult(actions.seasons.update);
-const deleteResult = Astro.getActionResult(actions.seasons.delete);
-
-let message = "";
-let messageType: "success" | "danger" | undefined;
-
-if (createResult?.error) {
-  message = createResult.error.message ?? "Failed to create season.";
-  messageType = "danger";
-} else if (createResult) {
-  message = "Season created successfully!";
-  messageType = "success";
-} else if (updateResult?.error) {
-  message = updateResult.error.message ?? "Failed to update season.";
-  messageType = "danger";
-} else if (updateResult) {
-  message = "Season updated successfully!";
-  messageType = "success";
-} else if (deleteResult?.error) {
-  message = deleteResult.error.message ?? "Failed to delete season.";
-  messageType = "danger";
-} else if (deleteResult) {
-  message = "Season deleted successfully!";
-  messageType = "success";
-}
+const { message, messageType } = actionMessage(Astro, [
+  [actions.seasons.create, "Season created successfully!"],
+  [actions.seasons.update, "Season updated successfully!"],
+  [actions.seasons.delete, "Season deleted successfully!"],
+]);
 
 const seasons = await getEnsembleSeasons(ensemble.id);
 const allMembers = await getEnsembleMembersBasic(ensemble.id);

@@ -126,3 +126,15 @@ test("admin can add a song to the rehearsal plan with practice minutes", async (
   await expect(page.locator("body")).not.toContainText("The ensemble lost the beat");
   await expect(page.locator("td").filter({ hasText: "15 min" }).first()).toBeVisible();
 });
+
+test("a rejected event edit is shown as an error in plain words", async ({ page }) => {
+  await navigateToRehearsalEvent(page);
+  await page.click("#edit-event-btn");
+  await page.locator("#edit-duration").evaluate((el) => el.removeAttribute("min"));
+  await page.fill("#edit-duration", "5");
+  await page.locator('#edit-modal button[type="submit"]').click();
+
+  const error = page.locator(".notification.is-danger");
+  await expect(error).toContainText("Duration minutes");
+  await expect(error).not.toContainText("{");
+});

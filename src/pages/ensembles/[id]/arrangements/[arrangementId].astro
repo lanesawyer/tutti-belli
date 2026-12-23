@@ -6,6 +6,7 @@ import ArrangementFilePicker from "@components/ArrangementFilePicker.astro";
 import ArrangementFiles from "@components/ArrangementFiles.astro";
 import Disclosure from "@components/Disclosure.astro";
 import { actions } from "astro:actions";
+import { actionMessage, actionSucceeded } from "@lib/action-result";
 import { getEnsembleParts, loadEnsemblePage } from "@lib/ensemble";
 import { formatRuntime } from "@lib/songs";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
@@ -49,36 +50,22 @@ if (approveResult && !approveResult.error) {
   return Astro.redirect(`/ensembles/${canonicalId}/songs/${approveResult.data.songId}`);
 }
 
-const commentResult = Astro.getActionResult(actions.arrangements.comment);
-const declineResult = Astro.getActionResult(actions.arrangements.decline);
-const reopenResult = Astro.getActionResult(actions.arrangements.reopen);
-const updateResult = Astro.getActionResult(actions.arrangements.update);
-if ([commentResult, declineResult, reopenResult, updateResult].some((r) => r && !r.error)) {
-  return Astro.redirect(Astro.url.pathname);
-}
+const changes = [
+  actions.arrangements.comment,
+  actions.arrangements.decline,
+  actions.arrangements.reopen,
+  actions.arrangements.update,
+];
+if (actionSucceeded(Astro, changes)) return Astro.redirect(Astro.url.pathname);
 
-let message = Astro.url.searchParams.get("uploadError") ?? "";
-let messageType: "success" | "danger" | undefined = message ? "danger" : undefined;
-
-if (approveResult?.error) {
-  message = approveResult.error.message ?? "Failed to approve arrangement.";
-  messageType = "danger";
-} else if (declineResult?.error) {
-  message = declineResult.error.message ?? "Failed to decline arrangement.";
-  messageType = "danger";
-} else if (reopenResult?.error) {
-  message = reopenResult.error.message ?? "Failed to reopen arrangement.";
-  messageType = "danger";
-} else if (updateResult?.error) {
-  message = updateResult.error.message ?? "Failed to save the details.";
-  messageType = "danger";
-} else if (deleteResult?.error) {
-  message = deleteResult.error.message ?? "Failed to delete arrangement.";
-  messageType = "danger";
-} else if (commentResult?.error) {
-  message = commentResult.error.message ?? "Failed to post comment.";
-  messageType = "danger";
-}
+const { message: actionError } = actionMessage(
+  Astro,
+  [...changes, actions.arrangements.approve, actions.arrangements.delete].map(
+    (action) => [action, null] as const,
+  ),
+);
+const message = actionError || (Astro.url.searchParams.get("uploadError") ?? "");
+const messageType = message ? "danger" : undefined;
 ---
 
 <EnsemblePageLayout

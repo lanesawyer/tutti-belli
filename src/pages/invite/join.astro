@@ -12,6 +12,7 @@ import {
 } from "astro-bulma";
 import SingleColumnLayout from "@layouts/SingleColumnLayout.astro";
 import { actions } from "astro:actions";
+import { actionErrorMessage, submittedFields } from "@lib/action-result";
 import { getEnsembleByInviteCode } from "@lib/ensemble";
 import { APP_NAME } from "@lib/config";
 
@@ -22,9 +23,12 @@ if (result && !result.error) {
   return Astro.redirect(`/ensembles/${result.data.ensembleId}?joined=pending`);
 }
 
-const error = result?.error?.message ?? "";
+const error = result?.error ? actionErrorMessage(result.error) : "";
 
-const codeParam = Astro.url.searchParams.get("code");
+// After a failed join the code is only in the form that was sent. Without it there would be no
+// code of conduct to agree to, and the next try would fail the same way.
+const codeParam =
+  Astro.url.searchParams.get("code") ?? (await submittedFields(Astro.request)).code?.[0]?.trim();
 const ensemble = codeParam ? await getEnsembleByInviteCode(codeParam) : null;
 ---
 

@@ -16,6 +16,7 @@ import {
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
+import { actionMessage } from "@lib/action-result";
 import {
   loadEnsemblePage,
   getActiveSeasonForEnsemble,
@@ -33,51 +34,13 @@ const page = await loadEnsemblePage(
 if (page.response) return page.response;
 const { ensemble, canonicalId, isAdmin } = page;
 
-// Action results
-const createResult = Astro.getActionResult(actions.tasks.createTask);
-const editResult = Astro.getActionResult(actions.tasks.editTask);
-const deleteResult = Astro.getActionResult(actions.tasks.deleteTask);
-const markCompleteResult = Astro.getActionResult(actions.tasks.markComplete);
-const markIncompleteResult = Astro.getActionResult(actions.tasks.markIncomplete);
-
-let message = "";
-let messageType: "success" | "danger" | undefined;
-
-if (createResult) {
-  if (createResult.error) {
-    message = createResult.error.message ?? "Failed to create task.";
-    messageType = "danger";
-  } else {
-    message = "Task created successfully!";
-    messageType = "success";
-  }
-} else if (editResult) {
-  if (editResult.error) {
-    message = editResult.error.message ?? "Failed to update task.";
-    messageType = "danger";
-  } else {
-    message = "Task updated successfully!";
-    messageType = "success";
-  }
-} else if (deleteResult) {
-  if (deleteResult.error) {
-    message = deleteResult.error.message ?? "Failed to delete task.";
-    messageType = "danger";
-  } else {
-    message = "Task deleted.";
-    messageType = "success";
-  }
-} else if (markCompleteResult) {
-  if (markCompleteResult.error) {
-    message = markCompleteResult.error.message ?? "Failed to mark task complete.";
-    messageType = "danger";
-  }
-} else if (markIncompleteResult) {
-  if (markIncompleteResult.error) {
-    message = markIncompleteResult.error.message ?? "Failed to mark task incomplete.";
-    messageType = "danger";
-  }
-}
+const { message, messageType } = actionMessage(Astro, [
+  [actions.tasks.createTask, "Task created successfully!"],
+  [actions.tasks.editTask, "Task updated successfully!"],
+  [actions.tasks.deleteTask, "Task deleted."],
+  [actions.tasks.markComplete, null],
+  [actions.tasks.markIncomplete, null],
+]);
 
 const currentSeason = await getActiveSeasonForEnsemble(ensemble.id);
 
