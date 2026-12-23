@@ -196,7 +196,7 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
       <div class="level-item">
         <div class="buttons">
           {isAdmin && (
-            <Button color="warning" id="edit-event-btn">
+            <Button color="warning" id="edit-event-btn" data-modal-open="edit-modal">
               <Icon icon="fa-edit" />
               <span>Edit Event</span>
             </Button>
@@ -291,21 +291,8 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
 
   <script>
     document.addEventListener("astro:page-load", () => {
-      const editModal = document.getElementById("edit-modal");
-      const editBtn = document.getElementById("edit-event-btn");
-      const closeEditModal = document.getElementById("close-edit-modal");
-      const cancelEdit = document.getElementById("cancel-edit");
-
       const checkInUrl = document.querySelector<HTMLInputElement>('input[name="checkInUrl"]');
       checkInUrl?.addEventListener("click", () => checkInUrl.select());
-
-      const openEditModal = () => editModal?.classList.add("is-active");
-      const closeModal = () => editModal?.classList.remove("is-active");
-
-      editBtn?.addEventListener("click", openEditModal);
-      closeEditModal?.addEventListener("click", closeModal);
-      cancelEdit?.addEventListener("click", closeModal);
-      editModal?.querySelector(".modal-background")?.addEventListener("click", closeModal);
 
       // Edit entry modal
       const entryModal = document.getElementById("edit-entry-modal");
@@ -323,8 +310,6 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
           "edit-entry-notes",
         ) as HTMLTextAreaElement | null;
 
-        const closeEntryModal = () => entryModal.classList.remove("is-active");
-
         document.querySelectorAll(".edit-entry-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             const el = btn as HTMLElement;
@@ -337,11 +322,6 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
             if (notesTextarea) notesTextarea.value = el.dataset.notes ?? "";
             entryModal.classList.add("is-active");
           });
-        });
-
-        entryModal.querySelector(".modal-background")?.addEventListener("click", closeEntryModal);
-        entryModal.querySelectorAll("[data-close-entry-modal]").forEach((btn) => {
-          btn.addEventListener("click", closeEntryModal);
         });
       }
     });

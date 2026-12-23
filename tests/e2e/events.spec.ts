@@ -87,7 +87,7 @@ test("admin can edit a program entry to set practice minutes and order", async (
   await page.fill("#edit-entry-practice-minutes", "20");
 
   // Submit the form
-  await page.locator('#edit-entry-form button[type="submit"]').click();
+  await page.locator('button[type="submit"][form="edit-entry-form"]').click();
 
   // After submission, page reloads and the modal is gone
   await expect(page.locator("#edit-entry-modal")).not.toHaveClass(/is-active/);
@@ -132,6 +132,21 @@ test("admin can add a song to the rehearsal plan with practice minutes", async (
   // Page should reload without error and show the minutes
   await expect(page.locator("body")).not.toContainText("The ensemble lost the beat");
   await expect(page.locator("td").filter({ hasText: "15 min" }).first()).toBeVisible();
+});
+
+test("the edit dialog takes the focus, and Escape closes it and gives it back", async ({
+  page,
+}) => {
+  await navigateToRehearsalEvent(page);
+  await page.locator("#edit-event-btn").focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Edit Event" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator(":focus")).toHaveCount(1);
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#edit-event-btn")).toBeFocused();
 });
 
 test("a rejected event edit is shown as an error in plain words", async ({ page }) => {
