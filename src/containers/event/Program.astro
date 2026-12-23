@@ -68,79 +68,81 @@ const {
       No items added yet.
     </Notification>
   ) : (
-    <table class="table is-fullwidth is-striped">
-      <thead>
-        <tr>
-          <th style="width: 40px;">#</th>
-          <th>Item</th>
-          <th>Composer</th>
-          {!isPerformance && <th style="width: 90px;">Minutes</th>}
-          <th>Notes</th>
-          {isAdmin && <th style="width: 100px;" />}
-        </tr>
-      </thead>
-      <tbody>
-        {programEntries.map((entry) => {
-          const isSong = entry.type === "song";
-          const displayName = isSong ? entry.name : entry.label;
-          return (
-            <tr>
-              <td class="has-text-grey">{entry.sortOrder}</td>
-              <td>
-                <strong>{displayName}</strong>
-                {!isSong && (
-                  <Tag
-                    size="small"
-                    color={entry.type === "break" ? "warning" : "info"}
-                    class="ml-2"
-                  >
-                    {entry.type === "break" ? "Break" : "Other"}
-                  </Tag>
-                )}
-              </td>
-              <td class="has-text-grey">{isSong ? (entry.composer ?? "—") : ""}</td>
-              {!isPerformance && (
-                <td class="has-text-grey">{entry.length ? `${entry.length} min` : "—"}</td>
-              )}
-              <td>
-                <span class="has-text-grey is-size-7">{entry.notes ?? "—"}</span>
-              </td>
-              {isAdmin && (
+    <div class="table-container">
+      <table class="table is-fullwidth is-striped">
+        <thead>
+          <tr>
+            <th style="width: 40px;">#</th>
+            <th>Item</th>
+            <th>Composer</th>
+            {!isPerformance && <th style="width: 90px;">Minutes</th>}
+            <th>Notes</th>
+            {isAdmin && <th style="width: 100px;" />}
+          </tr>
+        </thead>
+        <tbody>
+          {programEntries.map((entry) => {
+            const isSong = entry.type === "song";
+            const displayName = isSong ? entry.name : entry.label;
+            return (
+              <tr>
+                <td class="has-text-grey">{entry.sortOrder}</td>
                 <td>
-                  <span class="is-flex is-align-items-center" style="gap: 0.4rem;">
-                    <Button
-                      type="button"
+                  <strong>{displayName}</strong>
+                  {!isSong && (
+                    <Tag
                       size="small"
-                      class="edit-entry-btn"
-                      title="Edit entry"
-                      data-entry-id={entry.entryId}
-                      data-type={entry.type}
-                      data-label={entry.label ?? ""}
-                      data-notes={entry.notes ?? ""}
-                      data-practice-minutes={entry.length ?? ""}
-                      data-sort-order={entry.sortOrder}
+                      color={entry.type === "break" ? "warning" : "info"}
+                      class="ml-2"
                     >
-                      <Icon icon="fa-pencil" size="small" />
-                    </Button>
-                    <form
-                      method="POST"
-                      action={actions.events.removeProgramSong}
-                      style="display: inline;"
-                    >
-                      <input type="hidden" name="ensembleId" value={ensembleId} />
-                      <input type="hidden" name="programEntryId" value={entry.entryId} />
-                      <Button type="submit" color="danger" size="small">
-                        <Icon icon="fa-times" size="small" />
-                      </Button>
-                    </form>
-                  </span>
+                      {entry.type === "break" ? "Break" : "Other"}
+                    </Tag>
+                  )}
                 </td>
-              )}
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+                <td class="has-text-grey">{isSong ? (entry.composer ?? "—") : ""}</td>
+                {!isPerformance && (
+                  <td class="has-text-grey">{entry.length ? `${entry.length} min` : "—"}</td>
+                )}
+                <td>
+                  <span class="has-text-grey is-size-7">{entry.notes ?? "—"}</span>
+                </td>
+                {isAdmin && (
+                  <td>
+                    <span class="is-flex is-align-items-center" style="gap: 0.4rem;">
+                      <Button
+                        type="button"
+                        size="small"
+                        class="edit-entry-btn"
+                        title="Edit entry"
+                        data-entry-id={entry.entryId}
+                        data-type={entry.type}
+                        data-label={entry.label ?? ""}
+                        data-notes={entry.notes ?? ""}
+                        data-practice-minutes={entry.length ?? ""}
+                        data-sort-order={entry.sortOrder}
+                      >
+                        <Icon icon="fa-pencil" size="small" />
+                      </Button>
+                      <form
+                        method="POST"
+                        action={actions.events.removeProgramSong}
+                        style="display: inline;"
+                      >
+                        <input type="hidden" name="ensembleId" value={ensembleId} />
+                        <input type="hidden" name="programEntryId" value={entry.entryId} />
+                        <Button type="submit" color="danger" size="small">
+                          <Icon icon="fa-times" size="small" />
+                        </Button>
+                      </form>
+                    </span>
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   )}
 
   {isAdmin && availableSeasonSongs.length > 0 && (

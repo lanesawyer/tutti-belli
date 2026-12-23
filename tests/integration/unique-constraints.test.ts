@@ -15,8 +15,8 @@ import {
 import { addAttendance, checkInByCode, checkInToEvent, setRsvp } from "../../src/lib/events.ts";
 import { addMemberByEmail, approveMember, joinEnsembleWithCode } from "../../src/lib/ensemble.ts";
 import { markTaskComplete } from "../../src/lib/tasks.ts";
-import { toggleGroupMember } from "../../src/lib/groups.ts";
-import { toggleSeasonMember } from "../../src/lib/seasons.ts";
+import { setGroupMember } from "../../src/lib/groups.ts";
+import { setSeasonMember } from "../../src/lib/seasons.ts";
 import { addSong, editSong } from "../../src/lib/songs.ts";
 import { updateParts } from "../../src/lib/profile.ts";
 import {
@@ -150,23 +150,23 @@ describe("season membership is unique per season and user", () => {
     expect(await db.select().from(SeasonMembership).all()).toHaveLength(1);
   });
 
-  it('two concurrent toggles that both mean "add" leave one row', async () => {
+  it("adding someone twice at once leaves one row", async () => {
     const { member, season } = await setup();
     await Promise.all([
-      toggleSeasonMember(season.id, member.id),
-      toggleSeasonMember(season.id, member.id),
+      setSeasonMember(season.id, member.id, true),
+      setSeasonMember(season.id, member.id, true),
     ]);
     expect(await db.select().from(SeasonMembership).all()).toHaveLength(1);
   });
 });
 
 describe("group membership is unique per group and user", () => {
-  it('two concurrent toggles that both mean "add" leave one row', async () => {
+  it("adding someone twice at once leaves one row", async () => {
     const { member, ensemble } = await setup();
     const group = await createGroup(ensemble.id);
     await Promise.all([
-      toggleGroupMember(group.id, member.id),
-      toggleGroupMember(group.id, member.id),
+      setGroupMember(group.id, member.id, true),
+      setGroupMember(group.id, member.id, true),
     ]);
     expect(await db.select().from(GroupMembership).all()).toHaveLength(1);
   });

@@ -36,6 +36,13 @@ test("events page loads and shows the events section", async ({ page }) => {
   await expect(page.locator("body")).not.toContainText("The ensemble lost the beat");
 });
 
+test("the event page fits a phone screen", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await navigateToRehearsalEvent(page);
+  await expect(page.getByText("QR Code Check-In")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
 test("/checkin/[code] page loads for a valid-format code", async ({ page }) => {
   // The seed data creates an event with a check-in code — we just verify the page loads
   // We test with a fake code to confirm the page renders (it will show "Invalid code" UI)

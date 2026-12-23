@@ -20,6 +20,7 @@ import {
   formatRuntime,
 } from "@lib/songs";
 import { actions } from "astro:actions";
+import { actionMessage, actionSucceeded, submittedFields } from "@lib/action-result";
 
 const user = Astro.locals.user!;
 
@@ -34,27 +35,28 @@ const { ensemble, canonicalId, isAdmin } = page;
 const { songs, parts, seasons, songPartsData, seasonSongsData, songFilesData } =
   await getSongsPageData(ensemble.id);
 
-const addResult = Astro.getActionResult(actions.songs.add);
-const editResult = Astro.getActionResult(actions.songs.edit);
-const deleteResult = Astro.getActionResult(actions.songs.delete);
-const addFileResult = Astro.getActionResult(actions.songs.addFile);
-const deleteFileResult = Astro.getActionResult(actions.songs.deleteFile);
-
-if (
-  (addResult && !addResult.error) ||
-  (editResult && !editResult.error) ||
-  (deleteResult && !deleteResult.error) ||
-  (addFileResult && !addFileResult.error) ||
-  (deleteFileResult && !deleteFileResult.error)
-) {
+const { add, edit, delete: deleteSong, addFile, deleteFile } = actions.songs;
+if (actionSucceeded(Astro, [add, edit, deleteSong, addFile, deleteFile])) {
   return Astro.redirect(`/ensembles/${canonicalId}/songs`);
 }
 
-const addError = addResult?.error?.message ?? (addResult?.error ? "Failed to add song." : null);
-const editError =
-  editResult?.error?.message ?? (editResult?.error ? "Failed to update song." : null);
-const deleteError =
-  deleteResult?.error?.message ?? (deleteResult?.error ? "Failed to delete song." : null);
+// A rejected form opens again as it was sent, with what was wrong next to it.
+const failedForms = [
+  { form: "addForm", modal: "addModal", error: actionMessage(Astro, [[add, null]]).message },
+  { form: "editForm", modal: "editModal", error: actionMessage(Astro, [[edit, null]]).message },
+  {
+    form: "addFileForm",
+    modal: "filesModal",
+    error: actionMessage(Astro, [[addFile, null]]).message,
+  },
+];
+const failedForm = failedForms.find(({ error }) => error);
+const errorIn = (form: string) => (failedForm?.form === form ? failedForm.error : "");
+const submitted = failedForm ? await submittedFields(Astro.request) : {};
+const { message, messageType } = actionMessage(Astro, [
+  [deleteSong, null],
+  [deleteFile, null],
+]);
 
 const ensembleSongIds = new Set(songs.map((s) => s.id));
 const songPartsMap = buildSongPartsMap(songPartsData);
@@ -68,6 +70,8 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
   ensembleId={canonicalId}
   pageTitle="Songs"
   pageSubtitle={`Repertoire for ${ensemble.name}`}
+  message={message}
+  messageType={messageType}
   isAdmin={isAdmin}
 >
   <div slot="action" class="buttons">
@@ -85,7 +89,7 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
 
   {songs.length === 0 ? (
     <Notification color="info" light>
-      No songs added yet. Click "Add Song" to get started.
+      No songs added yet. {isAdmin && 'Click "Add Song" to get started.'}
     </Notification>
   ) : (
     <Table>
@@ -141,20 +145,21 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
               </td>
               <td>
                 <div class="buttons are-small is-flex-wrap-nowrap">
-                  <Button
-                    class="is-linkspan files-btn"
-                    data-song-id={song.id}
-                    data-song-name={song.name}
-                  >
+                  <Button class="is-linkspan files-btn" data-song-id={song.id} title="Files">
                     <Icon icon="fa-folder-open" size="small" />
                     {songFiles.length > 0 && <span>{songFiles.length}</span>}
                   </Button>
                   {isAdmin && (
                     <>
-                      <Button color="info" class="edit-btn" data-song-id={song.id}>
+                      <Button color="info" class="edit-btn" title="Edit" data-song-id={song.id}>
                         <Icon icon="fa-pencil" size="small" />
                       </Button>
-                      <Button color="danger" class="delete-btn" data-song-id={song.id}>
+                      <Button
+                        color="danger"
+                        class="delete-btn"
+                        title="Delete"
+                        data-song-id={song.id}
+                      >
                         <Icon icon="fa-trash" size="small" />
                       </Button>
                     </>
@@ -171,9 +176,9 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
   <Fragment slot="modals">
     <!-- Add Song Modal -->
     <Modal id="addModal" title="Add Song">
-      {addError && (
-        <Notification color="danger" light dismissible class="mb-4">
-          {addError}
+      {errorIn("addForm") && (
+        <Notification color="danger" light class="mb-4">
+          {errorIn("addForm")}
         </Notification>
       )}
       <form id="addForm" method="POST" action={actions.songs.add}>
@@ -269,6 +274,11 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
           <Title as="h3" size={6}>
             Add Link
           </Title>
+          {errorIn("addFileForm") && (
+            <Notification color="danger" light class="mb-4">
+              {errorIn("addFileForm")}
+            </Notification>
+          )}
           <form id="addFileForm" method="POST" action={actions.songs.addFile}>
             <input type="hidden" name="ensembleId" value={ensemble.id} />
             <input type="hidden" name="songId" id="addFileSongId" />
@@ -314,9 +324,9 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
 
     <!-- Edit Modal -->
     <Modal id="editModal" title="Edit Song">
-      {editError && (
-        <Notification color="danger" light dismissible class="mb-4">
-          {editError}
+      {errorIn("editForm") && (
+        <Notification color="danger" light class="mb-4">
+          {errorIn("editForm")}
         </Notification>
       )}
       <form id="editForm" method="POST" action={actions.songs.edit}>
@@ -399,11 +409,6 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
 
     <!-- Delete Confirmation Modal -->
     <Modal id="deleteModal" title="Delete Song">
-      {deleteError && (
-        <Notification color="danger" light dismissible class="mb-4">
-          {deleteError}
-        </Notification>
-      )}
       <p>Are you sure you want to delete this song? This action cannot be undone.</p>
       <form id="deleteForm" method="POST" action={actions.songs.delete}>
         <input type="hidden" name="ensembleId" value={ensemble.id} />
@@ -429,12 +434,14 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
       data-song-files={JSON.stringify(Array.from(songFilesMap.entries()))}
       data-is-admin={isAdmin ? "true" : "false"}
       data-ensemble-id={ensemble.id}
-      data-open-modal={
-        addError ? "addModal" : editError ? "editModal" : deleteError ? "deleteModal" : ""
-      }
+      data-failed-form={failedForm?.form ?? ""}
+      data-failed-modal={failedForm?.modal ?? ""}
+      data-submitted={JSON.stringify(submitted)}
     />
 
     <script>
+      import { fillForm } from "@lib/fill-form";
+
       type SongData = {
         id: string;
         name: string;
@@ -470,12 +477,6 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
           if (cat === "sheet_music") return "is-success";
           if (cat === "rehearsal_track") return "is-warning";
           return "is-light";
-        }
-
-        // ── Auto-open modal on error (after form submission failure) ──────────────
-        const openModal = dataScript.dataset.openModal;
-        if (openModal) {
-          document.getElementById(openModal)?.classList.add("is-active");
         }
 
         // ── Add modal ─────────────────────────────────────────────────────────────
@@ -551,16 +552,28 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
           return row;
         }
 
+        function showFiles(songId: string) {
+          document.getElementById("filesModalSongName")!.textContent =
+            songsData.find((s) => s.id === songId)?.name ?? "";
+          renderFilesList(songId);
+          filesModal.classList.add("is-active");
+        }
+
+        const formById = (id: string) => document.getElementById(id) as HTMLFormElement | null;
+
         document.querySelectorAll(".files-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             const songId = btn.getAttribute("data-song-id") ?? "";
-            const songName = btn.getAttribute("data-song-name");
-            document.getElementById("filesModalSongName")!.textContent = songName;
-            (document.getElementById("addFileSongId") as HTMLInputElement).value = songId;
-            (document.getElementById("fileName") as HTMLInputElement).value = "";
-            (document.getElementById("fileUrl") as HTMLInputElement).value = "";
-            renderFilesList(songId);
-            filesModal.classList.add("is-active");
+            // Members can see the files but have no form to add one.
+            const form = formById("addFileForm");
+            if (form) {
+              fillForm(form, {
+                ensembleId: [ensembleId],
+                songId: [songId],
+                category: ["link"],
+              });
+            }
+            showFiles(songId);
           });
         });
 
@@ -574,42 +587,32 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
             const song = songsData.find((s) => s.id === songId);
             if (!song) return;
 
-            (document.getElementById("editSongId") as HTMLInputElement).value = song.id;
-            (document.getElementById("editName") as HTMLInputElement).value = song.name;
-            (document.getElementById("editComposer") as HTMLInputElement).value =
-              song.composer || "";
-            (document.getElementById("editArranger") as HTMLInputElement).value =
-              song.arranger || "";
-
-            if (song.runTime) {
-              (document.getElementById("editRunTimeMinutes") as HTMLInputElement).value = String(
-                Math.floor(song.runTime / 60),
-              );
-              (document.getElementById("editRunTimeSeconds") as HTMLInputElement).value = String(
-                song.runTime % 60,
-              );
-            } else {
-              (document.getElementById("editRunTimeMinutes") as HTMLInputElement).value = "";
-              (document.getElementById("editRunTimeSeconds") as HTMLInputElement).value = "";
-            }
-
-            const songParts = songPartsMapJS.get(songId) || [];
-            document
-              .querySelectorAll<HTMLInputElement>('#editParts input[type="checkbox"]')
-              .forEach((cb) => {
-                cb.checked = songParts.includes(cb.value);
-              });
-
-            const songSeasons = songSeasonsMapJS.get(songId) || [];
-            document
-              .querySelectorAll<HTMLInputElement>('#editSeasons input[type="checkbox"]')
-              .forEach((cb) => {
-                cb.checked = songSeasons.includes(cb.value);
-              });
-
+            fillForm(formById("editForm")!, {
+              ensembleId: [ensembleId],
+              songId: [song.id],
+              name: [song.name],
+              composer: [song.composer ?? ""],
+              arranger: [song.arranger ?? ""],
+              runTimeMinutes: song.runTime ? [String(Math.floor(song.runTime / 60))] : [],
+              runTimeSeconds: song.runTime ? [String(song.runTime % 60)] : [],
+              parts: songPartsMapJS.get(songId),
+              seasons: songSeasonsMapJS.get(songId),
+            });
             editModal.classList.add("is-active");
           });
         });
+
+        // ── Reopen a form that was rejected ──────────────────────────────────────
+
+        const failedForm = formById(dataScript.dataset.failedForm || "");
+        if (failedForm) {
+          const submitted: Record<string, string[]> = JSON.parse(
+            dataScript.dataset.submitted || "{}",
+          );
+          fillForm(failedForm, submitted);
+          if (failedForm.id === "addFileForm") showFiles(submitted.songId?.[0] ?? "");
+          document.getElementById(dataScript.dataset.failedModal || "")?.classList.add("is-active");
+        }
 
         // ── Delete modal ─────────────────────────────────────────────────────────
 

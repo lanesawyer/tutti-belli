@@ -853,6 +853,24 @@ describe("getEventPageData — group scoping", () => {
     expect(allMembers[0].id).toBe(admin!.id);
   });
 
+  it("leaves out people whose membership is still pending, with and without a group", async () => {
+    const admin = await createUser({ role: "admin" });
+    const ensemble = await createEnsemble(admin!.id);
+    await createMembership(ensemble!.id, admin!.id);
+    const pending = await createUser();
+    await createMembership(ensemble!.id, pending!.id, { status: "pending" });
+    const grp = await createGroup(ensemble!.id);
+    await createGroupMembership(grp!.id, admin!.id);
+    await createGroupMembership(grp!.id, pending!.id);
+    const season = await createSeason(ensemble!.id);
+
+    for (const groupId of [undefined, grp!.id]) {
+      const event = await createEvent(ensemble!.id, season!.id, { groupId });
+      const { allMembers } = await getEventPageData(ensemble!.id, event!);
+      expect(allMembers.map((m) => m.id)).toEqual([admin!.id]);
+    }
+  });
+
   it("falls back to all ensemble members when referenced group was deleted", async () => {
     const admin = await createUser({ role: "admin" });
     const ensemble = await createEnsemble(admin!.id);

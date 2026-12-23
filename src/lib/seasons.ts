@@ -1,15 +1,4 @@
-import {
-  db,
-  eq,
-  and,
-  desc,
-  Season,
-  SeasonMembership,
-  EnsembleMember,
-  Event,
-  User,
-  runBatch,
-} from "@db";
+import { db, eq, and, desc, Season, SeasonMembership, Event, User, runBatch } from "@db";
 
 export async function getEnsembleSeasons(ensembleId: string) {
   return await db
@@ -31,15 +20,6 @@ export async function getSeasonMembershipsWithUsers(ensembleId: string) {
     .innerJoin(Season, eq(SeasonMembership.seasonId, Season.id))
     .innerJoin(User, eq(SeasonMembership.userId, User.id))
     .where(eq(Season.ensembleId, ensembleId))
-    .all();
-}
-
-export async function getEnsembleMembersBasic(ensembleId: string) {
-  return await db
-    .select({ id: User.id, name: User.name, email: User.email })
-    .from(EnsembleMember)
-    .innerJoin(User, eq(EnsembleMember.userId, User.id))
-    .where(eq(EnsembleMember.ensembleId, ensembleId))
     .all();
 }
 
@@ -104,22 +84,16 @@ export async function deleteSeason(
   return { ok: true };
 }
 
-export async function toggleSeasonMember(seasonId: string, userId: string) {
-  const [existing] = await db
-    .select()
-    .from(SeasonMembership)
-    .where(and(eq(SeasonMembership.seasonId, seasonId), eq(SeasonMembership.userId, userId)));
-
-  if (existing) {
-    await db.delete(SeasonMembership).where(eq(SeasonMembership.id, existing.id));
-  } else {
+/** Puts someone in a season or takes them out. Doing either twice changes nothing. */
+export async function setSeasonMember(seasonId: string, userId: string, member: boolean) {
+  if (member) {
     await db
       .insert(SeasonMembership)
-      .values({
-        id: crypto.randomUUID(),
-        seasonId,
-        userId,
-      })
+      .values({ id: crypto.randomUUID(), seasonId, userId })
       .onConflictDoNothing();
+  } else {
+    await db
+      .delete(SeasonMembership)
+      .where(and(eq(SeasonMembership.seasonId, seasonId), eq(SeasonMembership.userId, userId)));
   }
 }
