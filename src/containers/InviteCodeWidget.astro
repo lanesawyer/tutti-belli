@@ -73,7 +73,13 @@ const invites = await getEnsembleInvites(ensembleId);
               <form method="POST" action={actions.ensembles.deleteInvite}>
                 <input type="hidden" name="inviteId" value={invite.id} />
                 <input type="hidden" name="ensembleId" value={ensembleId} />
-                <Button type="submit" color="danger" size="small" fullwidth>
+                <Button
+                  type="submit"
+                  color="danger"
+                  size="small"
+                  fullwidth
+                  data-confirm="Delete this invite? Its link will stop working."
+                >
                   Delete
                 </Button>
               </form>

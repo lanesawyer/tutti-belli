@@ -127,6 +127,7 @@ const nextSortOrder =
                     <Button
                       color="info"
                       class="edit-task-btn"
+                      aria-label={`Edit ${task.title}`}
                       data-task-id={task.id}
                       data-task-title={task.title}
                       data-task-description={task.description ?? ""}
@@ -137,6 +138,7 @@ const nextSortOrder =
                     <Button
                       color="danger"
                       class="delete-task-btn"
+                      aria-label={`Delete ${task.title}`}
                       data-task-id={task.id}
                       data-task-title={task.title}
                     >
