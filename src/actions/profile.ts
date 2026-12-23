@@ -26,7 +26,7 @@ export const profile = {
   register: defineAction({
     accept: "form",
     input: z.object({
-      name: z.string().min(1, "Name is required."),
+      name: z.string().trim().min(1, "Name is required."),
       email: z.email("Invalid email address."),
       password: newPassword,
       // Hidden from people; a bot that fills every field gives itself away.

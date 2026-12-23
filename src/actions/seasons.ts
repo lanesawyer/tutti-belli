@@ -8,7 +8,7 @@ export const seasons = {
     accept: "form",
     input: z.object({
       ensembleId: z.string(),
-      name: z.string().min(1, "Season name is required."),
+      name: z.string().trim().min(1, "Season name is required."),
       startDate: z.string().optional(),
       endDate: z.string().optional(),
       setActive: z.enum(["on"]).optional(),
@@ -18,7 +18,7 @@ export const seasons = {
       await assertEnsembleAdmin(input.ensembleId, user);
       await createSeason(
         input.ensembleId,
-        input.name.trim(),
+        input.name,
         input.startDate ? new Date(input.startDate) : undefined,
         input.endDate ? new Date(input.endDate) : undefined,
         input.setActive === "on",
@@ -31,7 +31,7 @@ export const seasons = {
     input: z.object({
       ensembleId: z.string(),
       seasonId: z.string(),
-      name: z.string().min(1, "Season name is required."),
+      name: z.string().trim().min(1, "Season name is required."),
       startDate: z.string().optional(),
       endDate: z.string().optional(),
       setActive: z.enum(["on"]).optional(),
@@ -43,7 +43,7 @@ export const seasons = {
       await updateSeason(
         input.seasonId,
         input.ensembleId,
-        input.name.trim(),
+        input.name,
         input.startDate ? new Date(input.startDate) : undefined,
         input.endDate ? new Date(input.endDate) : undefined,
         input.setActive === "on",

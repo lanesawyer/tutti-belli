@@ -14,7 +14,7 @@ export const groups = {
     accept: "form",
     input: z.object({
       ensembleId: z.string(),
-      name: z.string().min(1, "Group name is required."),
+      name: z.string().trim().min(1, "Group name is required."),
       description: z.string().optional(),
       color: z.string().default("info"),
     }),
@@ -23,7 +23,7 @@ export const groups = {
       await assertEnsembleAdmin(input.ensembleId, user);
       await createGroup(
         input.ensembleId,
-        input.name.trim(),
+        input.name,
         input.description?.trim() || null,
         input.color,
       );
@@ -35,7 +35,7 @@ export const groups = {
     input: z.object({
       ensembleId: z.string(),
       groupId: z.string(),
-      name: z.string().min(1, "Group name is required."),
+      name: z.string().trim().min(1, "Group name is required."),
       description: z.string().optional(),
       color: z.string().default("info"),
     }),
@@ -43,12 +43,7 @@ export const groups = {
       const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("group", input.groupId, input.ensembleId);
-      await updateGroup(
-        input.groupId,
-        input.name.trim(),
-        input.description?.trim() || null,
-        input.color,
-      );
+      await updateGroup(input.groupId, input.name, input.description?.trim() || null, input.color);
     },
   }),
 

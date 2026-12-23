@@ -14,7 +14,7 @@ export const songs = {
     accept: "form",
     input: z.object({
       ensembleId: z.string(),
-      name: z.string().min(1, "Song name is required."),
+      name: z.string().trim().min(1, "Song name is required."),
       composer: z.string().optional(),
       arranger: z.string().optional(),
       runTimeMinutes: z.preprocess(
@@ -43,7 +43,7 @@ export const songs = {
     input: z.object({
       ensembleId: z.string(),
       songId: z.string(),
-      name: z.string().min(1, "Song name is required."),
+      name: z.string().trim().min(1, "Song name is required."),
       composer: z.string().optional(),
       arranger: z.string().optional(),
       runTimeMinutes: z.preprocess(
@@ -88,7 +88,7 @@ export const songs = {
     input: z.object({
       ensembleId: z.string(),
       songId: z.string(),
-      fileName: z.string().min(1, "Display name is required."),
+      fileName: z.string().trim().min(1, "Display name is required."),
       category: z.enum(["sheet_music", "rehearsal_track", "other", "link"]).default("other"),
       fileUrl: z.string().optional(),
       file: z.instanceof(File).optional(),

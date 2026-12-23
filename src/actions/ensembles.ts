@@ -26,14 +26,14 @@ export const ensembles = {
   join: defineAction({
     accept: "form",
     input: z.object({
-      code: z.string().min(1),
+      code: z.string().trim().min(1),
       agreedToCodeOfConduct: z.enum(["on"]).optional(),
     }),
     handler: async (input, context) => {
       const user = requireUser(context);
       const result = await joinEnsembleWithCode(
         user.id,
-        input.code.trim(),
+        input.code,
         input.agreedToCodeOfConduct === "on",
       );
       if (!result.ok) throw new ActionError({ code: "BAD_REQUEST", message: result.error });
@@ -72,7 +72,7 @@ export const ensembles = {
     accept: "form",
     input: z.object({
       ensembleId: z.string(),
-      name: z.string().min(1, "Ensemble name is required."),
+      name: z.string().trim().min(1, "Ensemble name is required."),
       slug: z.string().optional(),
       description: z.string().optional(),
       discordLink: z
@@ -132,7 +132,7 @@ export const ensembles = {
       }
 
       await updateEnsemble(input.ensembleId, {
-        name: input.name.trim(),
+        name: input.name,
         slug: newSlug,
         description: input.description?.trim() || null,
         discordLink: input.discordLink?.trim() || null,
@@ -152,14 +152,14 @@ export const ensembles = {
     accept: "form",
     input: z.object({
       ensembleId: z.string(),
-      label: z.string().min(1, "Label is required."),
+      label: z.string().trim().min(1, "Label is required."),
       url: z.url("Please enter a valid URL.").regex(HTTP_URL, HTTP_URL_MESSAGE),
     }),
     handler: async (input, context) => {
       const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       const links = await getEnsembleLinks(input.ensembleId);
-      await addEnsembleLink(input.ensembleId, input.label.trim(), input.url.trim(), links.length);
+      await addEnsembleLink(input.ensembleId, input.label, input.url.trim(), links.length);
     },
   }),
 
