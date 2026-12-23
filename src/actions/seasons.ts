@@ -1,6 +1,6 @@
 import { defineAction, ActionError } from "astro:actions";
 import { z } from "astro/zod";
-import { assertEnsembleAdmin, assertInEnsemble, assertUserInEnsemble } from "./utils";
+import { assertEnsembleAdmin, assertInEnsemble, assertUserInEnsemble, requireUser } from "./utils";
 import { createSeason, updateSeason, deleteSeason, setSeasonMember } from "@lib/seasons";
 
 export const seasons = {
@@ -14,8 +14,7 @@ export const seasons = {
       setActive: z.enum(["on"]).optional(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await createSeason(
         input.ensembleId,
@@ -38,8 +37,7 @@ export const seasons = {
       setActive: z.enum(["on"]).optional(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("season", input.seasonId, input.ensembleId);
       await updateSeason(
@@ -60,8 +58,7 @@ export const seasons = {
       seasonId: z.string(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("season", input.seasonId, input.ensembleId);
       const result = await deleteSeason(input.seasonId);
@@ -80,8 +77,7 @@ export const seasons = {
       member: z.enum(["true", "false"]),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("season", input.seasonId, input.ensembleId);
       await assertUserInEnsemble(input.userId, input.ensembleId);

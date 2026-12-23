@@ -80,6 +80,8 @@ Turn results into what the page shows with `src/lib/action-result.ts`, not a cha
 
 An action that a script calls should set a state (`setMember` with `member: true`), not toggle it, so repeating it or working from an old page is harmless.
 
+Every action that isn't for visitors starts with `const user = requireUser(context)` (from `src/actions/utils.ts`).
+
 **Every ID in an action's input must be checked against the ensemble.** `assertEnsembleAdmin(ensembleId, user)` only proves the user may act on the `ensembleId` from the form; the other IDs in the same form are just as attacker-controlled. After the permission check, call `assertInEnsemble(kind, id, ensembleId)` (from `src/actions/utils.ts`, backed by `src/lib/ownership.ts`) for each record ID, and `assertUserInEnsemble(userId, ensembleId)` for any target user. Add a new kind to `ownership.ts` when you add a table that belongs to an ensemble.
 
 ### Authentication & Authorization
