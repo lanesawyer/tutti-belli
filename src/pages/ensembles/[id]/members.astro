@@ -1,18 +1,9 @@
 ---
-import {
-  Box,
-  Button,
-  Buttons,
-  Icon,
-  Modal,
-  Notification,
-  Select,
-  Table,
-  TextInput,
-} from "astro-bulma";
+import { Box, Button, Buttons, Icon, Notification, Select, Table, TextInput } from "astro-bulma";
+import FormDialog from "@components/FormDialog.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
-import { actionErrorMessage, actionMessage, actionSucceeded } from "@lib/action-result";
+import { actionMessage, actionSucceeded, rejectedForm } from "@lib/action-result";
 import MemberRow from "@components/MemberRow.astro";
 import {
   loadEnsemblePage,
@@ -41,9 +32,13 @@ const addResult = Astro.getActionResult(actions.members.add);
 
 const changes = [actions.members.remove, actions.members.promote, actions.members.demote];
 if (actionSucceeded(Astro, changes)) return Astro.redirect(`/ensembles/${canonicalId}/members`);
+const rejected = canAddMembers
+  ? await rejectedForm(Astro, { addMemberForm: actions.members.add })
+  : null;
 const { message: memberActionError } = actionMessage(
   Astro,
-  changes.map((action) => [action, null] as const),
+  [...changes, actions.members.add].map((action) => [action, null] as const),
+  rejected,
 );
 
 const membersData = await getEnsembleMembersWithUsers(ensemble.id);
@@ -101,11 +96,6 @@ const members = membersData;
   {memberActionError && (
     <Notification color="danger" light>
       {memberActionError}
-    </Notification>
-  )}
-  {addResult?.error && (
-    <Notification color="danger" light>
-      {actionErrorMessage(addResult.error)}
     </Notification>
   )}
   {addResult?.data && (
@@ -246,32 +236,29 @@ const members = membersData;
   </Box>
 
   {canAddMembers && (
-    <Modal id="add-member-modal" title="Add Member">
-      <form id="addMemberForm" method="POST" action={actions.members.add}>
-        <input type="hidden" name="ensembleId" value={ensemble.id} />
-        <TextInput name="email" type="email" label="Email *" required />
-        <TextInput name="name" label="Name" help="Needed if they don't have an account yet." />
-        <Select name="role" label="Role" fullwidth>
-          <option value="member" selected>
-            Member
-          </option>
-          <option value="admin">Ensemble admin</option>
-        </Select>
-        <p class="help">
-          New people get an account and an email with a link to set their password. People who
-          already have an account get an email saying they were added.
-        </p>
-      </form>
-      <div slot="footer">
-        <Button type="submit" form="addMemberForm" color="primary">
-          <Icon icon="fa-user-plus" />
-          <span>Add Member</span>
-        </Button>
-        <Button type="button" data-modal-close>
-          Cancel
-        </Button>
-      </div>
-    </Modal>
+    <FormDialog
+      id="add-member-modal"
+      title="Add Member"
+      formId="addMemberForm"
+      action={actions.members.add}
+      ensembleId={ensemble.id}
+      submitLabel="Add Member"
+      submitIcon="fa-user-plus"
+      {rejected}
+    >
+      <TextInput name="email" type="email" label="Email *" required />
+      <TextInput name="name" label="Name" help="Needed if they don't have an account yet." />
+      <Select name="role" label="Role" fullwidth>
+        <option value="member" selected>
+          Member
+        </option>
+        <option value="admin">Ensemble admin</option>
+      </Select>
+      <p class="help">
+        New people get an account and an email with a link to set their password. People who already
+        have an account get an email saying they were added.
+      </p>
+    </FormDialog>
   )}
 
   <script>

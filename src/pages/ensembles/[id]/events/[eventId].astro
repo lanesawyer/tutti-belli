@@ -17,7 +17,7 @@ import {
 import BaseLayout from "@layouts/BaseLayout.astro";
 import { actions } from "astro:actions";
 import { checkInWindow, eventCategory, isEventOver, isRsvpEnabled } from "@lib/event-info";
-import { actionMessage } from "@lib/action-result";
+import { actionMessage, rejectedForm } from "@lib/action-result";
 import QRCode from "qrcode";
 import { ensembleAdminTools } from "@lib/config";
 import { loadEnsemblePage } from "@lib/ensemble";
@@ -52,18 +52,28 @@ if (!event) {
 
 const { canCheckIn, isTooEarly, isTooLate } = checkInWindow(event, ensemble);
 
-const { message, messageType } = actionMessage(Astro, [
-  [actions.events.edit, "Event updated successfully!"],
-  [actions.events.checkIn, "Successfully checked in!"],
-  [actions.events.addAttendance, "Member marked as present."],
-  [actions.events.removeAttendance, "Attendance removed."],
-  [actions.events.rsvp, "RSVP saved!"],
-  [actions.events.removeRsvp, "RSVP removed."],
-  [actions.events.addProgramSong, "Song added."],
-  [actions.events.addProgramItem, "Item added."],
-  [actions.events.updateProgramEntry, "Entry updated."],
-  [actions.events.removeProgramSong, "Entry removed."],
-]);
+const rejected = isAdmin
+  ? await rejectedForm(Astro, {
+      "edit-event-form": actions.events.edit,
+      "edit-entry-form": actions.events.updateProgramEntry,
+    })
+  : null;
+const { message, messageType } = actionMessage(
+  Astro,
+  [
+    [actions.events.edit, "Event updated successfully!"],
+    [actions.events.checkIn, "Successfully checked in!"],
+    [actions.events.addAttendance, "Member marked as present."],
+    [actions.events.removeAttendance, "Attendance removed."],
+    [actions.events.rsvp, "RSVP saved!"],
+    [actions.events.removeRsvp, "RSVP removed."],
+    [actions.events.addProgramSong, "Song added."],
+    [actions.events.addProgramItem, "Item added."],
+    [actions.events.updateProgramEntry, "Entry updated."],
+    [actions.events.removeProgramSong, "Entry removed."],
+  ],
+  rejected,
+);
 
 const rsvpOn = isRsvpEnabled(event);
 const checkInUrl = siteLink(`/checkin/${encodeURIComponent(event.checkInCode)}`);
@@ -250,47 +260,17 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
       event={event}
       groups={groups}
       timeZone={ensemble.timezone}
+      {rejected}
     />
   )}
 
   <!-- Edit Entry Modal -->
-  {isAdmin && <EditEntryModal ensembleId={ensemble.id} isPerformance={isPerformance} />}
+  {isAdmin && <EditEntryModal ensembleId={ensemble.id} isPerformance={isPerformance} {rejected} />}
 
   <script>
     document.addEventListener("astro:page-load", () => {
       const checkInUrl = document.querySelector<HTMLInputElement>('input[name="checkInUrl"]');
       checkInUrl?.addEventListener("click", () => checkInUrl.select());
-
-      // Edit entry modal
-      const entryModal = document.getElementById("edit-entry-modal");
-      if (entryModal) {
-        const entryIdInput = document.getElementById("edit-entry-id") as HTMLInputElement | null;
-        const labelField = document.getElementById("edit-entry-label-field");
-        const labelInput = document.getElementById("edit-entry-label") as HTMLInputElement | null;
-        const sortOrderInput = document.getElementById(
-          "edit-entry-sort-order",
-        ) as HTMLInputElement | null;
-        const lengthInput = document.getElementById(
-          "edit-entry-practice-minutes",
-        ) as HTMLInputElement | null;
-        const notesTextarea = document.getElementById(
-          "edit-entry-notes",
-        ) as HTMLTextAreaElement | null;
-
-        document.querySelectorAll(".edit-entry-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const el = btn as HTMLElement;
-            const isSong = el.dataset.type === "song";
-            if (entryIdInput) entryIdInput.value = el.dataset.entryId ?? "";
-            if (labelField) labelField.style.display = isSong ? "none" : "";
-            if (labelInput) labelInput.value = el.dataset.label ?? "";
-            if (sortOrderInput) sortOrderInput.value = el.dataset.sortOrder ?? "";
-            if (lengthInput) lengthInput.value = el.dataset.practiceMinutes ?? "";
-            if (notesTextarea) notesTextarea.value = el.dataset.notes ?? "";
-            entryModal.classList.add("is-active");
-          });
-        });
-      }
     });
   </script>
 </BaseLayout>

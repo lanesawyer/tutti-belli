@@ -5,7 +5,6 @@ import {
   Column,
   Columns,
   Icon,
-  Modal,
   Notification,
   Select,
   Table,
@@ -14,9 +13,11 @@ import {
   TextInput,
   Title,
 } from "astro-bulma";
+import DeleteDialog from "@components/DeleteDialog.astro";
+import FormDialog from "@components/FormDialog.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
-import { actionMessage } from "@lib/action-result";
+import { actionMessage, rejectedForm } from "@lib/action-result";
 import { loadEnsemblePage } from "@lib/ensemble";
 import { formatDuration } from "@lib/format";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
@@ -35,19 +36,26 @@ const { ensemble, canonicalId, membership, isAdmin } = page;
 // A site admin can open any ensemble, but only its members RSVP.
 const isMember = membership?.status === "active";
 
-const { message, messageType } = actionMessage(Astro, [
-  [actions.events.create, "Event created successfully!"],
-  [actions.events.delete, "Event deleted successfully!"],
-  [actions.events.rsvp, "RSVP saved!"],
-  [actions.events.removeRsvp, "RSVP removed."],
-]);
-
 const {
   activeSeason,
   events: allEvents,
   groups,
   userRsvpMap,
 } = await getEventsPageData(ensemble.id, user.id, isAdmin);
+
+// The dialog to schedule one is only there for admins, during a season.
+const rejected =
+  isAdmin && activeSeason ? await rejectedForm(Astro, { createForm: actions.events.create }) : null;
+const { message, messageType } = actionMessage(
+  Astro,
+  [
+    [actions.events.create, "Event created successfully!"],
+    [actions.events.delete, "Event deleted successfully!"],
+    [actions.events.rsvp, "RSVP saved!"],
+    [actions.events.removeRsvp, "RSVP removed."],
+  ],
+  rejected,
+);
 
 const now = new Date();
 const upcomingEvents = allEvents.filter((e) => !isEventOver(e, now));
@@ -206,9 +214,13 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
                         {isAdmin && (
                           <Button
                             color="danger"
-                            class="delete-event-btn"
                             aria-label={`Delete ${event.title}`}
-                            data-event-id={event.id}
+                            data-modal-open="delete-modal"
+                            data-fill-form="deleteForm"
+                            data-fields={JSON.stringify({
+                              eventId: [event.id],
+                              name: [event.title],
+                            })}
                           >
                             <Icon icon="fa-trash" />
                           </Button>
@@ -279,118 +291,89 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
   )}
 
   <Fragment slot="modals">
-    <!-- Create Event Modal -->
     {isAdmin && activeSeason && (
-      <Modal id="create-modal" title="Schedule Event">
-        <form id="createForm" method="POST" action={actions.events.create}>
-          <input type="hidden" name="ensembleId" value={ensemble.id} />
-
-          <Columns>
-            <Column>
-              <TextInput name="title" label="Title *" placeholder="Weekly Rehearsal" required />
-            </Column>
+      <FormDialog
+        id="create-modal"
+        title="Schedule Event"
+        formId="createForm"
+        action={actions.events.create}
+        ensembleId={ensemble.id}
+        submitLabel="Schedule"
+        {rejected}
+      >
+        <Columns>
+          <Column>
+            <TextInput name="title" label="Title *" placeholder="Weekly Rehearsal" required />
+          </Column>
+          <Column narrow>
+            <Select id="category" name="category" label="Type *">
+              {EVENT_CATEGORIES.map((c) => (
+                <option value={c.value}>{c.label}</option>
+              ))}
+            </Select>
+          </Column>
+          {groups.length > 0 && (
             <Column narrow>
-              <Select id="category" name="category" label="Type *">
-                {EVENT_CATEGORIES.map((c) => (
-                  <option value={c.value}>{c.label}</option>
+              <Select id="groupId" name="groupId" label="Group">
+                <option value="">— All Members —</option>
+                {groups.map((g) => (
+                  <option value={g.id}>{g.name}</option>
                 ))}
               </Select>
             </Column>
-            {groups.length > 0 && (
-              <Column narrow>
-                <Select id="groupId" name="groupId" label="Group">
-                  <option value="">— All Members —</option>
-                  {groups.map((g) => (
-                    <option value={g.id}>{g.name}</option>
-                  ))}
-                </Select>
-              </Column>
-            )}
-          </Columns>
+          )}
+        </Columns>
 
-          <Select name="rsvpEnabled" label="RSVP" help="Whether members can RSVP for this event.">
-            <option value="">Default (based on type)</option>
-            <option value="1">Enabled</option>
-            <option value="0">Disabled</option>
-          </Select>
+        <Select name="rsvpEnabled" label="RSVP" help="Whether members can RSVP for this event.">
+          <option value="">Default (based on type)</option>
+          <option value="1">Enabled</option>
+          <option value="0">Disabled</option>
+        </Select>
 
-          <TextInput name="location" label="Location" placeholder="Music Hall, Room 101" />
+        <TextInput name="location" label="Location" placeholder="Music Hall, Room 101" />
 
-          <Columns>
-            <Column>
-              <TextInput name="date" label="Date *" type="date" required />
-            </Column>
-            <Column>
-              <TextInput
-                name="time"
-                label="Time *"
-                type="time"
-                required
-                help={ensemble.timezone.replaceAll("_", " ")}
-              />
-            </Column>
-            <Column>
-              <TextInput
-                name="durationMinutes"
-                label="Duration (min)"
-                type="number"
-                value="90"
-                min="15"
-                max="480"
-              />
-            </Column>
-          </Columns>
+        <Columns>
+          <Column>
+            <TextInput name="date" label="Date *" type="date" required />
+          </Column>
+          <Column>
+            <TextInput
+              name="time"
+              label="Time *"
+              type="time"
+              required
+              help={ensemble.timezone.replaceAll("_", " ")}
+            />
+          </Column>
+          <Column>
+            <TextInput
+              name="durationMinutes"
+              label="Duration (min)"
+              type="number"
+              value="90"
+              min="15"
+              max="480"
+            />
+          </Column>
+        </Columns>
 
-          <Textarea
-            id="description"
-            name="description"
-            label="Description"
-            placeholder="Optional notes about this event"
-            rows={3}
-          />
-        </form>
-
-        <div slot="footer">
-          <Button type="submit" form="createForm" color="primary">
-            Schedule
-          </Button>
-          <Button type="button" data-modal-close>
-            Cancel
-          </Button>
-        </div>
-      </Modal>
+        <Textarea
+          id="description"
+          name="description"
+          label="Description"
+          placeholder="Optional notes about this event"
+          rows={3}
+        />
+      </FormDialog>
     )}
 
-    <!-- Delete Confirmation Modal -->
     {isAdmin && (
-      <Modal id="delete-modal" title="Delete Event">
-        <p>Are you sure you want to delete this event? This action cannot be undone.</p>
-        <form id="deleteForm" method="POST" action={actions.events.delete}>
-          <input type="hidden" name="ensembleId" value={ensemble.id} />
-          <input type="hidden" name="eventId" id="deleteEventId" />
-        </form>
-
-        <div slot="footer">
-          <Button type="submit" form="deleteForm" color="danger">
-            Delete
-          </Button>
-          <Button type="button" data-modal-close>
-            Cancel
-          </Button>
-        </div>
-      </Modal>
+      <DeleteDialog
+        title="Delete Event"
+        action={actions.events.delete}
+        ensembleId={ensemble.id}
+        idField="eventId"
+      />
     )}
-
-    <script>
-      document.addEventListener("astro:page-load", () => {
-        document.querySelectorAll(".delete-event-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            (document.getElementById("deleteEventId") as HTMLInputElement).value =
-              btn.getAttribute("data-event-id") ?? "";
-            document.getElementById("delete-modal")?.classList.add("is-active");
-          });
-        });
-      });
-    </script>
   </Fragment>
 </EnsemblePageLayout>

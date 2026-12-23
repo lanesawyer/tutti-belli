@@ -1,62 +1,70 @@
 ---
-import { Button, Buttons, Modal, Textarea, TextInput } from "astro-bulma";
+import { Textarea, TextInput } from "astro-bulma";
 import { actions } from "astro:actions";
+import FormDialog from "@components/FormDialog.astro";
+import type { RejectedForm } from "@lib/action-result";
 
 interface Props {
   ensembleId: string;
   isPerformance: boolean;
+  rejected: RejectedForm | null;
 }
 
-const { ensembleId, isPerformance } = Astro.props;
+const { ensembleId, isPerformance, rejected } = Astro.props;
 ---
 
-<Modal id="edit-entry-modal" title="Edit Entry">
-  <form id="edit-entry-form" method="POST" action={actions.events.updateProgramEntry}>
-    <input type="hidden" name="ensembleId" value={ensembleId} />
-    <input type="hidden" name="programEntryId" id="edit-entry-id" />
-    <div id="edit-entry-label-field">
-      <TextInput
-        name="label"
-        label="Label"
-        type="text"
-        id="edit-entry-label"
-        placeholder="e.g. 15-min break, Announcements"
-      />
-    </div>
+<FormDialog
+  id="edit-entry-modal"
+  title="Edit Entry"
+  formId="edit-entry-form"
+  action={actions.events.updateProgramEntry}
+  {ensembleId}
+  submitLabel="Save"
+  {rejected}
+>
+  <input type="hidden" name="programEntryId" />
+  <div class="entry-label">
+    <input type="hidden" name="entryType" />
     <TextInput
-      name="sortOrder"
-      label="Order"
+      name="label"
+      label="Label"
+      type="text"
+      id="edit-entry-label"
+      placeholder="e.g. 15-min break, Announcements"
+    />
+  </div>
+  <TextInput
+    name="sortOrder"
+    label="Order"
+    type="number"
+    id="edit-entry-sort-order"
+    min="1"
+    placeholder="1"
+  />
+  {!isPerformance && (
+    <TextInput
+      name="length"
+      label="Minutes"
       type="number"
-      id="edit-entry-sort-order"
+      id="edit-entry-practice-minutes"
       min="1"
-      placeholder="1"
+      max="480"
+      placeholder="e.g. 15"
     />
-    {!isPerformance && (
-      <TextInput
-        name="length"
-        label="Minutes"
-        type="number"
-        id="edit-entry-practice-minutes"
-        min="1"
-        max="480"
-        placeholder="e.g. 15"
-      />
-    )}
-    <Textarea
-      id="edit-entry-notes"
-      name="notes"
-      label="Notes"
-      rows={4}
-      placeholder="Rehearsal focus, cues, timing notes..."
-      help="Leave blank to clear notes."
-    />
-  </form>
-  <Buttons slot="footer">
-    <Button type="submit" form="edit-entry-form" color="primary">
-      Save
-    </Button>
-    <Button type="button" data-modal-close>
-      Cancel
-    </Button>
-  </Buttons>
-</Modal>
+  )}
+  <Textarea
+    id="edit-entry-notes"
+    name="notes"
+    label="Notes"
+    rows={4}
+    placeholder="Rehearsal focus, cues, timing notes..."
+    help="Leave blank to clear notes."
+  />
+</FormDialog>
+
+<style>
+  /* A song goes by its own name. */
+  .entry-label:has([name="entryType"][value="song"]) {
+    display: none;
+  }
+</style>

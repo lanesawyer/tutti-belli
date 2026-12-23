@@ -156,9 +156,56 @@ test("a rejected event edit is shown as an error in plain words", async ({ page 
   await page.fill("#edit-duration", "5");
   await page.locator('#edit-modal button[type="submit"]').click();
 
-  const error = page.locator(".notification.is-danger");
+  // The dialog is open again, with the error and what was typed.
+  const error = page.locator("#edit-modal .notification.is-danger");
+  await expect(error).toBeVisible();
   await expect(error).toContainText("Duration minutes");
   await expect(error).not.toContainText("{");
+  await expect(page.locator("#edit-duration")).toHaveValue("5");
+});
+
+test("only a break or other item can be given a label", async ({ page }) => {
+  await navigateToRehearsalEvent(page);
+  const label = `Announcements ${Date.now()}`;
+  await page.locator('form[action*="addProgramItem"] input[name="label"]').fill(label);
+  await page.locator('form[action*="addProgramItem"] button[type="submit"]').click();
+  const item = page.locator("tr", { hasText: label });
+  await expect(item).toBeVisible();
+
+  await item.getByTitle("Edit entry").click();
+  await expect(page.locator("#edit-entry-label")).toHaveValue(label);
+  await expect(page.locator("#edit-entry-label")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.locator(".edit-entry-btn").first().click();
+  await expect(page.locator("#edit-entry-notes")).toBeVisible();
+  await expect(page.locator("#edit-entry-label")).toBeHidden();
+});
+
+test("an event can be scheduled after a mistake, then deleted", async ({ page }) => {
+  await page.goto("/ensembles/chamber-orchestra/events");
+  const title = `Sectional ${Date.now()}`;
+  await page.getByRole("button", { name: "Schedule Event" }).click();
+  await page.fill('#createForm [name="title"]', "   ");
+  await page.fill('#createForm [name="location"]', "Room 12");
+  await page.fill('#createForm [name="date"]', "2031-10-02");
+  await page.fill('#createForm [name="time"]', "19:15");
+  await page.locator('button[type="submit"][form="createForm"]').click();
+
+  await expect(page.locator("#create-modal .notification.is-danger")).toHaveText(
+    "Title is required.",
+  );
+  await expect(page.locator('#createForm [name="location"]')).toHaveValue("Room 12");
+  await expect(page.locator('#createForm [name="time"]')).toHaveValue("19:15");
+  await page.fill('#createForm [name="title"]', title);
+  await page.locator('button[type="submit"][form="createForm"]').click();
+  await expect(page.locator("main .notification.is-success")).toContainText("created");
+
+  await page.getByRole("button", { name: `Delete ${title}` }).click();
+  await expect(page.locator("#delete-modal")).toContainText(title);
+  await page.locator('button[type="submit"][form="deleteForm"]').click();
+  await expect(page.locator("main .notification.is-success")).toContainText("deleted");
+  await expect(page.locator("tr", { hasText: title })).toHaveCount(0);
 });
 
 test("scheduling is offered only once there is an active season", async ({ page }, workerInfo) => {
