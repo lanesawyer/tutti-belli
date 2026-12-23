@@ -15,12 +15,8 @@ import {
 import { formatZonedDate } from "@lib/timezone";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
-import { loadEnsemblePage } from "@lib/ensemble";
-import {
-  getEnsembleSeasons,
-  getSeasonMembershipsWithUsers,
-  getEnsembleMembersBasic,
-} from "@lib/seasons";
+import { getActiveEnsembleMembers, loadEnsemblePage } from "@lib/ensemble";
+import { getEnsembleSeasons, getSeasonMembershipsWithUsers } from "@lib/seasons";
 
 const user = Astro.locals.user!;
 
@@ -39,7 +35,7 @@ const { message, messageType } = actionMessage(Astro, [
 ]);
 
 const seasons = await getEnsembleSeasons(ensemble.id);
-const allMembers = await getEnsembleMembersBasic(ensemble.id);
+const allMembers = await getActiveEnsembleMembers(ensemble.id);
 const seasonMemberships = await getSeasonMembershipsWithUsers(ensemble.id);
 
 const membershipsBySeasonId = seasonMemberships.reduce(
@@ -228,13 +224,14 @@ const membershipsBySeasonId = seasonMemberships.reduce(
     <!-- Manage Members Modal -->
     {isAdmin && (
       <Modal id="members-modal" title="Manage Season Members">
-        <input type="hidden" id="members-seasonId" />
+        <Notification color="danger" light class="is-hidden mb-3" data-membership-error />
         <p class="mb-3">Select which members participate in this season:</p>
         {allMembers.map((member) => (
           <div class="field">
             <div class="control">
               <Checkbox
                 name="member"
+                id={`member-${member.id}`}
                 class="member-checkbox"
                 data-user-id={member.id}
                 label={member.name}
@@ -244,7 +241,7 @@ const membershipsBySeasonId = seasonMemberships.reduce(
         ))}
 
         <div slot="footer">
-          <Button type="button" id="close-members-btn">
+          <Button type="button" id="close-members-btn" data-modal-close>
             Done
           </Button>
         </div>
@@ -282,14 +279,11 @@ const membershipsBySeasonId = seasonMemberships.reduce(
     />
 
     <script>
+      import { initMembershipModal } from "@lib/membership-modal";
+
       document.addEventListener("astro:page-load", () => {
         const dataEl = document.getElementById("seasons-data");
         if (!dataEl) return;
-        const membershipsBySeasonId: Record<string, { userId: string }[]> = JSON.parse(
-          dataEl.dataset.memberships || "{}",
-        );
-        const ensembleId = dataEl.dataset.ensembleId || "";
-
         document.getElementById("create-season-btn")?.addEventListener("click", () => {
           document.getElementById("create-modal")?.classList.add("is-active");
         });
@@ -310,45 +304,10 @@ const membershipsBySeasonId = seasonMemberships.reduce(
           });
         });
 
-        document.querySelectorAll(".manage-members-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const seasonId = btn.getAttribute("data-season-id") ?? "";
-            (document.getElementById("members-seasonId") as HTMLInputElement).value = seasonId;
-
-            const seasonMembers = membershipsBySeasonId[seasonId] || [];
-            const memberUserIds = new Set(seasonMembers.map((m) => m.userId));
-
-            document.querySelectorAll(".member-checkbox").forEach((checkbox) => {
-              checkbox.querySelector("input")!.checked = memberUserIds.has(
-                checkbox.getAttribute("data-user-id") ?? "",
-              );
-            });
-
-            document.getElementById("members-modal")?.classList.add("is-active");
-          });
-        });
-
-        document.querySelectorAll(".member-checkbox").forEach((checkbox) => {
-          checkbox.addEventListener("change", async () => {
-            const seasonId = (document.getElementById("members-seasonId") as HTMLInputElement)
-              .value;
-            const userId = checkbox.getAttribute("data-user-id") ?? "";
-
-            const formData = new FormData();
-            formData.append("ensembleId", ensembleId);
-            formData.append("seasonId", seasonId);
-            formData.append("userId", userId);
-
-            await fetch("/_actions/seasons.toggleMember", {
-              method: "POST",
-              body: formData,
-            });
-          });
-        });
-
-        document.getElementById("close-members-btn")?.addEventListener("click", () => {
-          document.getElementById("members-modal")?.classList.remove("is-active");
-          window.location.reload();
+        initMembershipModal({
+          kind: "season",
+          ensembleId: dataEl.dataset.ensembleId || "",
+          memberships: JSON.parse(dataEl.dataset.memberships || "{}"),
         });
 
         document.querySelectorAll(".delete-season-btn").forEach((btn) => {

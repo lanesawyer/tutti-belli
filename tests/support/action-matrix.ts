@@ -506,9 +506,14 @@ export const matrix: Record<string, MatrixEntry> = {
     foreign: { groupId: (w) => w.b.group.id },
     verify: async (w) => expect(await find(Group, w.a.group.id)).toBeUndefined(),
   },
-  "groups.toggleMember": {
+  "groups.setMember": {
     access: "ensembleAdmin",
-    fields: (w) => ({ ensembleId: w.a.ensemble.id, groupId: w.a.group.id, userId: w.a.admin.id }),
+    fields: (w) => ({
+      ensembleId: w.a.ensemble.id,
+      groupId: w.a.group.id,
+      userId: w.a.admin.id,
+      member: "true",
+    }),
     foreign: { groupId: (w) => w.b.group.id, userId: (w) => w.b.member.id },
     verify: async (w) => {
       const memberships = await db
@@ -721,12 +726,13 @@ export const matrix: Record<string, MatrixEntry> = {
     foreign: { seasonId: (w) => w.b.emptySeason.id },
     verify: async (w) => expect(await find(Season, w.a.emptySeason.id)).toBeUndefined(),
   },
-  "seasons.toggleMember": {
+  "seasons.setMember": {
     access: "ensembleAdmin",
     fields: (w) => ({
       ensembleId: w.a.ensemble.id,
       seasonId: w.a.season.id,
       userId: w.a.member.id,
+      member: "true",
     }),
     foreign: { seasonId: (w) => w.b.season.id, userId: (w) => w.b.member.id },
     verify: async (w) => {

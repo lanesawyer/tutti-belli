@@ -77,6 +77,8 @@ Form mutations use **Astro Actions** (`src/actions/`). Do not use the old patter
 
 Turn results into what the page shows with `src/lib/action-result.ts`, not a chain of `result?.error` checks: `actionMessage(Astro, [[actions.x.y, "Saved!"], ...])` gives the layout its `message` and `messageType` (use `null` for an action that needs no success message), and `actionErrorMessage(error)` words a single error. Never show `error.message` directly: for invalid input it is a JSON dump, and for an unexpected error it is internal detail. After an error, refill the form from `submittedFields(Astro.request)`.
 
+An action that a script calls should set a state (`setMember` with `member: true`), not toggle it, so repeating it or working from an old page is harmless.
+
 **Every ID in an action's input must be checked against the ensemble.** `assertEnsembleAdmin(ensembleId, user)` only proves the user may act on the `ensembleId` from the form; the other IDs in the same form are just as attacker-controlled. After the permission check, call `assertInEnsemble(kind, id, ensembleId)` (from `src/actions/utils.ts`, backed by `src/lib/ownership.ts`) for each record ID, and `assertUserInEnsemble(userId, ensembleId)` for any target user. Add a new kind to `ownership.ts` when you add a table that belongs to an ensemble.
 
 ### Authentication & Authorization
@@ -143,9 +145,10 @@ File-based routing under `src/pages/`. Ensemble pages live under `ensembles/[id]
 - `upload-form.ts` — reads a large multipart form with its files on disk instead of in memory; use it rather than `request.formData()` for uploads of tens of MB
 - `upload.ts` — image upload validation (type and size)
 - `avatar.ts` — generates initials and consistent colors from user names
+- `membership-modal.ts` — the "Manage members" dialog of groups and seasons
 - `permissions.ts` — role-checking helpers
 - `email.ts` — every outgoing email, sent through Resend
-- `redirect.ts` — smart login redirect logic
+- `redirect.ts` — smart login redirect logic; `redirectQuery()` carries a redirect from one signed-out page to the next, and `emailedRedirectPath()` limits which ones may go in an email
 - `env.ts` / `check-env.ts` — required environment variables, checked when the production server starts
 - `health.ts` — database check behind `GET /health`, which Fly polls
 

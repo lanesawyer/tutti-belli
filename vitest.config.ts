@@ -59,6 +59,7 @@ export default defineConfig({
         "src/lib/fill-form.ts",
         "src/lib/storage.ts",
         "src/lib/env.ts",
+        "src/lib/membership-modal.ts",
         "src/lib/check-env.ts",
         "src/lib/action-result.ts",
       ],

@@ -17,7 +17,7 @@ async function getEnsembleUrl(page: Page) {
 // Regression: the page script used to be an is:inline define:vars script. When the membership
 // data changed, ClientRouter ran its new text on the next visit and added a second
 // astro:page-load listener, so one checkbox change sent the toggle request twice.
-test("member toggle sends one request after membership data changes", async ({ page }) => {
+test("a member change sends one request after membership data changes", async ({ page }) => {
   const ensembleUrl = await getEnsembleUrl(page);
   await page.goto(ensembleUrl + "/groups");
 
@@ -29,7 +29,7 @@ test("member toggle sends one request after membership data changes", async ({ p
 
   let toggleRequests = 0;
   page.on("request", (request) => {
-    if (request.method() === "POST" && request.url().includes("groups.toggleMember")) {
+    if (request.method() === "POST" && request.url().includes("groups.setMember")) {
       toggleRequests++;
     }
   });
@@ -41,11 +41,13 @@ test("member toggle sends one request after membership data changes", async ({ p
   await groupRow.locator(".manage-members-btn").click();
   await expect(membersModal).toHaveClass(/is-active/);
   await Promise.all([
-    page.waitForResponse((r) => r.url().includes("groups.toggleMember")),
+    page.waitForResponse((r) => r.url().includes("groups.setMember")),
     firstMember.click(),
   ]);
-  await membersModal.locator("button.delete").click();
+  // Closing with the X reloads the page behind the dialog, the same as "Done".
+  await Promise.all([page.waitForEvent("load"), membersModal.locator("button.delete").click()]);
   await expect(membersModal).not.toHaveClass(/is-active/);
+  await expect(groupRow.locator(".tag")).toHaveCount(2);
 
   // Leave and come back through ClientRouter so the page renders the changed membership data.
   await page.locator(".breadcrumb a", { hasText: "Chamber Orchestra" }).click();
@@ -59,8 +61,28 @@ test("member toggle sends one request after membership data changes", async ({ p
 
   toggleRequests = 0;
   await Promise.all([
-    page.waitForResponse((r) => r.url().includes("groups.toggleMember")),
+    page.waitForResponse((r) => r.url().includes("groups.setMember")),
     firstMember.click(),
   ]);
   expect(toggleRequests).toBe(1);
+});
+
+test("a member change that can't be saved is put back and explained", async ({ page }) => {
+  const ensembleUrl = await getEnsembleUrl(page);
+  await page.goto(ensembleUrl + "/groups");
+  await page.route("**/_actions/groups.setMember", (route) =>
+    route.fulfill({
+      status: 403,
+      json: { type: "AstroActionError", code: "FORBIDDEN" },
+    }),
+  );
+
+  await page.locator(".manage-members-btn").first().click();
+  const membersModal = page.locator("#members-modal");
+  const checkbox = membersModal.locator(".member-checkbox input").first();
+  const before = await checkbox.isChecked();
+  await checkbox.click();
+
+  await expect(membersModal.locator(".notification.is-danger")).toContainText("permission");
+  await expect(checkbox).toBeChecked({ checked: before });
 });

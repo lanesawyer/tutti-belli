@@ -79,9 +79,12 @@ describe("protected routes", () => {
     },
   );
 
-  it("carries only the path into the redirect", async () => {
-    const result = await run("/ensembles/abc?tab=members");
-    expectLoginRedirect(result, "/ensembles/abc");
+  it("carries the query into the redirect, but not the action a form was posting to", async () => {
+    expectLoginRedirect(
+      await run("/ensembles/abc/member-attendance?seasonId=1"),
+      "/ensembles/abc/member-attendance?seasonId=1",
+    );
+    expectLoginRedirect(await run("/ensembles/abc?_action=songs.add"), "/ensembles/abc");
   });
 });
 
