@@ -160,3 +160,31 @@ test("a rejected event edit is shown as an error in plain words", async ({ page 
   await expect(error).toContainText("Duration minutes");
   await expect(error).not.toContainText("{");
 });
+
+test("scheduling is offered only once there is an active season", async ({ page }, workerInfo) => {
+  const name = `No Season ${workerInfo.workerIndex}-${Date.now()}`;
+  await page.goto("/ensembles/new");
+  await page.fill('main input[name="name"]', name);
+  await page.locator("main").getByRole("button", { name: "Create Ensemble" }).click();
+  await expect(page).not.toHaveURL(/\/new$/);
+  await page.goto("/ensembles");
+  await page.locator(".card").filter({ hasText: name }).locator("a").first().click();
+  await expect(page).toHaveURL(/\/ensembles\/no-season/);
+  const events = `${new URL(page.url()).pathname}/events`;
+
+  await page.goto(events);
+  await expect(page.locator("main")).toContainText("You need an active season");
+  await expect(page.getByRole("button", { name: "Schedule Event" })).toHaveCount(0);
+
+  await page.locator("main").getByRole("link", { name: "active season" }).click();
+  await page.locator('[data-modal-open="create-modal"], #create-season-btn').first().click();
+  const form = page.locator("#create-modal");
+  await form.locator('input[name="name"]').fill("First Season");
+  await form.locator('input[name="startDate"]').fill("2026-01-01");
+  await form.locator('input[name="setActive"]').check();
+  await form.locator('button[type="submit"]').click();
+  await expect(page.locator(".notification.is-success")).toBeVisible();
+
+  await page.goto(events);
+  await expect(page.getByRole("button", { name: "Schedule Event" })).toBeVisible();
+});
