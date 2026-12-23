@@ -9,6 +9,8 @@ import {
   EventProgram,
   Group,
   MemberPart,
+  SeasonSong,
+  Song,
   SongPart,
   User,
 } from "@db";
@@ -29,7 +31,7 @@ import { INPUT_SCHEMA, isInputError } from "../support/astro-actions.ts";
 import { callAction, type Fields } from "../support/actions.ts";
 import { matrix, type Access, type MatrixEntry } from "../support/action-matrix.ts";
 import { createWorld, WORLD_PASSWORD, type World, type WorldUser } from "../support/world.ts";
-import { createArrangement, createTask, createUser } from "./fixtures.ts";
+import { createArrangement, createPart, createSeason, createTask, createUser } from "./fixtures.ts";
 
 vi.mock("@lib/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@lib/storage")>()),
@@ -811,5 +813,40 @@ describe("deletes with related rows", () => {
       ensembleId: w.a.ensemble.id,
       seasonId: w.a.emptySeason.id,
     });
+  });
+});
+
+describe("song parts and seasons", () => {
+  // Astro reads a repeated field as a list only if its schema is a plain array. Anything around it,
+  // such as z.preprocess, silently leaves just the first value.
+  it.each(["songs.add", "songs.edit"])("%s keeps every one that was ticked", async (name) => {
+    const { ensemble, admin, song } = w.a;
+    const parts = [w.a.part, await createPart(ensemble.id)].map((part) => part!.id);
+    const seasons = [w.a.season, await createSeason(ensemble.id)].map((season) => season!.id);
+
+    const { error } = await callAction(
+      actions[name],
+      { ensembleId: ensemble.id, songId: song.id, name: "Two of each", parts, seasons },
+      { user: admin },
+    );
+    expect(error).toBeUndefined();
+
+    const saved = await db.select().from(Song).where(eq(Song.name, "Two of each")).get();
+    const songParts = await db.select().from(SongPart).where(eq(SongPart.songId, saved!.id));
+    const songSeasons = await db.select().from(SeasonSong).where(eq(SeasonSong.songId, saved!.id));
+    expect(songParts.map((row) => row.partId).sort()).toEqual([...parts].sort());
+    expect(songSeasons.map((row) => row.seasonId).sort()).toEqual([...seasons].sort());
+  });
+
+  it.each(["songs.add", "songs.edit"])("%s takes a song without any", async (name) => {
+    const { ensemble, admin, song } = w.a;
+    const { error } = await callAction(
+      actions[name],
+      { ensembleId: ensemble.id, songId: song.id, name: "None at all" },
+      { user: admin },
+    );
+    expect(error).toBeUndefined();
+    const saved = await db.select().from(Song).where(eq(Song.name, "None at all")).get();
+    expect(await db.select().from(SongPart).where(eq(SongPart.songId, saved!.id))).toEqual([]);
   });
 });

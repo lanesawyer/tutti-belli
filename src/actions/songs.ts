@@ -24,18 +24,8 @@ export const songs = {
         (v) => (v === "" ? undefined : v),
         z.coerce.number().int().min(0).max(59).default(0),
       ),
-      parts: z
-        .preprocess(
-          (v) => (v == null ? undefined : v),
-          z.union([z.string(), z.array(z.string())]).optional(),
-        )
-        .transform((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v])),
-      seasons: z
-        .preprocess(
-          (v) => (v == null ? undefined : v),
-          z.union([z.string(), z.array(z.string())]).optional(),
-        )
-        .transform((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v])),
+      parts: z.array(z.string()),
+      seasons: z.array(z.string()),
     }),
     handler: async (input, context) => {
       const user = context.locals.user;
@@ -64,18 +54,8 @@ export const songs = {
         (v) => (v === "" ? undefined : v),
         z.coerce.number().int().min(0).max(59).default(0),
       ),
-      parts: z
-        .preprocess(
-          (v) => (v == null ? undefined : v),
-          z.union([z.string(), z.array(z.string())]).optional(),
-        )
-        .transform((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v])),
-      seasons: z
-        .preprocess(
-          (v) => (v == null ? undefined : v),
-          z.union([z.string(), z.array(z.string())]).optional(),
-        )
-        .transform((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v])),
+      parts: z.array(z.string()),
+      seasons: z.array(z.string()),
     }),
     handler: async (input, context) => {
       const user = context.locals.user;
