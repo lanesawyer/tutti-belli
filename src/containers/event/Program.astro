@@ -130,7 +130,13 @@ const {
                       >
                         <input type="hidden" name="ensembleId" value={ensembleId} />
                         <input type="hidden" name="programEntryId" value={entry.entryId} />
-                        <Button type="submit" color="danger" size="small">
+                        <Button
+                          type="submit"
+                          color="danger"
+                          size="small"
+                          title="Remove entry"
+                          data-confirm="Remove this entry and its notes from the program?"
+                        >
                           <Icon icon="fa-times" size="small" />
                         </Button>
                       </form>

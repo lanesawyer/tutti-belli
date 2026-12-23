@@ -145,19 +145,31 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
               </td>
               <td>
                 <div class="buttons are-small is-flex-wrap-nowrap">
-                  <Button class="is-linkspan files-btn" data-song-id={song.id} title="Files">
+                  <Button
+                    class="is-linkspan files-btn"
+                    data-song-id={song.id}
+                    title="Files"
+                    aria-label={`Files for ${song.name}`}
+                  >
                     <Icon icon="fa-folder-open" size="small" />
                     {songFiles.length > 0 && <span>{songFiles.length}</span>}
                   </Button>
                   {isAdmin && (
                     <>
-                      <Button color="info" class="edit-btn" title="Edit" data-song-id={song.id}>
+                      <Button
+                        color="info"
+                        class="edit-btn"
+                        title="Edit"
+                        aria-label={`Edit ${song.name}`}
+                        data-song-id={song.id}
+                      >
                         <Icon icon="fa-pencil" size="small" />
                       </Button>
                       <Button
                         color="danger"
                         class="delete-btn"
                         title="Delete"
+                        aria-label={`Delete ${song.name}`}
                         data-song-id={song.id}
                       >
                         <Icon icon="fa-trash" size="small" />

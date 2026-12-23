@@ -105,6 +105,7 @@ const membershipsBySeasonId = seasonMemberships.reduce(
                     <Button
                       color="info"
                       class="manage-members-btn"
+                      aria-label={`Manage members of ${season.name}`}
                       data-season-id={season.id}
                       data-season-name={season.name}
                     >
@@ -113,6 +114,7 @@ const membershipsBySeasonId = seasonMemberships.reduce(
                     <Button
                       color="warning"
                       class="edit-season-btn"
+                      aria-label={`Edit ${season.name}`}
                       data-season-id={season.id}
                       data-season-name={season.name}
                       data-season-start={
@@ -127,7 +129,12 @@ const membershipsBySeasonId = seasonMemberships.reduce(
                     >
                       <Icon icon="fa-edit" />
                     </Button>
-                    <Button color="danger" class="delete-season-btn" data-season-id={season.id}>
+                    <Button
+                      color="danger"
+                      class="delete-season-btn"
+                      aria-label={`Delete ${season.name}`}
+                      data-season-id={season.id}
+                    >
                       <Icon icon="fa-trash" />
                     </Button>
                   </div>

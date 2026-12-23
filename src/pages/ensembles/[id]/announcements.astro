@@ -99,6 +99,7 @@ const announcements = await getEnsembleAnnouncements(ensemble.id);
                   <Button
                     color="warning"
                     class="edit-announcement-btn"
+                    aria-label={`Edit ${announcement.title}`}
                     data-announcement-id={announcement.id}
                     data-announcement-title={announcement.title}
                     data-announcement-content={announcement.content}
@@ -108,6 +109,7 @@ const announcements = await getEnsembleAnnouncements(ensemble.id);
                   <Button
                     color="danger"
                     class="delete-announcement-btn"
+                    aria-label={`Delete ${announcement.title}`}
                     data-announcement-id={announcement.id}
                   >
                     <Icon icon="fa-trash" />

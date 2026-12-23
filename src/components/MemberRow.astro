@@ -62,7 +62,12 @@ const { member, ensembleId, canonicalId, currentUserId, timeZone, viewAsBlocked 
         <form method="POST" action={actions.members.remove} style="display: inline;">
           <input type="hidden" name="ensembleId" value={ensembleId} />
           <input type="hidden" name="membershipId" value={member.membershipId} />
-          <Button type="submit" color="danger" size="small">
+          <Button
+            type="submit"
+            color="danger"
+            size="small"
+            data-confirm={`Remove ${member.name} from this ensemble? They will lose access to it.`}
+          >
             Remove
           </Button>
         </form>
