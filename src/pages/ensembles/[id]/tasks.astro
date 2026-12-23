@@ -6,7 +6,6 @@ import {
   Column,
   Columns,
   Icon,
-  Modal,
   Notification,
   Subtitle,
   Table,
@@ -15,9 +14,11 @@ import {
   TextInput,
   Title,
 } from "astro-bulma";
+import DeleteDialog from "@components/DeleteDialog.astro";
+import FormDialog from "@components/FormDialog.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
-import { actionMessage } from "@lib/action-result";
+import { actionMessage, rejectedForm } from "@lib/action-result";
 import {
   loadEnsemblePage,
   getActiveSeasonForEnsemble,
@@ -35,13 +36,21 @@ const page = await loadEnsemblePage(
 if (page.response) return page.response;
 const { ensemble, canonicalId, isAdmin } = page;
 
-const { message, messageType } = actionMessage(Astro, [
-  [actions.tasks.createTask, "Task created successfully!"],
-  [actions.tasks.editTask, "Task updated successfully!"],
-  [actions.tasks.deleteTask, "Task deleted."],
-  [actions.tasks.markComplete, null],
-  [actions.tasks.markIncomplete, null],
-]);
+const rejected = await rejectedForm(Astro, {
+  createForm: actions.tasks.createTask,
+  editForm: actions.tasks.editTask,
+});
+const { message, messageType } = actionMessage(
+  Astro,
+  [
+    [actions.tasks.createTask, "Task created successfully!"],
+    [actions.tasks.editTask, "Task updated successfully!"],
+    [actions.tasks.deleteTask, "Task deleted."],
+    [actions.tasks.markComplete, null],
+    [actions.tasks.markIncomplete, null],
+  ],
+  rejected,
+);
 
 const currentSeason = await getActiveSeasonForEnsemble(ensemble.id);
 
@@ -127,21 +136,24 @@ const nextSortOrder =
                   <Buttons size="small">
                     <Button
                       color="info"
-                      class="edit-task-btn"
                       aria-label={`Edit ${task.title}`}
-                      data-task-id={task.id}
-                      data-task-title={task.title}
-                      data-task-description={task.description ?? ""}
-                      data-task-sort-order={task.sortOrder}
+                      data-modal-open="edit-modal"
+                      data-fill-form="editForm"
+                      data-fields={JSON.stringify({
+                        taskId: [task.id],
+                        title: [task.title],
+                        description: [task.description ?? ""],
+                        sortOrder: [String(task.sortOrder)],
+                      })}
                     >
                       <Icon icon="fa-edit" />
                     </Button>
                     <Button
                       color="danger"
-                      class="delete-task-btn"
                       aria-label={`Delete ${task.title}`}
-                      data-task-id={task.id}
-                      data-task-title={task.title}
+                      data-modal-open="delete-modal"
+                      data-fill-form="deleteForm"
+                      data-fields={JSON.stringify({ taskId: [task.id], name: [task.title] })}
                     >
                       <Icon icon="fa-trash" />
                     </Button>
@@ -216,130 +228,82 @@ const nextSortOrder =
   )}
 
   <Fragment slot="modals">
-    <!-- Create Task Modal -->
-    <Modal id="create-modal" title="Create Task">
-      <form id="createForm" method="POST" action={actions.tasks.createTask}>
-        <input type="hidden" name="ensembleId" value={ensemble.id} />
-        <input type="hidden" name="seasonId" value={currentSeason?.id ?? ""} />
+    <FormDialog
+      id="create-modal"
+      title="Create Task"
+      formId="createForm"
+      action={actions.tasks.createTask}
+      ensembleId={ensemble.id}
+      submitLabel="Create Task"
+      {rejected}
+    >
+      <input type="hidden" name="seasonId" value={currentSeason?.id ?? ""} />
 
-        <TextInput
-          name="title"
-          id="create-title"
-          label="Title *"
-          placeholder="e.g., Sign code of conduct"
-          required
-        />
+      <TextInput
+        name="title"
+        id="create-title"
+        label="Title *"
+        placeholder="e.g., Sign code of conduct"
+        required
+      />
 
-        <Textarea
-          id="create-description"
-          name="description"
-          label="Description"
-          rows={2}
-          placeholder="Optional details about this task"
-        />
+      <Textarea
+        id="create-description"
+        name="description"
+        label="Description"
+        rows={2}
+        placeholder="Optional details about this task"
+      />
 
-        <TextInput
-          name="sortOrder"
-          id="create-sortOrder"
-          label="Sort Order"
-          type="number"
-          value={nextSortOrder}
-          min="0"
-          help="Lower numbers appear first."
-        />
-      </form>
+      <TextInput
+        name="sortOrder"
+        id="create-sortOrder"
+        label="Sort Order"
+        type="number"
+        value={nextSortOrder}
+        min="0"
+        help="Lower numbers appear first."
+      />
+    </FormDialog>
 
-      <div slot="footer">
-        <Button type="submit" form="createForm" color="primary">
-          Create Task
-        </Button>
-        <Button type="button" data-modal-close>
-          Cancel
-        </Button>
-      </div>
-    </Modal>
+    <FormDialog
+      id="edit-modal"
+      title="Edit Task"
+      formId="editForm"
+      action={actions.tasks.editTask}
+      ensembleId={ensemble.id}
+      submitLabel="Save Changes"
+      {rejected}
+    >
+      <input type="hidden" name="taskId" />
 
-    <!-- Edit Task Modal -->
-    <Modal id="edit-modal" title="Edit Task">
-      <form id="editForm" method="POST" action={actions.tasks.editTask}>
-        <input type="hidden" name="ensembleId" value={ensemble.id} />
-        <input type="hidden" name="taskId" id="edit-task-id" />
+      <TextInput name="title" id="edit-title" label="Title *" required />
 
-        <TextInput name="title" id="edit-title" label="Title *" required />
+      <Textarea id="edit-description" name="description" label="Description" rows={2} />
 
-        <Textarea id="edit-description" name="description" label="Description" rows={2} />
+      <TextInput
+        name="sortOrder"
+        id="edit-sortOrder"
+        label="Sort Order"
+        type="number"
+        min="0"
+        help="Lower numbers appear first."
+      />
+    </FormDialog>
 
-        <TextInput
-          name="sortOrder"
-          id="edit-sortOrder"
-          label="Sort Order"
-          type="number"
-          min="0"
-          help="Lower numbers appear first."
-        />
-      </form>
-
-      <div slot="footer">
-        <Button type="submit" form="editForm" color="primary">
-          Save Changes
-        </Button>
-        <Button type="button" data-modal-close>
-          Cancel
-        </Button>
-      </div>
-    </Modal>
-
-    <!-- Delete Task Modal -->
-    <Modal id="delete-modal" title="Delete Task">
-      <p>
-        Are you sure you want to delete <strong id="delete-task-title"></strong>?
-      </p>
+    <DeleteDialog
+      title="Delete Task"
+      action={actions.tasks.deleteTask}
+      ensembleId={ensemble.id}
+      idField="taskId"
+    >
       <p class="mt-2 has-text-grey">
         All member completion records for this task will also be deleted.
       </p>
-      <form id="deleteForm" method="POST" action={actions.tasks.deleteTask}>
-        <input type="hidden" name="ensembleId" value={ensemble.id} />
-        <input type="hidden" name="taskId" id="delete-task-id" />
-      </form>
-
-      <div slot="footer">
-        <Button type="submit" form="deleteForm" color="danger">
-          Delete
-        </Button>
-        <Button type="button" data-modal-close>
-          Cancel
-        </Button>
-      </div>
-    </Modal>
+    </DeleteDialog>
 
     <script>
       document.addEventListener("astro:page-load", () => {
-        // Edit task modal
-        document.querySelectorAll(".edit-task-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            (document.getElementById("edit-task-id") as HTMLInputElement).value =
-              btn.getAttribute("data-task-id") ?? "";
-            (document.getElementById("edit-title") as HTMLInputElement).value =
-              btn.getAttribute("data-task-title") ?? "";
-            (document.getElementById("edit-description") as HTMLTextAreaElement).value =
-              btn.getAttribute("data-task-description") ?? "";
-            (document.getElementById("edit-sortOrder") as HTMLInputElement).value =
-              btn.getAttribute("data-task-sort-order") ?? "";
-            document.getElementById("edit-modal")?.classList.add("is-active");
-          });
-        });
-
-        // Delete task modal
-        document.querySelectorAll(".delete-task-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            (document.getElementById("delete-task-id") as HTMLInputElement).value =
-              btn.getAttribute("data-task-id") ?? "";
-            document.getElementById("delete-task-title")!.textContent =
-              btn.getAttribute("data-task-title");
-            document.getElementById("delete-modal")?.classList.add("is-active");
-          });
-        });
-
         // Completion toggle forms — submit via fetch for instant feedback
         document.querySelectorAll<HTMLFormElement>(".completion-form").forEach((form) => {
           form.addEventListener("submit", async (e) => {
