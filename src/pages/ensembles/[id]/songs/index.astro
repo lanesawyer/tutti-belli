@@ -80,7 +80,7 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
       <span>Arrangements</span>
     </Button>
     {isAdmin && (
-      <Button color="primary" id="add-song-btn">
+      <Button color="primary" data-modal-open="addModal">
         <Icon icon="fa-plus" />
         <span>Add Song</span>
       </Button>
@@ -490,11 +490,6 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
           if (cat === "rehearsal_track") return "is-warning";
           return "is-light";
         }
-
-        // ── Add modal ─────────────────────────────────────────────────────────────
-        document.getElementById("add-song-btn")?.addEventListener("click", () => {
-          document.getElementById("addModal")?.classList.add("is-active");
-        });
 
         // ── Files modal ──────────────────────────────────────────────────────────
 

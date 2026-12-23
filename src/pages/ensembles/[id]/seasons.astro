@@ -58,7 +58,7 @@ const membershipsBySeasonId = seasonMemberships.reduce(
   isAdmin={isAdmin}
 >
   {isAdmin && (
-    <Button slot="action" color="primary" id="create-season-btn">
+    <Button slot="action" color="primary" data-modal-open="create-modal">
       <Icon icon="fa-plus" />
       <span>Create Season</span>
     </Button>
@@ -291,10 +291,6 @@ const membershipsBySeasonId = seasonMemberships.reduce(
       document.addEventListener("astro:page-load", () => {
         const dataEl = document.getElementById("seasons-data");
         if (!dataEl) return;
-        document.getElementById("create-season-btn")?.addEventListener("click", () => {
-          document.getElementById("create-modal")?.classList.add("is-active");
-        });
-
         document.querySelectorAll(".edit-season-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             (document.getElementById("edit-seasonId") as HTMLInputElement).value =
