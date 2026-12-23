@@ -1,0 +1,36 @@
+---
+/** The navbar menu for an ensemble's admins. Goes in a layout's `navbar-start` slot. */
+import { Icon } from "astro-bulma";
+import { ensembleAdminTools } from "@lib/config";
+
+interface Props {
+  name: string;
+  canonicalId: string;
+}
+
+const { name, canonicalId } = Astro.props;
+const currentPath = Astro.url.pathname;
+---
+
+<div class="navbar-item has-dropdown is-hoverable">
+  <a class="navbar-link">{name}</a>
+  <div class="navbar-dropdown">
+    <a
+      class={`navbar-item${currentPath === `/ensembles/${canonicalId}` ? " is-active" : ""}`}
+      href={`/ensembles/${canonicalId}`}
+    >
+      <Icon icon="fa-home" size="small" class="mr-1" />
+      Dashboard
+    </a>
+    <hr class="navbar-divider" />
+    {ensembleAdminTools.map((tool) => {
+      const href = tool.href(canonicalId);
+      return (
+        <a class={`navbar-item${currentPath.startsWith(href) ? " is-active" : ""}`} href={href}>
+          <Icon icon={tool.icon} size="small" class="mr-1" />
+          {tool.label}
+        </a>
+      );
+    })}
+  </div>
+</div>

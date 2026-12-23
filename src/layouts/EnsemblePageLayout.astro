@@ -1,7 +1,7 @@
 ---
 import PageLayout from "./PageLayout.astro";
-import { ensembleAdminTools } from "@lib/config";
-import { Breadcrumb, Icon } from "astro-bulma";
+import EnsembleMenu from "@components/EnsembleMenu.astro";
+import { Breadcrumb } from "astro-bulma";
 
 interface Props {
   title: string;
@@ -27,8 +27,6 @@ const {
   messageType,
   isAdmin = false,
 } = Astro.props;
-
-const currentPath = Astro.url.pathname;
 ---
 
 <PageLayout
@@ -38,30 +36,7 @@ const currentPath = Astro.url.pathname;
   message={message}
   messageType={messageType}
 >
-  {isAdmin && (
-    <div class="navbar-item has-dropdown is-hoverable" slot="navbar-start">
-      <a class="navbar-link">{ensembleName}</a>
-      <div class="navbar-dropdown">
-        <a
-          class={`navbar-item${currentPath === `/ensembles/${ensembleId}` ? " is-active" : ""}`}
-          href={`/ensembles/${ensembleId}`}
-        >
-          <Icon icon="fa-home" size="small" class="mr-1" />
-          Dashboard
-        </a>
-        <hr class="navbar-divider" />
-        {ensembleAdminTools.map((tool) => {
-          const href = tool.href(ensembleId);
-          return (
-            <a class={`navbar-item${currentPath.startsWith(href) ? " is-active" : ""}`} href={href}>
-              <Icon icon={tool.icon} size="small" class="mr-1" />
-              {tool.label}
-            </a>
-          );
-        })}
-      </div>
-    </div>
-  )}
+  {isAdmin && <EnsembleMenu slot="navbar-start" name={ensembleName} canonicalId={ensembleId} />}
 
   <Breadcrumb
     slot="before"

@@ -11,6 +11,7 @@ import {
   Title,
 } from "astro-bulma";
 import BaseLayout from "@layouts/BaseLayout.astro";
+import EnsembleMenu from "@components/EnsembleMenu.astro";
 import InviteCodeWidget from "@containers/InviteCodeWidget.astro";
 import PendingMembers from "@containers/PendingMembers.astro";
 import RecentAnnouncements from "@containers/RecentAnnouncements.astro";
@@ -24,7 +25,6 @@ import MyTasks from "@containers/MyTasks.astro";
 import AdminTools from "@containers/AdminTools.astro";
 import { actions } from "astro:actions";
 import { actionMessage } from "@lib/action-result";
-import { ensembleAdminTools } from "@lib/config";
 import { loadEnsemblePage, getActiveSeasonForEnsemble, getEnsembleLinks } from "@lib/ensemble";
 import { getTasksWithCompletionsForUser } from "@lib/tasks";
 import { formatZonedDate } from "@lib/timezone";
@@ -56,25 +56,8 @@ const hasSidebar = isAdmin || !!ensemble.discordLink || links.length > 0 || myTa
 ---
 
 <BaseLayout title={ensemble.name}>
-  {isAdmin && (
-    <div class="navbar-item has-dropdown is-hoverable" slot="navbar-start">
-      <a class="navbar-link">{ensemble.name}</a>
-      <div class="navbar-dropdown">
-        {ensembleAdminTools.map((tool) => {
-          const href = tool.href(canonicalId);
-          return (
-            <a
-              class={`navbar-item${Astro.url.pathname.startsWith(href) ? " is-active" : ""}`}
-              href={href}
-            >
-              <Icon icon={tool.icon} size="small" class="mr-1" />
-              {tool.label}
-            </a>
-          );
-        })}
-      </div>
-    </div>
-  )}
+  {isAdmin && <EnsembleMenu slot="navbar-start" name={ensemble.name} {canonicalId} />}
+
   <!-- Header Section - Full Width -->
   <div class="is-flex is-align-items-flex-start mb-5" style="min-width: 0;">
     {ensemble.imageUrl && (

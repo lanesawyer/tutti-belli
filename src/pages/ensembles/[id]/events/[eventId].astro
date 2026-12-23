@@ -8,22 +8,19 @@ import {
   Content,
   Icon,
   IconText,
-  Level,
-  Notification,
-  Subtitle,
   Tag,
-  Title,
+  Tags,
 } from "astro-bulma";
-import BaseLayout from "@layouts/BaseLayout.astro";
+import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
 import { checkInWindow, eventCategory, isEventOver, isRsvpEnabled } from "@lib/event-info";
 import { actionMessage, rejectedForm } from "@lib/action-result";
 import QRCode from "qrcode";
-import { ensembleAdminTools } from "@lib/config";
 import { loadEnsemblePage } from "@lib/ensemble";
 import { siteLink } from "@lib/site-url";
 import { getEvent, getEventProgramData, getEventPageData, getRsvpForUser } from "@lib/events";
 import { getEnsembleGroups } from "@lib/groups";
+import type { Color } from "@lib/bulma";
 import { formatDuration } from "@lib/format";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
 import Rsvp from "@containers/event/Rsvp.astro";
@@ -106,92 +103,43 @@ const category = eventCategory(event.category);
 const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
 ---
 
-<BaseLayout title={`${event.title} - ${ensemble.name}`}>
-  {isAdmin && (
-    <div class="navbar-item has-dropdown is-hoverable" slot="navbar-start">
-      <a class="navbar-link">{ensemble.name}</a>
-      <div class="navbar-dropdown">
-        <a
-          class={`navbar-item${Astro.url.pathname === `/ensembles/${canonicalId}` ? " is-active" : ""}`}
-          href={`/ensembles/${canonicalId}`}
-        >
-          <Icon icon="fa-home" size="small" class="mr-1" />
-          Dashboard
-        </a>
-        <hr class="navbar-divider" />
-        {ensembleAdminTools.map((tool) => {
-          const href = tool.href(canonicalId);
-          return (
-            <a
-              class={`navbar-item${Astro.url.pathname.startsWith(href) ? " is-active" : ""}`}
-              href={href}
-            >
-              <Icon icon={tool.icon} size="small" class="mr-1" />
-              {tool.label}
-            </a>
-          );
-        })}
-      </div>
-    </div>
-  )}
+<EnsemblePageLayout
+  title={`${event.title} - ${ensemble.name}`}
+  ensembleName={ensemble.name}
+  ensembleId={canonicalId}
+  pageTitle={event.title}
+  extraBreadcrumbs={[["Events", `/ensembles/${canonicalId}/events`]]}
+  message={message}
+  messageType={messageType}
+  isAdmin={isAdmin}
+>
+  <Buttons slot="action">
+    {isAdmin && (
+      <Button color="warning" id="edit-event-btn" data-modal-open="edit-modal">
+        <Icon icon="fa-edit" />
+        <span>Edit Event</span>
+      </Button>
+    )}
+    <Button href={`/ensembles/${canonicalId}/events`}>
+      <Icon icon="fa-arrow-left" />
+      <span>Back to Events</span>
+    </Button>
+  </Buttons>
 
-  <Level class="mb-5">
-    <Fragment slot="left">
-      <div class="level-item">
-        <div>
-          <Title>
-            {event.title}
-            <Tag color={category.color} class="ml-2">
-              {category.label}
-            </Tag>
-            {group && (
-              <Tag color={group.color as any} class="ml-2">
-                {group.name}
-              </Tag>
-            )}
-          </Title>
-          <Subtitle as="p">
-            <IconText icon="fa-calendar">
-              {formatZonedDate(scheduledDate, ensemble.timezone)}
-            </IconText>
-            <IconText icon="fa-clock" class="ml-3">
-              {formatZonedTime(scheduledDate, ensemble.timezone)}
-            </IconText>
-            <IconText icon="fa-hourglass-half" class="ml-3">
-              {formatDuration(event.durationMinutes)}
-            </IconText>
-            {event.location && (
-              <IconText icon="fa-map-marker-alt" class="ml-3">
-                {event.location}
-              </IconText>
-            )}
-          </Subtitle>
-        </div>
-      </div>
-    </Fragment>
-    <Fragment slot="right">
-      <div class="level-item">
-        <Buttons>
-          {isAdmin && (
-            <Button color="warning" id="edit-event-btn" data-modal-open="edit-modal">
-              <Icon icon="fa-edit" />
-              <span>Edit Event</span>
-            </Button>
-          )}
-          <Button href={`/ensembles/${canonicalId}/events`}>
-            <Icon icon="fa-arrow-left" />
-            <span>Back to Events</span>
-          </Button>
-        </Buttons>
-      </div>
-    </Fragment>
-  </Level>
-
-  {message && (
-    <Notification color={messageType} light>
-      {message}
-    </Notification>
-  )}
+  <div
+    id="event-details"
+    class="is-flex is-flex-wrap-wrap is-align-items-center mb-5"
+    style="gap: 0.5rem 1rem;"
+  >
+    <Tags class="mb-0">
+      <Tag color={category.color}>{category.label}</Tag>
+      {group && <Tag color={group.color as Color}>{group.name}</Tag>}
+    </Tags>
+    <IconText icon="fa-calendar">{formatZonedDate(scheduledDate, ensemble.timezone)}</IconText>
+    <IconText icon="fa-clock">{formatZonedTime(scheduledDate, ensemble.timezone)}</IconText>
+    <IconText icon="fa-hourglass-half">{formatDuration(event.durationMinutes)}</IconText>
+    {event.location && <IconText icon="fa-map-marker-alt">{event.location}</IconText>}
+  </div>
 
   {event.description && (
     <Box>
@@ -253,19 +201,20 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
     availableSeasonSongs={availableSeasonSongs}
   />
 
-  <!-- Edit Event Modal -->
-  {isAdmin && (
-    <EditEventModal
-      ensembleId={ensemble.id}
-      event={event}
-      groups={groups}
-      timeZone={ensemble.timezone}
-      {rejected}
-    />
-  )}
-
-  <!-- Edit Entry Modal -->
-  {isAdmin && <EditEntryModal ensembleId={ensemble.id} isPerformance={isPerformance} {rejected} />}
+  <Fragment slot="modals">
+    {isAdmin && (
+      <>
+        <EditEventModal
+          ensembleId={ensemble.id}
+          event={event}
+          groups={groups}
+          timeZone={ensemble.timezone}
+          {rejected}
+        />
+        <EditEntryModal ensembleId={ensemble.id} isPerformance={isPerformance} {rejected} />
+      </>
+    )}
+  </Fragment>
 
   <script>
     document.addEventListener("astro:page-load", () => {
@@ -273,4 +222,4 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
       checkInUrl?.addEventListener("click", () => checkInUrl.select());
     });
   </script>
-</BaseLayout>
+</EnsemblePageLayout>
