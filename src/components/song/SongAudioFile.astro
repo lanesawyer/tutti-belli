@@ -1,8 +1,8 @@
 ---
-import { Button, Icon } from "astro-bulma";
+import { Button, Icon, Tag } from "astro-bulma";
 import AudioPlayer from "./AudioPlayer.astro";
 import SongFileDeleteModal from "./SongFileDeleteModal.astro";
-import { categoryLabel, categoryTagClass } from "@lib/songs";
+import { categoryColor, categoryLabel } from "@lib/songs";
 
 interface Props {
   id: string;
@@ -26,9 +26,9 @@ const { id, name, category, uploaderName, uploadedOn, ensembleId, isAdmin } = As
     {name}
   </p>
   <div class="is-flex is-align-items-center mb-2" style="gap: 0.5rem; flex-wrap: wrap;">
-    <span class={`tag ${categoryTagClass(category)} is-normal`} style="flex-shrink:0;">
+    <Tag color={categoryColor(category)} style="flex-shrink:0;">
       {categoryLabel(category)}
-    </span>
+    </Tag>
     <span
       class="has-text-grey is-size-7"
       style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"

@@ -2,7 +2,6 @@
 import {
   Button,
   Buttons,
-  Checkbox,
   Icon,
   Modal,
   Notification,
@@ -13,14 +12,10 @@ import {
   Title,
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
+import SongFields from "@components/song/SongFields.astro";
+import SongFileList from "@components/song/SongFileList.astro";
 import { loadEnsemblePage } from "@lib/ensemble";
-import {
-  getSongsPageData,
-  buildSongPartsMap,
-  buildSongSeasonsMap,
-  buildSongFilesMap,
-  formatRuntime,
-} from "@lib/songs";
+import { formatRuntime, getSongsPageData, songFormFields } from "@lib/songs";
 import { actions } from "astro:actions";
 import { actionMessage, actionSucceeded, submittedFields } from "@lib/action-result";
 
@@ -34,8 +29,7 @@ const page = await loadEnsemblePage(user, {
 if (page.response) return page.response;
 const { ensemble, canonicalId, isAdmin } = page;
 
-const { songs, parts, seasons, songPartsData, seasonSongsData, songFilesData } =
-  await getSongsPageData(ensemble.id);
+const { songs, parts, seasons } = await getSongsPageData(ensemble.id);
 
 const { add, edit, delete: deleteSong, addFile, deleteFile } = actions.songs;
 if (actionSucceeded(Astro, [add, edit, deleteSong, addFile, deleteFile])) {
@@ -43,27 +37,25 @@ if (actionSucceeded(Astro, [add, edit, deleteSong, addFile, deleteFile])) {
 }
 
 // A rejected form opens again as it was sent, with what was wrong next to it.
-const failedForms = [
-  { form: "addForm", modal: "addModal", error: actionMessage(Astro, [[add, null]]).message },
-  { form: "editForm", modal: "editModal", error: actionMessage(Astro, [[edit, null]]).message },
-  {
-    form: "addFileForm",
-    modal: "filesModal",
-    error: actionMessage(Astro, [[addFile, null]]).message,
-  },
-];
-const failedForm = failedForms.find(({ error }) => error);
-const errorIn = (form: string) => (failedForm?.form === form ? failedForm.error : "");
-const submitted = failedForm ? await submittedFields(Astro.request) : {};
+const rejected = [
+  { form: "addForm", error: actionMessage(Astro, [[add, null]]).message },
+  { form: "editForm", error: actionMessage(Astro, [[edit, null]]).message },
+  { form: "addFileForm", error: actionMessage(Astro, [[addFile, null]]).message },
+].find(({ error }) => error);
+const errorIn = (form: string) => (rejected?.form === form ? rejected.error : "");
+const submitted = rejected ? await submittedFields(Astro.request) : {};
 const { message, messageType } = actionMessage(Astro, [
   [deleteSong, null],
   [deleteFile, null],
+  // Only admins get the dialogs. Someone who has just stopped being one still needs the reason.
+  ...(isAdmin
+    ? []
+    : ([
+        [add, null],
+        [edit, null],
+        [addFile, null],
+      ] as const)),
 ]);
-
-const ensembleSongIds = new Set(songs.map((s) => s.id));
-const songPartsMap = buildSongPartsMap(songPartsData);
-const songSeasonsMap = buildSongSeasonsMap(seasonSongsData);
-const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
 ---
 
 <EnsemblePageLayout
@@ -107,178 +99,122 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
         </tr>
       </thead>
       <tbody>
-        {songs.map((song) => {
-          const songParts = songPartsMap.get(song.id) || [];
-          const songSeasons = songSeasonsMap.get(song.id) || [];
-          const songFiles = songFilesMap.get(song.id) || [];
-          return (
-            <tr>
-              <td>
-                <a href={`/ensembles/${canonicalId}/songs/${song.id}`} class="has-text-weight-bold">
-                  {song.name}
-                </a>
-              </td>
-              <td>{song.composer || "-"}</td>
-              <td>{song.arranger || "-"}</td>
-              <td>{formatRuntime(song.runTime)}</td>
-              <td>
-                {songParts.length > 0 ? (
-                  <Tags>
-                    {songParts.map((partId: string) => {
-                      const part = parts.find((p) => p.id === partId);
-                      return part ? <Tag color="info">{part.name}</Tag> : null;
-                    })}
-                  </Tags>
-                ) : (
-                  "-"
+        {songs.map((song) => (
+          <tr>
+            <td>
+              <a href={`/ensembles/${canonicalId}/songs/${song.id}`} class="has-text-weight-bold">
+                {song.name}
+              </a>
+            </td>
+            <td>{song.composer || "-"}</td>
+            <td>{song.arranger || "-"}</td>
+            <td>{formatRuntime(song.runTime)}</td>
+            <td>
+              {song.parts.length > 0 ? (
+                <Tags>
+                  {song.parts.map((part) => (
+                    <Tag color="info">{part.name}</Tag>
+                  ))}
+                </Tags>
+              ) : (
+                "-"
+              )}
+            </td>
+            <td>
+              {song.seasons.length > 0 ? (
+                <Tags>
+                  {song.seasons.map((season) => (
+                    <Tag color="primary">{season.name}</Tag>
+                  ))}
+                </Tags>
+              ) : (
+                "-"
+              )}
+            </td>
+            <td>
+              <Buttons size="small" class="is-flex-wrap-nowrap">
+                <Button
+                  class="files-btn"
+                  title="Files"
+                  aria-label={`Files for ${song.name}`}
+                  data-modal-open="filesModal"
+                  data-song-id={song.id}
+                  data-fill-form="addFileForm"
+                  data-fields={JSON.stringify({ songId: [song.id] })}
+                >
+                  <Icon icon="fa-folder-open" size="small" />
+                  {song.files.length > 0 && <span>{song.files.length}</span>}
+                </Button>
+                {isAdmin && (
+                  <>
+                    <Button
+                      color="info"
+                      title="Edit"
+                      aria-label={`Edit ${song.name}`}
+                      data-modal-open="editModal"
+                      data-fill-form="editForm"
+                      data-fields={JSON.stringify(songFormFields(song))}
+                    >
+                      <Icon icon="fa-pencil" size="small" />
+                    </Button>
+                    <Button
+                      color="danger"
+                      title="Delete"
+                      aria-label={`Delete ${song.name}`}
+                      data-modal-open="deleteModal"
+                      data-fill-form="deleteForm"
+                      data-fields={JSON.stringify({ songId: [song.id] })}
+                    >
+                      <Icon icon="fa-trash" size="small" />
+                    </Button>
+                  </>
                 )}
-              </td>
-              <td>
-                {songSeasons.length > 0 ? (
-                  <Tags>
-                    {songSeasons.map((seasonId: string) => {
-                      const season = seasons.find((s) => s.id === seasonId);
-                      return season ? <Tag color="primary">{season.name}</Tag> : null;
-                    })}
-                  </Tags>
-                ) : (
-                  "-"
-                )}
-              </td>
-              <td>
-                <Buttons size="small" class="is-flex-wrap-nowrap">
-                  <Button
-                    class="is-linkspan files-btn"
-                    data-song-id={song.id}
-                    title="Files"
-                    aria-label={`Files for ${song.name}`}
-                  >
-                    <Icon icon="fa-folder-open" size="small" />
-                    {songFiles.length > 0 && <span>{songFiles.length}</span>}
-                  </Button>
-                  {isAdmin && (
-                    <>
-                      <Button
-                        color="info"
-                        class="edit-btn"
-                        title="Edit"
-                        aria-label={`Edit ${song.name}`}
-                        data-song-id={song.id}
-                      >
-                        <Icon icon="fa-pencil" size="small" />
-                      </Button>
-                      <Button
-                        color="danger"
-                        class="delete-btn"
-                        title="Delete"
-                        aria-label={`Delete ${song.name}`}
-                        data-song-id={song.id}
-                      >
-                        <Icon icon="fa-trash" size="small" />
-                      </Button>
-                    </>
-                  )}
-                </Buttons>
-              </td>
-            </tr>
-          );
-        })}
+              </Buttons>
+              <template data-files-of={song.id}>
+                <SongFileList
+                  songName={song.name}
+                  files={song.files}
+                  ensembleId={ensemble.id}
+                  {isAdmin}
+                />
+              </template>
+            </td>
+          </tr>
+        ))}
       </tbody>
     </Table>
   )}
 
   <Fragment slot="modals">
-    <!-- Add Song Modal -->
-    <Modal id="addModal" title="Add Song">
-      {errorIn("addForm") && (
-        <Notification color="danger" light class="mb-4">
-          {errorIn("addForm")}
-        </Notification>
-      )}
-      <form id="addForm" method="POST" action={actions.songs.add}>
-        <input type="hidden" name="ensembleId" value={ensemble.id} />
+    {isAdmin && (
+      <>
+        {/* Add Song Modal */}
+        <Modal id="addModal" title="Add Song">
+          {errorIn("addForm") && (
+            <Notification color="danger" light class="mb-4" data-form-error>
+              {errorIn("addForm")}
+            </Notification>
+          )}
+          <form id="addForm" method="POST" action={actions.songs.add}>
+            <input type="hidden" name="ensembleId" value={ensemble.id} />
 
-        <TextInput name="name" label="Song Name *" placeholder="Song name" required />
-        <TextInput name="composer" label="Composer" placeholder="Composer name" />
-        <TextInput name="arranger" label="Arranger" placeholder="Arranger name" />
+            <SongFields idPrefix="add" {parts} {seasons} />
+          </form>
 
-        <div class="field">
-          <label class="label">Runtime</label>
-          <div class="field has-addons">
-            <div class="control">
-              <TextInput
-                name="runTimeMinutes"
-                type="number"
-                placeholder="Min"
-                min="0"
-                style="width: 80px;"
-                standalone
-              />
-            </div>
-            <div class="control">
-              <span class="button is-static">:</span>
-            </div>
-            <div class="control">
-              <TextInput
-                name="runTimeSeconds"
-                type="number"
-                placeholder="Sec"
-                min="0"
-                max="59"
-                style="width: 80px;"
-                standalone
-              />
-            </div>
+          <div slot="footer">
+            <Button type="submit" form="addForm" color="primary">
+              Add Song
+            </Button>
+            <Button type="button" data-modal-close>
+              Cancel
+            </Button>
           </div>
-          <p class="help">Leave blank if unknown</p>
-        </div>
-
-        {parts.length > 0 && (
-          <div class="field">
-            <label class="label">Parts</label>
-            <div class="control">
-              {parts.map((part) => (
-                <Checkbox name="parts" value={part.id} label={part.name} class="is-block mb-2" />
-              ))}
-            </div>
-            <p class="help">Select which parts sing this song</p>
-          </div>
-        )}
-
-        {seasons.length > 0 && (
-          <div class="field">
-            <label class="label">Seasons</label>
-            <div class="control">
-              {seasons.map((season) => (
-                <Checkbox
-                  name="seasons"
-                  value={season.id}
-                  label={season.name}
-                  class="is-block mb-2"
-                />
-              ))}
-            </div>
-            <p class="help">Assign to seasons (optional)</p>
-          </div>
-        )}
-      </form>
-
-      <div slot="footer">
-        <Button type="submit" form="addForm" color="primary">
-          Add Song
-        </Button>
-        <Button type="button" data-modal-close>
-          Cancel
-        </Button>
-      </div>
-    </Modal>
+        </Modal>
+      </>
+    )}
 
     <!-- Files Modal -->
     <Modal id="filesModal" title="Files">
-      <p class="modal-card-title-song mb-3">
-        Song: <span id="filesModalSongName" class="has-text-weight-bold"></span>
-      </p>
-
       <div id="filesModalList"></div>
 
       {isAdmin && (
@@ -289,13 +225,13 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
             Add Link
           </Title>
           {errorIn("addFileForm") && (
-            <Notification color="danger" light class="mb-4">
+            <Notification color="danger" light class="mb-4" data-form-error>
               {errorIn("addFileForm")}
             </Notification>
           )}
           <form id="addFileForm" method="POST" action={actions.songs.addFile}>
             <input type="hidden" name="ensembleId" value={ensemble.id} />
-            <input type="hidden" name="songId" id="addFileSongId" />
+            <input type="hidden" name="songId" />
             <input type="hidden" name="category" value="link" />
 
             <TextInput
@@ -336,307 +272,75 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
       </div>
     </Modal>
 
-    <!-- Edit Modal -->
-    <Modal id="editModal" title="Edit Song">
-      {errorIn("editForm") && (
-        <Notification color="danger" light class="mb-4">
-          {errorIn("editForm")}
-        </Notification>
-      )}
-      <form id="editForm" method="POST" action={actions.songs.edit}>
-        <input type="hidden" name="ensembleId" value={ensemble.id} />
-        <input type="hidden" name="songId" id="editSongId" />
+    {isAdmin && (
+      <>
+        {/* Edit Modal */}
+        <Modal id="editModal" title="Edit Song">
+          {errorIn("editForm") && (
+            <Notification color="danger" light class="mb-4" data-form-error>
+              {errorIn("editForm")}
+            </Notification>
+          )}
+          <form id="editForm" method="POST" action={actions.songs.edit}>
+            <input type="hidden" name="ensembleId" value={ensemble.id} />
+            <input type="hidden" name="songId" />
 
-        <TextInput name="name" id="editName" label="Song Name *" required />
-        <TextInput name="composer" id="editComposer" label="Composer" />
-        <TextInput name="arranger" id="editArranger" label="Arranger" />
+            <SongFields idPrefix="edit" {parts} {seasons} />
+          </form>
 
-        <div class="field">
-          <label class="label">Runtime</label>
-          <div class="field has-addons">
-            <div class="control">
-              <TextInput
-                name="runTimeMinutes"
-                id="editRunTimeMinutes"
-                type="number"
-                placeholder="Min"
-                min="0"
-                style="width: 80px;"
-                standalone
-              />
-            </div>
-            <div class="control">
-              <span class="button is-static">:</span>
-            </div>
-            <div class="control">
-              <TextInput
-                name="runTimeSeconds"
-                id="editRunTimeSeconds"
-                type="number"
-                placeholder="Sec"
-                min="0"
-                max="59"
-                style="width: 80px;"
-                standalone
-              />
-            </div>
+          <div slot="footer">
+            <Button type="submit" form="editForm" color="primary">
+              Save Changes
+            </Button>
+            <Button type="button" data-modal-close>
+              Cancel
+            </Button>
           </div>
-        </div>
+        </Modal>
 
-        {parts.length > 0 && (
-          <div class="field">
-            <label class="label">Parts</label>
-            <div class="control" id="editParts">
-              {parts.map((part) => (
-                <Checkbox name="parts" value={part.id} label={part.name} class="is-block mb-2" />
-              ))}
-            </div>
+        {/* Delete Confirmation Modal */}
+        <Modal id="deleteModal" title="Delete Song">
+          <p>Are you sure you want to delete this song? This action cannot be undone.</p>
+          <form id="deleteForm" method="POST" action={actions.songs.delete}>
+            <input type="hidden" name="ensembleId" value={ensemble.id} />
+            <input type="hidden" name="songId" />
+          </form>
+
+          <div slot="footer">
+            <Button type="submit" form="deleteForm" color="danger">
+              Delete
+            </Button>
+            <Button type="button" data-modal-close>
+              Cancel
+            </Button>
           </div>
-        )}
+        </Modal>
+      </>
+    )}
 
-        {seasons.length > 0 && (
-          <div class="field">
-            <label class="label">Seasons</label>
-            <div class="control" id="editSeasons">
-              {seasons.map((season) => (
-                <Checkbox
-                  name="seasons"
-                  value={season.id}
-                  label={season.name}
-                  class="is-block mb-2"
-                />
-              ))}
-            </div>
-          </div>
-        )}
-      </form>
-
-      <div slot="footer">
-        <Button type="submit" form="editForm" color="primary">
-          Save Changes
-        </Button>
-        <Button type="button" data-modal-close>
-          Cancel
-        </Button>
-      </div>
-    </Modal>
-
-    <!-- Delete Confirmation Modal -->
-    <Modal id="deleteModal" title="Delete Song">
-      <p>Are you sure you want to delete this song? This action cannot be undone.</p>
-      <form id="deleteForm" method="POST" action={actions.songs.delete}>
-        <input type="hidden" name="ensembleId" value={ensemble.id} />
-        <input type="hidden" name="songId" id="deleteSongId" />
-      </form>
-
-      <div slot="footer">
-        <Button type="submit" form="deleteForm" color="danger">
-          Delete
-        </Button>
-        <Button type="button" data-modal-close>
-          Cancel
-        </Button>
-      </div>
-    </Modal>
-
-    <div
-      hidden
-      id="songs-data"
-      data-songs={JSON.stringify(songs)}
-      data-song-parts={JSON.stringify(Array.from(songPartsMap.entries()))}
-      data-song-seasons={JSON.stringify(Array.from(songSeasonsMap.entries()))}
-      data-song-files={JSON.stringify(Array.from(songFilesMap.entries()))}
-      data-is-admin={isAdmin ? "true" : "false"}
-      data-ensemble-id={ensemble.id}
-      data-failed-form={failedForm?.form ?? ""}
-      data-failed-modal={failedForm?.modal ?? ""}
-      data-submitted={JSON.stringify(submitted)}
-    />
+    {rejected && (
+      <div hidden data-rejected-form={rejected.form} data-fields={JSON.stringify(submitted)} />
+    )}
 
     <script>
-      import { fillForm } from "@lib/fill-form";
-
-      type SongData = {
-        id: string;
-        name: string;
-        composer: string | null;
-        arranger: string | null;
-        runTime: number | null;
-      };
-      type SongFileData = { id: string; name: string; category: string };
-
-      function initSongsPage() {
-        const dataScript = document.getElementById("songs-data");
-        if (!dataScript) return;
-        const ensembleId = dataScript.dataset.ensembleId || "";
-        const songsData: SongData[] = JSON.parse(dataScript.dataset.songs || "[]");
-        const songPartsMapJS = new Map<string, string[]>(
-          JSON.parse(dataScript.dataset.songParts || "[]"),
+      // The files of every song are on the page, each in a <template> next to its button.
+      function showFiles(songId: string | undefined) {
+        const files = [...document.querySelectorAll<HTMLTemplateElement>("[data-files-of]")].find(
+          (template) => template.dataset.filesOf === songId,
         );
-        const songSeasonsMapJS = new Map<string, string[]>(
-          JSON.parse(dataScript.dataset.songSeasons || "[]"),
-        );
-        const songFilesMapJS = new Map<string, SongFileData[]>(
-          JSON.parse(dataScript.dataset.songFiles || "[]"),
-        );
-        const isAdmin = dataScript.dataset.isAdmin === "true";
-
-        function categoryLabel(cat: string) {
-          if (cat === "sheet_music") return "Sheet Music";
-          if (cat === "rehearsal_track") return "Rehearsal Track";
-          return "Other";
-        }
-
-        function categoryTagClass(cat: string) {
-          if (cat === "sheet_music") return "is-success";
-          if (cat === "rehearsal_track") return "is-warning";
-          return "is-light";
-        }
-
-        // ── Files modal ──────────────────────────────────────────────────────────
-
-        const filesModal = document.getElementById("filesModal")!;
-
-        function renderFilesList(songId: string) {
-          const files = songFilesMapJS.get(songId) || [];
-          const container = document.getElementById("filesModalList")!;
-          if (files.length === 0) {
-            const empty = document.createElement("p");
-            empty.className = "has-text-grey";
-            empty.textContent = "No files yet.";
-            container.replaceChildren(empty);
-            return;
-          }
-          container.replaceChildren(...files.map(fileRow));
-        }
-
-        function hiddenInput(name: string, value: string) {
-          const input = document.createElement("input");
-          input.type = "hidden";
-          input.name = name;
-          input.value = value;
-          return input;
-        }
-
-        function fileRow(f: SongFileData) {
-          const row = document.createElement("div");
-          row.className = "is-flex is-align-items-center mb-2";
-          row.style.gap = "0.5rem";
-
-          const tag = document.createElement("span");
-          tag.className = `tag ${categoryTagClass(f.category)} is-small`;
-          tag.style.flexShrink = "0";
-          tag.textContent = categoryLabel(f.category);
-
-          const link = document.createElement("a");
-          link.href = `/files/${encodeURIComponent(f.id)}`;
-          link.className = "has-text-weight-medium song-file-name";
-          link.style.cssText =
-            "flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;";
-          link.textContent = f.name;
-
-          row.append(tag, link);
-
-          if (isAdmin) {
-            const form = document.createElement("form");
-            form.method = "POST";
-            form.action = "?_action=songs.deleteFile";
-            form.style.flexShrink = "0";
-            form.dataset.confirm = "Delete this file?";
-
-            const button = document.createElement("button");
-            button.type = "submit";
-            button.className = "button is-danger is-small";
-            const icon = document.createElement("span");
-            icon.className = "icon is-small";
-            const glyph = document.createElement("i");
-            glyph.className = "fas fa-trash";
-            icon.append(glyph);
-            button.append(icon);
-
-            form.append(hiddenInput("ensembleId", ensembleId), hiddenInput("fileId", f.id), button);
-            row.append(form);
-          }
-
-          return row;
-        }
-
-        function showFiles(songId: string) {
-          document.getElementById("filesModalSongName")!.textContent =
-            songsData.find((s) => s.id === songId)?.name ?? "";
-          renderFilesList(songId);
-          filesModal.classList.add("is-active");
-        }
-
-        const formById = (id: string) => document.getElementById(id) as HTMLFormElement | null;
-
-        document.querySelectorAll(".files-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const songId = btn.getAttribute("data-song-id") ?? "";
-            // Members can see the files but have no form to add one.
-            const form = formById("addFileForm");
-            if (form) {
-              fillForm(form, {
-                ensembleId: [ensembleId],
-                songId: [songId],
-                category: ["link"],
-              });
-            }
-            showFiles(songId);
-          });
-        });
-
-        // ── Edit modal ───────────────────────────────────────────────────────────
-
-        const editModal = document.getElementById("editModal")!;
-
-        document.querySelectorAll(".edit-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const songId = btn.getAttribute("data-song-id") ?? "";
-            const song = songsData.find((s) => s.id === songId);
-            if (!song) return;
-
-            fillForm(formById("editForm")!, {
-              ensembleId: [ensembleId],
-              songId: [song.id],
-              name: [song.name],
-              composer: [song.composer ?? ""],
-              arranger: [song.arranger ?? ""],
-              runTimeMinutes: song.runTime ? [String(Math.floor(song.runTime / 60))] : [],
-              runTimeSeconds: song.runTime ? [String(song.runTime % 60)] : [],
-              parts: songPartsMapJS.get(songId),
-              seasons: songSeasonsMapJS.get(songId),
-            });
-            editModal.classList.add("is-active");
-          });
-        });
-
-        // ── Reopen a form that was rejected ──────────────────────────────────────
-
-        const failedForm = formById(dataScript.dataset.failedForm || "");
-        if (failedForm) {
-          const submitted: Record<string, string[]> = JSON.parse(
-            dataScript.dataset.submitted || "{}",
-          );
-          fillForm(failedForm, submitted);
-          if (failedForm.id === "addFileForm") showFiles(submitted.songId?.[0] ?? "");
-          document.getElementById(dataScript.dataset.failedModal || "")?.classList.add("is-active");
-        }
-
-        // ── Delete modal ─────────────────────────────────────────────────────────
-
-        const deleteModal = document.getElementById("deleteModal")!;
-
-        document.querySelectorAll(".delete-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            (document.getElementById("deleteSongId") as HTMLInputElement).value =
-              btn.getAttribute("data-song-id") ?? "";
-            deleteModal.classList.add("is-active");
-          });
-        });
+        if (!files) return;
+        document
+          .getElementById("filesModalList")
+          ?.replaceChildren(document.importNode(files.content, true));
       }
 
-      document.addEventListener("astro:page-load", initSongsPage);
+      document.addEventListener("astro:page-load", () => {
+        for (const button of document.querySelectorAll<HTMLElement>(".files-btn")) {
+          button.addEventListener("click", () => showFiles(button.dataset.songId));
+        }
+        const rejected = document.querySelector<HTMLElement>('[data-rejected-form="addFileForm"]');
+        if (rejected) showFiles(JSON.parse(rejected.dataset.fields || "{}").songId?.[0]);
+      });
     </script>
   </Fragment>
 </EnsemblePageLayout>

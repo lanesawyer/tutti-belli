@@ -122,7 +122,10 @@ test("admin can add a link to a song from the files dialog", async ({ page }) =>
   await expect(page).toHaveURL(/\/ensembles\/.+\/songs$/);
 
   await page.locator("tr").filter({ hasText: songName }).locator(".files-btn").click();
-  await expect(page.locator("#filesModalList .song-file-name")).toHaveText("Reference Recording");
+  const link = page.locator("#filesModalList .song-file-name");
+  await expect(link).toHaveText("Reference Recording");
+  await expect(link).toHaveAttribute("href", "https://example.com/recording");
+  await expect(page.locator("#filesModalList .tag")).toHaveText("Link");
 });
 
 test("a rejected song edit opens again with what was typed", async ({ page }) => {
@@ -149,8 +152,44 @@ test("a rejected song edit opens again with what was typed", async ({ page }) =>
   await expect(modal.locator(".notification.is-danger")).not.toContainText("{");
   await expect(page.locator("#editName")).toHaveValue(`${songName} II`);
 
+  // Opening the song afresh drops both the error and what was typed.
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
+  await page.locator("tr", { hasText: songName }).getByTitle("Edit").click();
+  await expect(modal.locator(".notification.is-danger")).toHaveCount(0);
+  await expect(page.locator("#editName")).toHaveValue(songName);
+  await page.fill("#editName", `${songName} II`);
+
   await page.fill("#editRunTimeSeconds", "15");
   await page.locator('button[type="submit"][form="editForm"]').click();
   await expect(page).toHaveURL(/\/songs$/);
   await expect(page.locator("tr", { hasText: `${songName} II` })).toContainText("0:15");
+});
+
+test("a rejected link opens the files of its song again", async ({ page }) => {
+  await page.goto("/ensembles");
+  await page.locator(".card").filter({ hasText: "Chamber Orchestra" }).locator("a").first().click();
+  await expect(page).toHaveURL(/\/ensembles\/.+/);
+  await page.goto(page.url() + "/songs");
+
+  const songName = `Rejected Link Song ${Date.now()}`;
+  await page.getByRole("button", { name: "Add Song" }).first().click();
+  await page.fill('#addForm input[name="name"]', songName);
+  await page.locator('button[type="submit"][form="addForm"]').click();
+  await page.locator("tr", { hasText: songName }).getByTitle("Files").click();
+  await page.fill("#fileName", "Not a web page");
+  // The browser accepts any scheme here; the server only takes http and https.
+  await page.fill("#fileUrl", "ftp://example.com/score");
+  await page.locator('#addFileForm button[type="submit"]').click();
+
+  const modal = page.locator("#filesModal");
+  await expect(modal.locator(".notification.is-danger")).toContainText("http");
+  await expect(modal.locator("#filesModalList")).toContainText(songName);
+  await expect(page.locator("#fileUrl")).toHaveValue("ftp://example.com/score");
+
+  await page.fill("#fileUrl", "https://example.com/score");
+  await page.locator('#addFileForm button[type="submit"]').click();
+  await expect(page).toHaveURL(/\/songs$/);
+  await page.locator("tr", { hasText: songName }).getByTitle("Files").click();
+  await expect(modal.locator(".song-file-name")).toHaveText("Not a web page");
 });

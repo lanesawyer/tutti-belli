@@ -1,0 +1,51 @@
+---
+/** A song's files, compact enough for a dialog. The song's own page shows players and previews. */
+import { Button, Icon, Tag } from "astro-bulma";
+import { actions } from "astro:actions";
+import { categoryColor, categoryLabel, songFileHref } from "@lib/songs";
+
+interface Props {
+  songName: string;
+  files: { id: string; name: string; category: string; url: string }[];
+  ensembleId: string;
+  isAdmin: boolean;
+}
+
+const { songName, files, ensembleId, isAdmin } = Astro.props;
+---
+
+<p class="mb-3">
+  Song: <strong>{songName}</strong>
+</p>
+
+{files.length === 0 && <p class="has-text-grey">No files yet.</p>}
+
+{files.map((file) => (
+  <div class="is-flex is-align-items-center mb-2" style="gap: 0.5rem;">
+    <Tag color={categoryColor(file.category)} style="flex-shrink: 0;">
+      {categoryLabel(file.category)}
+    </Tag>
+    <a
+      href={songFileHref(file)}
+      class="has-text-weight-medium song-file-name"
+      style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+      {...(file.category === "link" && { target: "_blank", rel: "noopener noreferrer" })}
+    >
+      {file.name}
+    </a>
+    {isAdmin && (
+      <form
+        method="POST"
+        action={actions.songs.deleteFile}
+        style="flex-shrink: 0;"
+        data-confirm={`Delete "${file.name}"?`}
+      >
+        <input type="hidden" name="ensembleId" value={ensembleId} />
+        <input type="hidden" name="fileId" value={file.id} />
+        <Button type="submit" color="danger" size="small" aria-label={`Delete ${file.name}`}>
+          <Icon icon="fa-trash" size="small" />
+        </Button>
+      </form>
+    )}
+  </div>
+))}

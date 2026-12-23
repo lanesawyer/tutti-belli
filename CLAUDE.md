@@ -57,6 +57,7 @@ The only exception is same-directory imports (e.g. `./AudioPlayer.astro`) and im
   - Components: `Breadcrumb`, `Card`, `Dropdown`, `Menu`, `Message`, `Modal`, `Navbar`, `Pagination`, `Panel`, `Tabs`, `ThemeToggle`
 - **Never write `<div class="box">`, `<div class="columns">`, `<h1 class="title">`, `<section class="section">`, etc.** Use `Box`, `Columns`/`Column`, `Title`/`Subtitle` (`as` prop picks the tag, `size` the `is-N` modifier), `Section`, `Container`, `Level` (with `slot="left"`/`slot="right"`), `Media`, `Hero`, `Content`, `Block` instead.
 - **Open a `Modal` with `data-modal-open="<modal id>"` on the button.** Only write a script when something has to be filled in first; then add `is-active` to the modal. Closing, Escape and focus are handled by `Modal` (`data-modal-close` on a button inside it).
+- **Fill in a dialog's form from the button that opens it** with `data-fill-form="<form id>"` and `data-fields={JSON.stringify({ songId: [song.id] })}` (`src/lib/fill-form.ts`) rather than a script. To open a rejected form again, render an element with `data-rejected-form="<form id>"` and `data-fields` from `submittedFields`.
 - **Never write raw `<img>` tags or `<figure class="image">` wrappers.** Always use `Image`. It wraps Bulma's image element, uses Astro's `<Image>` component for real URLs, and falls back to a plain `<img>` for data URIs. Props: `src`, `alt`, `size` (e.g. `"96x96"`), `ratio`, `rounded`, `fullwidth`, `class` (on the figure), `style` (on the figure), `imgStyle` (on the img).
 - **Never write raw `<input class="input">` or `<textarea class="textarea">` elements.** Always use `TextInput`/`Textarea`. They handle the Bulma `field`/`label`/`control` wrapper, icons, help text, and all modifiers. Use the `standalone` prop when the control lives inside a `has-addons`/`is-grouped` layout or needs a custom label managed by the parent. TextInput props: `name`, `label`, `type`, `placeholder`, `value`, `required`, `disabled`, `readonly`, `color`, `size`, `rounded`, `static`, `iconLeft`, `iconLeftVariant`, `iconRight`, `iconRightVariant`, `help`, `helpColor`, `standalone`, `controlClass`, plus any native input attributes (`min`, `max`, `pattern`, `autofocus`, etc.).
 
@@ -143,7 +144,7 @@ File-based routing under `src/pages/`. Ensemble pages live under `ensembles/[id]
 - `arrangement-files.ts` — upload limits and checks for arrangement files, shared with the browser script
 - `arrangement-notifications.ts` — who gets emailed when something happens to an arrangement
 - `submit-once.ts` — blocks a second submit of any form marked `data-submit-once`; use it on slow forms such as uploads
-- `fill-form.ts` — fills a form from values by field name, in the browser
+- `fill-form.ts` — fills a form from values by field name, in the browser: from a button (`data-fill-form`) or after an error (`data-rejected-form`)
 - `file-response.ts` — streams a stored file (song or arrangement) with range support and the headers inline PDFs need
 - `upload-form.ts` — reads a large multipart form with its files on disk instead of in memory; use it rather than `request.formData()` for uploads of tens of MB
 - `upload.ts` — image upload validation (type and size)

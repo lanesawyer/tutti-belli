@@ -15,6 +15,7 @@ import {
 } from "@db";
 import { uploadSongFile, validateSongFile, deleteStorageFile } from "./storage";
 import { getEnsembleBySlugOrId } from "./ensemble";
+import type { Color } from "./bulma";
 
 // ─── Queries ────────────────────────────────────────────────────────────────
 
@@ -56,35 +57,40 @@ export async function getSongDetailData(ensembleId: string, songId: string) {
   return { ensemble, song, parts, seasons, songPartsData, seasonSongsData, songFiles };
 }
 
+/** Every song of an ensemble with its parts, seasons and files, plus the choices for its form. */
 export async function getSongsPageData(ensembleId: string) {
-  const ensemble = await getEnsembleBySlugOrId(ensembleId);
-  if (!ensemble) {
-    return {
-      ensemble: null,
-      songs: [],
-      parts: [],
-      seasons: [],
-      songPartsData: [],
-      seasonSongsData: [],
-      songFilesData: [],
-    };
-  }
-
   const ensembleSongIds = db
     .select({ id: Song.id })
     .from(Song)
-    .where(eq(Song.ensembleId, ensemble.id));
+    .where(eq(Song.ensembleId, ensembleId));
 
-  const [songs, parts, seasons, songPartsData, seasonSongsData, songFilesData] = await Promise.all([
-    db.select().from(Song).where(eq(Song.ensembleId, ensemble.id)).all(),
-    db.select().from(Part).where(eq(Part.ensembleId, ensemble.id)).all(),
-    db.select().from(Season).where(eq(Season.ensembleId, ensemble.id)).all(),
+  const [songs, parts, seasons, songParts, seasonSongs, files] = await Promise.all([
+    db.select().from(Song).where(eq(Song.ensembleId, ensembleId)).all(),
+    db.select().from(Part).where(eq(Part.ensembleId, ensembleId)).orderBy(Part.sortOrder).all(),
+    db.select().from(Season).where(eq(Season.ensembleId, ensembleId)).all(),
     db.select().from(SongPart).where(inArray(SongPart.songId, ensembleSongIds)).all(),
     db.select().from(SeasonSong).where(inArray(SeasonSong.songId, ensembleSongIds)).all(),
     db.select().from(SongFile).where(inArray(SongFile.songId, ensembleSongIds)).all(),
   ]);
 
-  return { ensemble, songs, parts, seasons, songPartsData, seasonSongsData, songFilesData };
+  const partIds = idsBySong(songParts, (row) => row.partId);
+  const seasonIds = idsBySong(seasonSongs, (row) => row.seasonId);
+  return {
+    songs: songs.map((song) => ({
+      ...song,
+      parts: parts.filter((part) => partIds.get(song.id)?.has(part.id)),
+      seasons: seasons.filter((season) => seasonIds.get(song.id)?.has(season.id)),
+      files: files.filter((file) => file.songId === song.id),
+    })),
+    parts,
+    seasons,
+  };
+}
+
+function idsBySong<T extends { songId: string }>(rows: T[], id: (row: T) => string) {
+  const map = new Map<string, Set<string>>();
+  for (const row of rows) map.set(row.songId, (map.get(row.songId) ?? new Set()).add(id(row)));
+  return map;
 }
 
 export async function getSongFileWithAccess(fileId: string, userId: string) {
@@ -106,39 +112,6 @@ export async function getSongFileWithAccess(fileId: string, userId: string) {
   if (membership?.status !== "active") return null;
 
   return { url: row.url, name: row.name };
-}
-
-// ─── Map builders ───────────────────────────────────────────────────────────
-
-export function buildSongPartsMap(songPartsData: { songId: string; partId: string }[]) {
-  const map = new Map<string, string[]>();
-  for (const sp of songPartsData) {
-    if (!map.has(sp.songId)) map.set(sp.songId, []);
-    map.get(sp.songId)!.push(sp.partId);
-  }
-  return map;
-}
-
-export function buildSongSeasonsMap(seasonSongsData: { songId: string; seasonId: string }[]) {
-  const map = new Map<string, string[]>();
-  for (const ss of seasonSongsData) {
-    if (!map.has(ss.songId)) map.set(ss.songId, []);
-    map.get(ss.songId)!.push(ss.seasonId);
-  }
-  return map;
-}
-
-export function buildSongFilesMap<T extends { songId: string }>(
-  songIds: Set<string>,
-  filesData: T[],
-) {
-  const map = new Map<string, T[]>();
-  for (const file of filesData) {
-    if (!songIds.has(file.songId)) continue;
-    if (!map.has(file.songId)) map.set(file.songId, []);
-    map.get(file.songId)!.push(file);
-  }
-  return map;
 }
 
 // ─── Actions ────────────────────────────────────────────────────────────────
@@ -289,11 +262,38 @@ export function categoryLabel(cat: string): string {
   return "Other";
 }
 
-export function categoryTagClass(cat: string): string {
-  if (cat === "sheet_music") return "is-success";
-  if (cat === "rehearsal_track") return "is-warning";
-  if (cat === "link") return "is-info";
-  return "is-light";
+export function categoryColor(cat: string): Color {
+  if (cat === "sheet_music") return "success";
+  if (cat === "rehearsal_track") return "warning";
+  if (cat === "link") return "info";
+  return "light";
+}
+
+/** Links open the site itself; everything else comes from storage, which checks who may see it. */
+export function songFileHref(file: { id: string; category: string; url: string }): string {
+  return file.category === "link" ? file.url : `/files/${file.id}`;
+}
+
+/** A song as the fields of its form, the shape `fillForm` takes. */
+export function songFormFields(song: {
+  id: string;
+  name: string;
+  composer: string | null;
+  arranger: string | null;
+  runTime: number | null;
+  parts: { id: string }[];
+  seasons: { id: string }[];
+}): Record<string, string[]> {
+  return {
+    songId: [song.id],
+    name: [song.name],
+    composer: [song.composer ?? ""],
+    arranger: [song.arranger ?? ""],
+    runTimeMinutes: song.runTime ? [String(Math.floor(song.runTime / 60))] : [],
+    runTimeSeconds: song.runTime ? [String(song.runTime % 60)] : [],
+    parts: song.parts.map((part) => part.id),
+    seasons: song.seasons.map((season) => season.id),
+  };
 }
 
 export function getYouTubeId(url: string): string | null {

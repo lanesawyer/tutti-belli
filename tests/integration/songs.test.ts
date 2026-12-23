@@ -390,7 +390,7 @@ describe("deleteSongFile", () => {
 });
 
 describe("getSongsPageData", () => {
-  it("returns only the song parts, seasons and files of the ensemble", async () => {
+  it("returns each song with its parts, seasons and files, and nothing of another ensemble", async () => {
     const admin = await createUser({ role: "admin" });
     const a = await createEnsemble(admin!.id);
     const b = await createEnsemble(admin!.id);
@@ -413,8 +413,31 @@ describe("getSongsPageData", () => {
 
     const data = await getSongsPageData(a!.id);
 
-    expect(data.songPartsData.map((r) => r.partId)).toEqual([ownRows.part.id]);
-    expect(data.seasonSongsData.map((r) => r.seasonId)).toEqual([ownRows.season.id]);
-    expect(data.songFilesData.map((r) => r.id)).toEqual([ownRows.file.id]);
+    expect(data.songs.map((song) => song.id)).toEqual([ownRows.song.id]);
+    expect(data.songs[0].parts.map((part) => part.id)).toEqual([ownRows.part.id]);
+    expect(data.songs[0].seasons.map((season) => season.id)).toEqual([ownRows.season.id]);
+    expect(data.songs[0].files.map((file) => file.id)).toEqual([ownRows.file.id]);
+    expect(data.parts.map((part) => part.id)).toEqual([ownRows.part.id]);
+    expect(data.seasons.map((season) => season.id)).toEqual([ownRows.season.id]);
+  });
+
+  it("gives each song only its own parts and files", async () => {
+    const admin = await createUser({ role: "admin" });
+    const ensemble = await createEnsemble(admin!.id);
+    const part = await createPart(ensemble!.id);
+    const withPart = await createSong(ensemble!.id);
+    const without = await createSong(ensemble!.id);
+    await db
+      .insert(SongPart)
+      .values({ id: crypto.randomUUID(), songId: withPart!.id, partId: part!.id });
+    await createSongFile(withPart!.id, admin!.id);
+
+    const { songs } = await getSongsPageData(ensemble!.id);
+
+    const counts = songs.map((song) => [song.id, song.parts.length, song.files.length]);
+    expect(counts).toEqual([
+      [withPart!.id, 1, 1],
+      [without!.id, 0, 0],
+    ]);
   });
 });
