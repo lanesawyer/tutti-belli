@@ -1,6 +1,7 @@
 import { defineAction, ActionError } from "astro:actions";
 import { z } from "astro/zod";
 import { canManageEnsemble } from "@lib/permissions";
+import { EVENT_CATEGORIES } from "@lib/event-info";
 import {
   assertEnsembleAdmin,
   assertEnsembleMember,
@@ -37,7 +38,7 @@ export const events = {
       time: z.string().min(1, "Time is required."),
       location: z.string().optional(),
       durationMinutes: z.coerce.number().int().min(15).max(480).default(90),
-      category: z.enum(["rehearsal", "performance", "social", "sectional"]).default("rehearsal"),
+      category: z.enum(EVENT_CATEGORIES.map((c) => c.value)).default("rehearsal"),
       groupId: z.string().optional(),
       rsvpEnabled: z.string().optional(),
     }),

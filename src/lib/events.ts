@@ -23,23 +23,8 @@ import {
 } from "@db";
 import { randomCode } from "./codes";
 import { UserError } from "./errors";
+import { checkInWindow, type EventCategory } from "./event-info";
 import { DEFAULT_TIMEZONE, zonedTimeToInstant } from "./timezone";
-
-// ─── RSVP Helpers ───────────────────────────────────────────────────────────
-
-const RSVP_CATEGORY_DEFAULTS: Record<string, boolean> = {
-  rehearsal: false,
-  performance: true,
-  social: true,
-  sectional: false,
-};
-
-export function isRsvpEnabled(event: { category: string; rsvpEnabled: number | null }): boolean {
-  if (event.rsvpEnabled !== null && event.rsvpEnabled !== undefined) {
-    return event.rsvpEnabled === 1;
-  }
-  return RSVP_CATEGORY_DEFAULTS[event.category] ?? false;
-}
 
 // ─── Queries ────────────────────────────────────────────────────────────────
 
@@ -228,7 +213,7 @@ export async function createEvent(params: {
   time: string;
   location?: string;
   durationMinutes: number;
-  category: "rehearsal" | "performance" | "social" | "sectional";
+  category: EventCategory;
   groupId?: string;
   rsvpEnabled?: number | null;
 }) {
@@ -332,6 +317,21 @@ export async function editEvent(params: {
     .where(eq(Event.id, eventId));
 }
 
+function assertCheckInOpen(
+  event: { scheduledAt: Date },
+  ensemble: { checkInStartMinutes: number; checkInEndMinutes: number },
+) {
+  const { isTooEarly, isTooLate, minutesUntilOpen } = checkInWindow(event, ensemble);
+  if (isTooEarly) {
+    throw new UserError(
+      `Check-in opens ${ensemble.checkInStartMinutes} minutes before the event (in ${minutesUntilOpen} minutes).`,
+    );
+  }
+  if (isTooLate) {
+    throw new UserError(`Check-in closed ${ensemble.checkInEndMinutes} minutes after event start.`);
+  }
+}
+
 export async function checkInToEvent(params: {
   eventId: string;
   userId: string;
@@ -348,31 +348,7 @@ export async function checkInToEvent(params: {
   if (!event) throw new UserError("Event not found.");
   if (!ensembleData) throw new UserError("Ensemble not found.");
 
-  const now = new Date();
-  const scheduledTime = new Date(event.scheduledAt);
-  const checkInStartTime = new Date(
-    scheduledTime.getTime() - ensembleData.checkInStartMinutes * 60 * 1000,
-  );
-  const checkInEndTime = new Date(
-    scheduledTime.getTime() + ensembleData.checkInEndMinutes * 60 * 1000,
-  );
-  const canCheckIn = now >= checkInStartTime && now <= checkInEndTime;
-
-  if (!canCheckIn && !isAdmin) {
-    const isTooEarly = now < checkInStartTime;
-    if (isTooEarly) {
-      const minutesUntilOpen = Math.ceil(
-        (checkInStartTime.getTime() - now.getTime()) / (60 * 1000),
-      );
-      throw new UserError(
-        `Check-in opens ${ensembleData.checkInStartMinutes} minutes before the event (in ${minutesUntilOpen} minutes).`,
-      );
-    } else {
-      throw new UserError(
-        `Check-in closed ${ensembleData.checkInEndMinutes} minutes after event start.`,
-      );
-    }
-  }
+  if (!isAdmin) assertCheckInOpen(event, ensembleData);
 
   await recordCheckIn(eventId, userId, "manual");
 }
@@ -417,26 +393,7 @@ export async function checkInByCode(params: { code: string; userId: string }) {
     .get();
   if (!ensembleData) throw new UserError("Ensemble not found.");
 
-  const now = new Date();
-  const scheduledTime = new Date(event.scheduledAt);
-  const checkInStartTime = new Date(
-    scheduledTime.getTime() - ensembleData.checkInStartMinutes * 60 * 1000,
-  );
-  const checkInEndTime = new Date(
-    scheduledTime.getTime() + ensembleData.checkInEndMinutes * 60 * 1000,
-  );
-
-  if (now < checkInStartTime) {
-    const minutesUntilOpen = Math.ceil((checkInStartTime.getTime() - now.getTime()) / (60 * 1000));
-    throw new UserError(
-      `Check-in opens ${ensembleData.checkInStartMinutes} minutes before the event (in ${minutesUntilOpen} minutes).`,
-    );
-  }
-  if (now > checkInEndTime) {
-    throw new UserError(
-      `Check-in closed ${ensembleData.checkInEndMinutes} minutes after event start.`,
-    );
-  }
+  assertCheckInOpen(event, ensembleData);
 
   await recordCheckIn(event.id, userId, "qr");
 

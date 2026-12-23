@@ -16,18 +16,13 @@ import {
 } from "astro-bulma";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import { actions } from "astro:actions";
+import { checkInWindow, eventCategory, isEventOver, isRsvpEnabled } from "@lib/event-info";
 import { actionMessage } from "@lib/action-result";
 import QRCode from "qrcode";
 import { ensembleAdminTools } from "@lib/config";
 import { loadEnsemblePage } from "@lib/ensemble";
 import { siteLink } from "@lib/site-url";
-import {
-  getEvent,
-  getEventProgramData,
-  getEventPageData,
-  isRsvpEnabled,
-  getRsvpForUser,
-} from "@lib/events";
+import { getEvent, getEventProgramData, getEventPageData, getRsvpForUser } from "@lib/events";
 import { getEnsembleGroups } from "@lib/groups";
 import { formatDuration } from "@lib/format";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
@@ -55,17 +50,7 @@ if (!event) {
   return Astro.redirect(`/ensembles/${canonicalId}/events`);
 }
 
-// Calculate check-in window
-const now = new Date();
-const scheduledTime = new Date(event.scheduledAt);
-const checkInStartTime = new Date(
-  scheduledTime.getTime() - ensemble.checkInStartMinutes * 60 * 1000,
-);
-const checkInEndTime = new Date(scheduledTime.getTime() + ensemble.checkInEndMinutes * 60 * 1000);
-
-const canCheckIn = now >= checkInStartTime && now <= checkInEndTime;
-const isTooEarly = now < checkInStartTime;
-const isTooLate = now > checkInEndTime;
+const { canCheckIn, isTooEarly, isTooLate } = checkInWindow(event, ensemble);
 
 const { message, messageType } = actionMessage(Astro, [
   [actions.events.edit, "Event updated successfully!"],
@@ -103,27 +88,11 @@ const [
 
 const attendedUserIds = new Set(attendanceRecords.map((a) => a.userId));
 const scheduledDate = new Date(event.scheduledAt);
-const endTime = new Date(scheduledDate.getTime() + event.durationMinutes * 60 * 1000);
-const isPast = endTime < new Date();
+const isPast = isEventOver(event);
 const isUserCheckedIn = attendedUserIds.has(user.id);
 
 const isPerformance = event.category === "performance";
-const isSocial = event.category === "social";
-const isSectional = event.category === "sectional";
-const categoryLabel = isPerformance
-  ? "Performance"
-  : isSocial
-    ? "Social"
-    : isSectional
-      ? "Sectional"
-      : "Rehearsal";
-const categoryColor = isPerformance
-  ? "warning"
-  : isSocial
-    ? "success"
-    : isSectional
-      ? "info"
-      : "primary";
+const category = eventCategory(event.category);
 const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
 ---
 
@@ -162,8 +131,8 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
         <div>
           <Title>
             {event.title}
-            <Tag color={categoryColor} class="ml-2">
-              {categoryLabel}
+            <Tag color={category.color} class="ml-2">
+              {category.label}
             </Tag>
             {group && (
               <Tag color={group.color as any} class="ml-2">
@@ -266,7 +235,7 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
     isAdmin={isAdmin}
     isPerformance={isPerformance}
     programLabel={programLabel}
-    iconColor={categoryColor}
+    iconColor={category.color}
     scheduledAt={scheduledDate}
     durationMinutes={event.durationMinutes}
     timeZone={ensemble.timezone}
