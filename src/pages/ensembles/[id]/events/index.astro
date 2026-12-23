@@ -222,7 +222,12 @@ const pastEvents = allEvents.filter((e) => {
                           View
                         </Button>
                         {isAdmin && (
-                          <Button color="danger" class="delete-event-btn" data-event-id={event.id}>
+                          <Button
+                            color="danger"
+                            class="delete-event-btn"
+                            aria-label={`Delete ${event.title}`}
+                            data-event-id={event.id}
+                          >
                             <Icon icon="fa-trash" />
                           </Button>
                         )}

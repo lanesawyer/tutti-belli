@@ -66,6 +66,7 @@ const nextSortOrder = parts.length > 0 ? Math.max(...parts.map((p) => p.sortOrde
                 <Button
                   color="info"
                   class="edit-part-btn"
+                  aria-label={`Edit ${part.name}`}
                   data-part-id={part.id}
                   data-part-name={part.name}
                   data-part-sort-order={part.sortOrder}
@@ -75,6 +76,7 @@ const nextSortOrder = parts.length > 0 ? Math.max(...parts.map((p) => p.sortOrde
                 <Button
                   color="danger"
                   class="delete-part-btn"
+                  aria-label={`Delete ${part.name}`}
                   data-part-id={part.id}
                   data-part-name={part.name}
                 >

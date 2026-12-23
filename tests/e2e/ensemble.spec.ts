@@ -109,6 +109,35 @@ test("an unanswerable dashboard request says so", async ({ page }) => {
 
   const form = page.locator('form[action*="ensembles.deleteInvite"]').last();
   await form.locator('input[name="inviteId"]').evaluate((el: HTMLInputElement) => (el.value = "x"));
+  page.once("dialog", (dialog) => dialog.accept());
   await form.locator("button").click();
   await expect(page.locator(".notification.is-danger")).toContainText("couldn't be found");
+});
+
+test("deleting an invite asks first", async ({ page }) => {
+  await page.goto("/ensembles");
+  await page.locator(".card").filter({ hasText: "Chamber Orchestra" }).locator("a").first().click();
+  await expect(page).toHaveURL(/\/ensembles\/.+/);
+  await page.getByRole("button", { name: "Generate Code" }).click();
+  await expect(page.locator(".notification.is-success")).toContainText("Invite code created");
+
+  // Other tests add and remove invites at the same time, so follow one invite by its ID.
+  const forms = page.locator('form[action*="ensembles.deleteInvite"]');
+  const id = await forms.last().locator('input[name="inviteId"]').inputValue();
+  const invite = page.locator(`input[name="inviteId"][value="${id}"]`);
+  const remove = forms.filter({ has: invite }).getByRole("button", { name: "Delete" });
+
+  let message = "";
+  page.once("dialog", (dialog) => {
+    message = dialog.message();
+    return dialog.dismiss();
+  });
+  await remove.click();
+  expect(message).toContain("stop working");
+  await page.reload();
+  await expect(invite).toHaveCount(1);
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await remove.click();
+  await expect(invite).toHaveCount(0);
 });

@@ -51,7 +51,13 @@ if (pendingMembers.length === 0) return;
           <form method="POST" action={actions.members.reject} class="pending-action">
             <input type="hidden" name="membershipId" value={member.membershipId} />
             <input type="hidden" name="ensembleId" value={ensembleId} />
-            <Button type="submit" color="danger" size="small" fullwidth>
+            <Button
+              type="submit"
+              color="danger"
+              size="small"
+              fullwidth
+              data-confirm={`Reject the request from ${member.name}?`}
+            >
               <Icon icon="fa-times" />
               <span>Reject</span>
             </Button>
