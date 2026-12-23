@@ -68,7 +68,7 @@ const colorOptions = [
   isAdmin={isAdmin}
 >
   {isAdmin && (
-    <Button slot="action" color="primary" id="create-group-btn">
+    <Button slot="action" color="primary" data-modal-open="create-modal">
       <Icon icon="fa-plus" />
       <span>Create Group</span>
     </Button>
@@ -294,10 +294,6 @@ const colorOptions = [
       document.addEventListener("astro:page-load", () => {
         const dataEl = document.getElementById("groups-data");
         if (!dataEl) return;
-        document.getElementById("create-group-btn")?.addEventListener("click", () => {
-          document.getElementById("create-modal")?.classList.add("is-active");
-        });
-
         document.querySelectorAll(".edit-group-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             (document.getElementById("edit-groupId") as HTMLInputElement).value =
