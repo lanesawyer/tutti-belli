@@ -12,6 +12,7 @@ import {
   Textarea,
 } from "astro-bulma";
 import { actions } from "astro:actions";
+import { actionMessage } from "@lib/action-result";
 import { loadEnsemblePage } from "@lib/ensemble";
 import { getEnsembleAnnouncements } from "@lib/announcements";
 
@@ -25,32 +26,11 @@ const page = await loadEnsemblePage(user, {
 if (page.response) return page.response;
 const { ensemble, canonicalId, isAdmin } = page;
 
-const createResult = Astro.getActionResult(actions.announcements.create);
-const updateResult = Astro.getActionResult(actions.announcements.update);
-const deleteResult = Astro.getActionResult(actions.announcements.delete);
-
-let message = "";
-let messageType: "success" | "danger" | undefined;
-
-if (createResult?.error) {
-  message = createResult.error.message ?? "Failed to create announcement.";
-  messageType = "danger";
-} else if (createResult) {
-  message = "Announcement created successfully!";
-  messageType = "success";
-} else if (updateResult?.error) {
-  message = updateResult.error.message ?? "Failed to update announcement.";
-  messageType = "danger";
-} else if (updateResult) {
-  message = "Announcement updated successfully!";
-  messageType = "success";
-} else if (deleteResult?.error) {
-  message = deleteResult.error.message ?? "Failed to delete announcement.";
-  messageType = "danger";
-} else if (deleteResult) {
-  message = "Announcement deleted successfully!";
-  messageType = "success";
-}
+const { message, messageType } = actionMessage(Astro, [
+  [actions.announcements.create, "Announcement created successfully!"],
+  [actions.announcements.update, "Announcement updated successfully!"],
+  [actions.announcements.delete, "Announcement deleted successfully!"],
+]);
 
 const announcements = await getEnsembleAnnouncements(ensemble.id);
 ---

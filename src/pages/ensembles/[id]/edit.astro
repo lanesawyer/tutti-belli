@@ -16,6 +16,7 @@ import {
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
+import { actionMessage, actionSucceeded } from "@lib/action-result";
 import { loadEnsemblePage, getEnsembleLinks } from "@lib/ensemble";
 import { timeZoneOptions } from "@lib/timezone";
 
@@ -30,34 +31,22 @@ if (page.response) return page.response;
 const { ensemble, canonicalId } = page;
 
 const updateResult = Astro.getActionResult(actions.ensembles.update);
-const addLinkResult = Astro.getActionResult(actions.ensembles.addLink);
-const deleteLinkResult = Astro.getActionResult(actions.ensembles.deleteLink);
+const linkChanges = [actions.ensembles.addLink, actions.ensembles.deleteLink];
 
 if (updateResult?.data) {
   const newSlug = updateResult.data.newSlug;
   return Astro.redirect(`/ensembles/${newSlug || ensemble.id}`);
 }
-if (addLinkResult && !addLinkResult.error) {
-  return Astro.redirect(`/ensembles/${canonicalId}/edit`);
-}
-if (deleteLinkResult && !deleteLinkResult.error) {
+if (actionSucceeded(Astro, linkChanges)) {
   return Astro.redirect(`/ensembles/${canonicalId}/edit`);
 }
 
 const ensembleLinks = await getEnsembleLinks(ensemble.id);
 
-let message = "";
-let messageType: "danger" | undefined;
-if (updateResult?.error) {
-  message = updateResult.error.message ?? "Failed to update ensemble.";
-  messageType = "danger";
-} else if (addLinkResult?.error) {
-  message = addLinkResult.error.message ?? "Failed to add link.";
-  messageType = "danger";
-} else if (deleteLinkResult?.error) {
-  message = deleteLinkResult.error.message ?? "Failed to delete link.";
-  messageType = "danger";
-}
+const { message, messageType } = actionMessage(
+  Astro,
+  [actions.ensembles.update, ...linkChanges].map((action) => [action, null] as const),
+);
 ---
 
 <EnsemblePageLayout
