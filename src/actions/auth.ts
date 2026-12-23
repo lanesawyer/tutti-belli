@@ -130,6 +130,7 @@ export const auth = {
     accept: "form",
     input: z.object({
       email: z.string().optional(),
+      redirect: z.string().optional(),
     }),
     handler: async (input, context) => {
       const email = input.email?.trim().toLowerCase() ?? "";
@@ -145,7 +146,7 @@ export const auth = {
       ) {
         verificationResendsByEmail.record(email);
         verificationResendsByIp.record(ip);
-        await resendVerificationEmail(email);
+        await resendVerificationEmail(email, input.redirect);
       }
       if (email) rememberVerifyingBrowser(context.cookies, email);
     },

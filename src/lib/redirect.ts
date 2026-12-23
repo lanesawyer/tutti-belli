@@ -21,6 +21,30 @@ export function safeRedirectPath(redirect: string | null | undefined): string | 
   return url.pathname + url.search + url.hash;
 }
 
+/**
+ * The redirect, if it may go in an emailed link: an invite or a check-in, which is what brings
+ * someone without an account here. Anyone can have a verification email sent to any address, so
+ * anything freer would let them write a message of their own into it.
+ */
+export function emailedRedirectPath(redirect: string | null | undefined): string | null {
+  const safe = safeRedirectPath(redirect);
+  return safe && /^\/(invite\/join\?code=|checkin\/)[a-z0-9]{1,16}$/i.test(safe) ? safe : null;
+}
+
+/**
+ * The query string that carries a redirect, and any other parameters, to the next sign-in page.
+ * Unsafe redirects are dropped.
+ */
+export function redirectQuery(
+  redirect: string | null | undefined,
+  params: Record<string, string> = {},
+): string {
+  const query = new URLSearchParams(params);
+  const safe = safeRedirectPath(redirect);
+  if (safe) query.set("redirect", safe);
+  return query.size > 0 ? `?${query}` : "";
+}
+
 export async function getRedirectUrl(
   userId: string,
   customRedirect?: string | null,

@@ -82,7 +82,18 @@ describe("registerUser", () => {
     expect(vi.mocked(sendEmailVerificationEmail).mock.lastCall).toEqual([
       "typed@test.com",
       expect.any(String),
+      null,
     ]);
+  });
+
+  it("carries the invite that brought someone here through the verification email", async () => {
+    const redirect = "/invite/join?code=TEST1234";
+    const account = { name: "Invited", email: "invited@test.com", password: "password123" };
+    await registerUser({ ...account, redirect });
+    expect(vi.mocked(sendEmailVerificationEmail).mock.lastCall![2]).toBe(redirect);
+
+    await resendVerificationEmail(account.email, redirect);
+    expect(vi.mocked(sendEmailVerificationEmail).mock.lastCall![2]).toBe(redirect);
   });
 
   it("creates a new user and returns their userId", async () => {
