@@ -1,0 +1,88 @@
+---
+/** Who has done a task, as checkboxes that save as they are ticked. */
+import { Box, Checkbox, Column, Columns, Notification, Title } from "astro-bulma";
+
+interface Props {
+  task: { id: string; title: string };
+  members: { id: string; name: string }[];
+  completedBy: Set<string>;
+}
+
+const { task, members, completedBy } = Astro.props;
+---
+
+<Box class="mb-4" data-task-completions={task.id} role="group" aria-label={task.title}>
+  <Title as="h3" size={6} class="mb-3">
+    {task.title}
+  </Title>
+  <Notification color="danger" light class="is-hidden mb-3" role="alert" data-completion-error />
+  {members.length === 0 ? (
+    <p class="has-text-grey is-size-7">No active members.</p>
+  ) : (
+    <Columns multiline>
+      {members.map((member) => {
+        const done = completedBy.has(member.id);
+        return (
+          <Column class="is-6-tablet is-4-desktop is-3-widescreen">
+            <Checkbox
+              name="completed"
+              value={member.id}
+              checked={done}
+              autocomplete="off"
+              class={`button is-small is-fullwidth is-justify-content-start ${done ? "is-success" : ""}`}
+            >
+              <span
+                class="ml-2"
+                style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+              >
+                {member.name}
+              </span>
+            </Checkbox>
+          </Column>
+        );
+      })}
+    </Columns>
+  )}
+</Box>
+
+<script>
+  import { postAction } from "@lib/post-action";
+
+  document.addEventListener("astro:page-load", () => {
+    for (const box of document.querySelectorAll<HTMLElement>("[data-task-completions]")) {
+      const taskId = box.dataset.taskCompletions!;
+      const checkboxes = [...box.querySelectorAll<HTMLInputElement>('input[name="completed"]')];
+      const errorBox = box.querySelector<HTMLElement>("[data-completion-error]")!;
+      const count = document.querySelector<HTMLElement>(`[data-task-count="${taskId}"]`);
+
+      function show() {
+        for (const { checked, labels } of checkboxes) {
+          labels?.[0].classList.toggle("is-success", checked);
+        }
+        const done = checkboxes.filter((checkbox) => checkbox.checked).length;
+        if (!count) return;
+        count.textContent = `${done}/${checkboxes.length}`;
+        count.classList.toggle("is-success", done === checkboxes.length);
+        count.classList.toggle("is-info", done !== checkboxes.length);
+      }
+
+      for (const checkbox of checkboxes) {
+        checkbox.addEventListener("change", async () => {
+          const hadFocus = document.activeElement === checkbox;
+          checkbox.disabled = true;
+          show();
+          const action = checkbox.checked ? "tasks.markComplete" : "tasks.markIncomplete";
+          const error = await postAction(action, { taskId, userId: checkbox.value });
+          // Put one that couldn't be saved back, so the page always shows what is stored.
+          if (error !== null) checkbox.checked = !checkbox.checked;
+          errorBox.textContent = error ?? "";
+          errorBox.classList.toggle("is-hidden", error === null);
+          checkbox.disabled = false;
+          // Disabling it dropped the focus, unless the person has moved on since.
+          if (hadFocus && document.activeElement === document.body) checkbox.focus();
+          show();
+        });
+      }
+    }
+  });
+</script>

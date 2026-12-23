@@ -1,4 +1,4 @@
-import { actionErrorMessage } from "./action-result";
+import { postAction } from "./post-action";
 
 interface Membership {
   userId: string;
@@ -11,19 +11,6 @@ interface Options {
   ensembleId: string;
   /** Who is in each group or season, by its ID. Kept up to date as changes are saved. */
   memberships: Record<string, Membership[]>;
-}
-
-/** Calls an action from a script. Returns what went wrong, or null if it worked. */
-async function postAction(name: string, fields: Record<string, string>): Promise<string | null> {
-  const body = new FormData();
-  for (const [field, value] of Object.entries(fields)) body.append(field, value);
-  try {
-    const response = await fetch(`/_actions/${name}`, { method: "POST", body });
-    if (response.ok) return null;
-    return actionErrorMessage(await response.json());
-  } catch {
-    return "That change couldn't be saved. Check your connection and try again.";
-  }
 }
 
 /**

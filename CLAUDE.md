@@ -79,7 +79,7 @@ Form mutations use **Astro Actions** (`src/actions/`). Do not use the old patter
 
 Turn results into what the page shows with `src/lib/action-result.ts`, not a chain of `result?.error` checks: `actionMessage(Astro, [[actions.x.y, "Saved!"], ...])` gives the layout its `message` and `messageType` (use `null` for an action that needs no success message), and `actionErrorMessage(error)` words a single error. Never show `error.message` directly: for invalid input it is a JSON dump, and for an unexpected error it is internal detail. After an error, refill the form from `submittedFields(Astro.request)`.
 
-An action that a script calls should set a state (`setMember` with `member: true`), not toggle it, so repeating it or working from an old page is harmless.
+An action that a script calls should set a state (`setMember` with `member: true`), not toggle it, so repeating it or working from an old page is harmless. Call it with `postAction` (`src/lib/post-action.ts`), and if that returns an error, show it and put the control back.
 
 Every action that isn't for visitors starts with `const user = requireUser(context)` (from `src/actions/utils.ts`).
 
@@ -151,6 +151,7 @@ File-based routing under `src/pages/`. Ensemble pages live under `ensembles/[id]
 - `avatar.ts` — generates initials and consistent colors from user names
 - `membership-modal.ts` — the "Manage members" dialog of groups and seasons
 - `permissions.ts` — role-checking helpers
+- `post-action.ts` — calls an action from a browser script and words what went wrong
 - `email.ts` — every outgoing email, sent through Resend
 - `redirect.ts` — smart login redirect logic; `redirectQuery()` carries a redirect from one signed-out page to the next, and `emailedRedirectPath()` limits which ones may go in an email
 - `env.ts` / `check-env.ts` — required environment variables, checked when the production server starts

@@ -65,3 +65,42 @@ test("tasks page shows no-season message when there is no active season", async 
     .count();
   expect(hasContent).toBeGreaterThan(0);
 });
+
+test("ticking a member saves in place, and says when it can't", async ({ page }) => {
+  await page.goto("/ensembles/chamber-orchestra/tasks");
+  const taskTitle = `Tick Task ${Date.now()}`;
+  await page.getByRole("button", { name: "Create Task" }).click();
+  await page.fill('#createForm input[name="title"]', taskTitle);
+  await page.locator('button[type="submit"][form="createForm"]').click();
+  await expect(page.locator("main .notification.is-success")).toBeVisible();
+
+  const members = page.getByRole("group", { name: taskTitle });
+  const checkbox = members.getByRole("checkbox").first();
+  const count = page.locator("tr", { hasText: taskTitle }).locator("[data-task-count]");
+  await expect(count).toHaveText(/^0\//);
+  await checkbox.focus();
+  await page.keyboard.press("Space");
+  await expect(checkbox).toBeEnabled();
+  await expect(checkbox).toBeChecked();
+  await expect(checkbox).toBeFocused();
+  await expect(count).toHaveText(/^1\//);
+
+  // One that can't be saved is put back and explained.
+  await page.route("**/_actions/tasks.markIncomplete", (route) =>
+    route.fulfill({ status: 403, json: { type: "AstroActionError", code: "FORBIDDEN" } }),
+  );
+  await checkbox.click();
+  await expect(members.getByRole("alert")).toContainText("permission");
+  await expect(checkbox).toBeChecked();
+  await expect(count).toHaveText(/^1\//);
+
+  await page.goto("/ensembles/chamber-orchestra/tasks");
+  await expect(checkbox).toBeChecked();
+  await page.unroute("**/_actions/tasks.markIncomplete");
+  await checkbox.click();
+  await expect(checkbox).toBeEnabled();
+  await expect(members.getByRole("alert")).toBeHidden();
+  await page.goto("/ensembles/chamber-orchestra/tasks");
+  await expect(checkbox).not.toBeChecked();
+  await expect(count).toHaveText(/^0\//);
+});
