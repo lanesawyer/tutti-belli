@@ -12,6 +12,7 @@ import {
   Tag,
   TextInput,
 } from "astro-bulma";
+import { formatZonedDate } from "@lib/timezone";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
 import { loadEnsemblePage } from "@lib/ensemble";
@@ -85,10 +86,9 @@ const membershipsBySeasonId = seasonMemberships.reduce(
       <tbody>
         {seasons.map((season) => {
           const members = membershipsBySeasonId[season.id] || [];
-          const startDate = season.startDate
-            ? new Date(season.startDate).toLocaleDateString()
-            : null;
-          const endDate = season.endDate ? new Date(season.endDate).toLocaleDateString() : null;
+          // Whole days, stored as midnight UTC
+          const startDate = season.startDate ? formatZonedDate(season.startDate, "UTC") : null;
+          const endDate = season.endDate ? formatZonedDate(season.endDate, "UTC") : null;
           return (
             <tr>
               <td>
