@@ -5,6 +5,7 @@ import {
   assertInEnsemble,
   assertPartsInEnsemble,
   assertSeasonsInEnsemble,
+  requireUser,
 } from "./utils";
 import { addSong, editSong, deleteSong, addSongFile, deleteSongFile } from "@lib/songs";
 
@@ -28,8 +29,7 @@ export const songs = {
       seasons: z.array(z.string()),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertPartsInEnsemble(input.parts, input.ensembleId);
       await assertSeasonsInEnsemble(input.seasons, input.ensembleId);
@@ -58,8 +58,7 @@ export const songs = {
       seasons: z.array(z.string()),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("song", input.songId, input.ensembleId);
       await assertPartsInEnsemble(input.parts, input.ensembleId);
@@ -76,8 +75,7 @@ export const songs = {
       songId: z.string(),
     }),
     handler: async ({ ensembleId, songId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("song", songId, ensembleId);
 
@@ -96,8 +94,7 @@ export const songs = {
       file: z.instanceof(File).optional(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("song", input.songId, input.ensembleId);
 
@@ -115,8 +112,7 @@ export const songs = {
       fileId: z.string(),
     }),
     handler: async ({ ensembleId, fileId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("songFile", fileId, ensembleId);
 

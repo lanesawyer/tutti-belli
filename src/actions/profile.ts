@@ -1,6 +1,6 @@
 import { defineAction, ActionError } from "astro:actions";
 import { z } from "astro/zod";
-import { assertPartsInEnsemble, newPassword, throwUserError } from "./utils";
+import { assertPartsInEnsemble, newPassword, throwUserError, requireUser } from "./utils";
 import { getMembershipById } from "@lib/ensemble";
 import { rememberVerifyingBrowser, revokeSessions, startSession } from "@lib/session";
 import {
@@ -69,8 +69,7 @@ export const profile = {
       name: z.string(),
     }),
     handler: async ({ name }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       const result = await updateName(user.id, name);
       if (result.type === "error") {
         throw new ActionError({ code: "BAD_REQUEST", message: result.message });
@@ -84,8 +83,7 @@ export const profile = {
       phone: z.string().nullable(),
     }),
     handler: async ({ phone }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       const result = await updatePhone(user.id, phone ?? undefined);
       if (result.type === "error") {
         throw new ActionError({ code: "BAD_REQUEST", message: result.message });
@@ -102,8 +100,7 @@ export const profile = {
       removeAvatar: z.coerce.boolean().optional(),
     }),
     handler: async ({ name, phone, avatar, removeAvatar }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       const nameResult = await updateName(user.id, name);
       if (nameResult.type === "error") {
         throw new ActionError({ code: "BAD_REQUEST", message: nameResult.message });
@@ -131,8 +128,7 @@ export const profile = {
       removeAvatar: z.coerce.boolean().optional(),
     }),
     handler: async ({ avatar, removeAvatar }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       const result = await updateAvatar(
         user.id,
         user.avatarUrl,
@@ -152,8 +148,7 @@ export const profile = {
       partIds: z.string().array().optional().default([]),
     }),
     handler: async ({ membershipId, partIds }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       const membership = await getMembershipById(membershipId);
       if (!membership || membership.userId !== user.id) {
         throw new ActionError({ code: "FORBIDDEN" });
@@ -173,8 +168,7 @@ export const profile = {
       password: z.string(),
     }),
     handler: async ({ newEmail, password }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       const ip = requestIp(context);
       const wait = retryAfter([
         [emailChangesByUser, user.id],
@@ -199,8 +193,7 @@ export const profile = {
       password: z.string(),
     }),
     handler: async ({ password }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       const result = await deleteAccount(user.id, user.role, password);
       if (result.type === "error") {
         throw new ActionError({ code: "BAD_REQUEST", message: result.message });
@@ -212,8 +205,7 @@ export const profile = {
   signOutOtherDevices: defineAction({
     accept: "form",
     handler: async (_input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       // Re-issuing the cookie here would hand the admin a session as the viewed user.
       if (context.locals.viewingAs) {
         throw new ActionError({ code: "FORBIDDEN", message: "Stop viewing as this user first." });

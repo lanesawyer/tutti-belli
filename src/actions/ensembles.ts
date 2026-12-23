@@ -1,6 +1,6 @@
 import { defineAction, ActionError } from "astro:actions";
 import { z } from "astro/zod";
-import { assertEnsembleAdmin, assertInEnsemble } from "./utils";
+import { assertEnsembleAdmin, assertInEnsemble, requireUser } from "./utils";
 import {
   joinEnsembleWithCode,
   getEnsembleLinks,
@@ -30,8 +30,7 @@ export const ensembles = {
       agreedToCodeOfConduct: z.enum(["on"]).optional(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       const result = await joinEnsembleWithCode(
         user.id,
         input.code.trim(),
@@ -48,8 +47,7 @@ export const ensembles = {
       ensembleId: z.string(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       const code = randomCode();
       await createInvite(input.ensembleId, code, user.id);
@@ -63,8 +61,7 @@ export const ensembles = {
       ensembleId: z.string(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("invite", input.inviteId, input.ensembleId);
       await deleteInvite(input.inviteId, input.ensembleId);
@@ -98,8 +95,7 @@ export const ensembles = {
       timezone: z.string().refine(isValidTimeZone, "Choose a valid timezone.").optional(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
 
       // Handle slug
@@ -160,8 +156,7 @@ export const ensembles = {
       url: z.url("Please enter a valid URL.").regex(HTTP_URL, HTTP_URL_MESSAGE),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       const links = await getEnsembleLinks(input.ensembleId);
       await addEnsembleLink(input.ensembleId, input.label.trim(), input.url.trim(), links.length);
@@ -175,8 +170,7 @@ export const ensembles = {
       linkId: z.string(),
     }),
     handler: async (input, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("link", input.linkId, input.ensembleId);
       await deleteEnsembleLink(input.linkId, input.ensembleId);

@@ -14,7 +14,7 @@ import {
   updateArrangement,
 } from "@lib/arrangements";
 import { getEnsembleAccess } from "@lib/ensemble";
-import { assertEnsembleAdmin, assertInEnsemble, assertPartsInEnsemble } from "./utils";
+import { assertEnsembleAdmin, assertInEnsemble, assertPartsInEnsemble, requireUser } from "./utils";
 
 type User = { id: string; role: string };
 
@@ -56,8 +56,7 @@ export const arrangements = {
       content: z.string().trim().min(1, "Feedback can't be empty."),
     }),
     handler: async ({ ensembleId, versionId, content }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAccess(ensembleId, user);
       await assertInEnsemble("arrangementVersion", versionId, ensembleId);
       const arrangement = await getArrangementByVersion(versionId);
@@ -83,8 +82,7 @@ export const arrangements = {
       notes: z.string().optional(),
     }),
     handler: async ({ ensembleId, arrangementId, ...details }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAccess(ensembleId, user);
       if (!(await arrangementPermissions(ensembleId, arrangementId, user)).canEdit) {
         throw new ActionError({ code: "FORBIDDEN" });
@@ -99,8 +97,7 @@ export const arrangements = {
     accept: "form",
     input: z.object({ ensembleId: z.string(), arrangementId: z.string(), versionId: z.string() }),
     handler: async ({ ensembleId, arrangementId, versionId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertCanDecide(ensembleId, arrangementId, user);
       await assertInEnsemble("arrangementVersion", versionId, ensembleId);
       const result = await approveArrangement(arrangementId, versionId, user.id);
@@ -119,8 +116,7 @@ export const arrangements = {
       reason: z.string().trim().min(1, "Give a reason so the submitter knows what to change."),
     }),
     handler: async ({ ensembleId, arrangementId, reason }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertCanDecide(ensembleId, arrangementId, user);
       const { error } = await declineArrangement(arrangementId, user.id, reason);
       if (error) throw new ActionError({ code: "BAD_REQUEST", message: error });
@@ -131,8 +127,7 @@ export const arrangements = {
     accept: "form",
     input: z.object({ ensembleId: z.string(), arrangementId: z.string() }),
     handler: async ({ ensembleId, arrangementId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertCanDecide(ensembleId, arrangementId, user);
       const { error } = await reopenArrangement(arrangementId, user.id);
       if (error) throw new ActionError({ code: "BAD_REQUEST", message: error });
@@ -144,8 +139,7 @@ export const arrangements = {
     accept: "form",
     input: z.object({ ensembleId: z.string(), arrangementId: z.string() }),
     handler: async ({ ensembleId, arrangementId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAccess(ensembleId, user);
       if (!(await arrangementPermissions(ensembleId, arrangementId, user)).canDelete) {
         throw new ActionError({ code: "FORBIDDEN" });
@@ -158,8 +152,7 @@ export const arrangements = {
     accept: "form",
     input: z.object({ ensembleId: z.string(), groupId: z.string().optional() }),
     handler: async ({ ensembleId, groupId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       if (groupId) await assertInEnsemble("group", groupId, ensembleId);
       await setArrangementReviewGroup(ensembleId, groupId || null);

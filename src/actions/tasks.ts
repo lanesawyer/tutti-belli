@@ -8,7 +8,7 @@ import {
   markTaskIncomplete,
   getTaskEnsembleId,
 } from "@lib/tasks";
-import { assertEnsembleAdmin, assertInEnsemble, assertUserInEnsemble } from "./utils";
+import { assertEnsembleAdmin, assertInEnsemble, assertUserInEnsemble, requireUser } from "./utils";
 
 export const tasks = {
   createTask: defineAction({
@@ -21,8 +21,7 @@ export const tasks = {
       sortOrder: z.coerce.number().int().min(0).default(0),
     }),
     handler: async ({ ensembleId, seasonId, title, description, sortOrder }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       if (seasonId) await assertInEnsemble("season", seasonId, ensembleId);
       await createTask(ensembleId, title, description, sortOrder, seasonId);
@@ -39,8 +38,7 @@ export const tasks = {
       sortOrder: z.coerce.number().int().min(0).default(0),
     }),
     handler: async ({ ensembleId, taskId, title, description, sortOrder }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("task", taskId, ensembleId);
       await editTask(taskId, title, description, sortOrder);
@@ -54,8 +52,7 @@ export const tasks = {
       taskId: z.string(),
     }),
     handler: async ({ ensembleId, taskId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("task", taskId, ensembleId);
       await deleteTask(taskId);
@@ -69,8 +66,7 @@ export const tasks = {
       userId: z.string(),
     }),
     handler: async ({ taskId, userId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       const ensembleId = await getTaskEnsembleId(taskId);
       if (!ensembleId) throw new ActionError({ code: "NOT_FOUND" });
       await assertEnsembleAdmin(ensembleId, user);
@@ -86,8 +82,7 @@ export const tasks = {
       userId: z.string(),
     }),
     handler: async ({ taskId, userId }, context) => {
-      const user = context.locals.user;
-      if (!user) throw new ActionError({ code: "UNAUTHORIZED" });
+      const user = requireUser(context);
       const ensembleId = await getTaskEnsembleId(taskId);
       if (!ensembleId) throw new ActionError({ code: "NOT_FOUND" });
       await assertEnsembleAdmin(ensembleId, user);
