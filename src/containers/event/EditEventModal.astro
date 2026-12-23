@@ -1,6 +1,8 @@
 ---
-import { Button, Buttons, Column, Columns, Modal, Select, Textarea, TextInput } from "astro-bulma";
+import { Column, Columns, Select, Textarea, TextInput } from "astro-bulma";
 import { actions } from "astro:actions";
+import FormDialog from "@components/FormDialog.astro";
+import type { RejectedForm } from "@lib/action-result";
 import type { getEvent } from "@lib/events";
 import type { getEnsembleGroups } from "@lib/groups";
 import { instantToZonedInputs } from "@lib/timezone";
@@ -10,9 +12,10 @@ interface Props {
   event: NonNullable<Awaited<ReturnType<typeof getEvent>>>;
   groups: Awaited<ReturnType<typeof getEnsembleGroups>>;
   timeZone: string;
+  rejected: RejectedForm | null;
 }
 
-const { ensembleId, event, groups, timeZone } = Astro.props;
+const { ensembleId, event, groups, timeZone, rejected } = Astro.props;
 
 // Prepare date/time for form inputs
 const { date: dateValue, time: timeValue } = instantToZonedInputs(
@@ -21,93 +24,90 @@ const { date: dateValue, time: timeValue } = instantToZonedInputs(
 );
 ---
 
-<Modal id="edit-modal" title="Edit Event">
-  <form id="edit-event-form" method="POST" action={actions.events.edit}>
-    <input type="hidden" name="ensembleId" value={ensembleId} />
-    <input type="hidden" name="eventId" value={event.id} />
+<FormDialog
+  id="edit-modal"
+  title="Edit Event"
+  formId="edit-event-form"
+  action={actions.events.edit}
+  {ensembleId}
+  submitLabel="Save Changes"
+  {rejected}
+>
+  <input type="hidden" name="eventId" value={event.id} />
 
-    <TextInput name="title" id="edit-title" label="Title" value={event.title} required />
+  <TextInput name="title" id="edit-title" label="Title" value={event.title} required />
 
-    <Textarea
-      id="edit-description"
-      name="description"
-      label="Description"
-      rows={3}
-      value={event.description || ""}
-    />
+  <Textarea
+    id="edit-description"
+    name="description"
+    label="Description"
+    rows={3}
+    value={event.description || ""}
+  />
 
-    <Columns>
-      <Column size={4}>
-        <TextInput name="date" id="edit-date" label="Date" type="date" value={dateValue} required />
-      </Column>
-      <Column size={4}>
-        <TextInput
-          name="time"
-          id="edit-time"
-          label="Time"
-          type="time"
-          value={timeValue}
-          required
-          help={timeZone.replaceAll("_", " ")}
-        />
-      </Column>
-      <Column size={4}>
-        <TextInput
-          name="durationMinutes"
-          id="edit-duration"
-          label="Duration (min)"
-          type="number"
-          value={event.durationMinutes}
-          min="15"
-          max="480"
-          required
-        />
-      </Column>
-    </Columns>
+  <Columns>
+    <Column size={4}>
+      <TextInput name="date" id="edit-date" label="Date" type="date" value={dateValue} required />
+    </Column>
+    <Column size={4}>
+      <TextInput
+        name="time"
+        id="edit-time"
+        label="Time"
+        type="time"
+        value={timeValue}
+        required
+        help={timeZone.replaceAll("_", " ")}
+      />
+    </Column>
+    <Column size={4}>
+      <TextInput
+        name="durationMinutes"
+        id="edit-duration"
+        label="Duration (min)"
+        type="number"
+        value={event.durationMinutes}
+        min="15"
+        max="480"
+        required
+      />
+    </Column>
+  </Columns>
 
-    <TextInput name="location" id="edit-location" label="Location" value={event.location || ""} />
+  <TextInput name="location" id="edit-location" label="Location" value={event.location || ""} />
 
-    {groups.length > 0 && (
-      <Select
-        id="edit-groupId"
-        name="groupId"
-        label="Group (optional)"
-        fullwidth
-        help="Restrict attendance tracking to this group's members."
-      >
-        <option value="">— All Members —</option>
-        {groups.map((g) => (
-          <option value={g.id} selected={event.groupId === g.id}>
-            {g.name}
-          </option>
-        ))}
-      </Select>
-    )}
-
+  {groups.length > 0 && (
     <Select
-      id="edit-rsvpEnabled"
-      name="rsvpEnabled"
-      label="RSVP"
+      id="edit-groupId"
+      name="groupId"
+      label="Group (optional)"
       fullwidth
-      help="Whether members can RSVP for this event."
+      help="Restrict attendance tracking to this group's members."
     >
-      <option value="" selected={event.rsvpEnabled === null}>
-        Default (based on type)
-      </option>
-      <option value="1" selected={event.rsvpEnabled === 1}>
-        Enabled
-      </option>
-      <option value="0" selected={event.rsvpEnabled === 0}>
-        Disabled
-      </option>
+      <option value="">— All Members —</option>
+      {groups.map((g) => (
+        <option value={g.id} selected={event.groupId === g.id}>
+          {g.name}
+        </option>
+      ))}
     </Select>
-  </form>
-  <Buttons slot="footer">
-    <Button color="primary" type="submit" form="edit-event-form">
-      Save Changes
-    </Button>
-    <Button type="button" data-modal-close>
-      Cancel
-    </Button>
-  </Buttons>
-</Modal>
+  )}
+
+  <Select
+    id="edit-rsvpEnabled"
+    name="rsvpEnabled"
+    label="RSVP"
+    fullwidth
+    help="Whether members can RSVP for this event."
+  >
+    <option value="" selected={event.rsvpEnabled === null}>
+      Default (based on type)
+    </option>
+    <option value="1" selected={event.rsvpEnabled === 1}>
+      Enabled
+    </option>
+    <option value="0" selected={event.rsvpEnabled === 0}>
+      Disabled
+    </option>
+  </Select>
+</FormDialog>

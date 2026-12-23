@@ -114,12 +114,16 @@ const {
                         size="small"
                         class="edit-entry-btn"
                         title="Edit entry"
-                        data-entry-id={entry.entryId}
-                        data-type={entry.type}
-                        data-label={entry.label ?? ""}
-                        data-notes={entry.notes ?? ""}
-                        data-practice-minutes={entry.length ?? ""}
-                        data-sort-order={entry.sortOrder}
+                        data-modal-open="edit-entry-modal"
+                        data-fill-form="edit-entry-form"
+                        data-fields={JSON.stringify({
+                          programEntryId: [entry.entryId],
+                          entryType: [entry.type],
+                          label: [entry.label ?? ""],
+                          notes: [entry.notes ?? ""],
+                          length: [String(entry.length ?? "")],
+                          sortOrder: [String(entry.sortOrder)],
+                        })}
                       >
                         <Icon icon="fa-pencil" size="small" />
                       </Button>

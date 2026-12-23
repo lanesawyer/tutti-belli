@@ -141,3 +141,16 @@ test("deleting an invite asks first", async ({ page }) => {
   await remove.click();
   await expect(invite).toHaveCount(0);
 });
+
+test("adding a new person without a name keeps the rest of the form", async ({ page }) => {
+  await page.goto("/ensembles/chamber-orchestra/members");
+  const email = `e2e-nameless-${Date.now()}@example.com`;
+  await page.click("#add-member-btn");
+  await page.fill('#addMemberForm input[name="email"]', email);
+  await page.selectOption('#addMemberForm select[name="role"]', "admin");
+  await page.locator('button[type="submit"][form="addMemberForm"]').click();
+
+  await expect(page.locator("#add-member-modal .notification.is-danger")).toBeVisible();
+  await expect(page.locator('#addMemberForm input[name="email"]')).toHaveValue(email);
+  await expect(page.locator('#addMemberForm select[name="role"]')).toHaveValue("admin");
+});

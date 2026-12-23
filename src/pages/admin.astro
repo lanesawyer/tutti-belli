@@ -4,7 +4,6 @@ import {
   Button,
   Buttons,
   Icon,
-  Modal,
   Notification,
   Select,
   Table,
@@ -13,10 +12,11 @@ import {
   TextInput,
   Title,
 } from "astro-bulma";
+import FormDialog from "@components/FormDialog.astro";
 import PageLayout from "@layouts/PageLayout.astro";
 import { DEFAULT_TIMEZONE, formatZonedDate } from "@lib/timezone";
 import { actions } from "astro:actions";
-import { actionMessage } from "@lib/action-result";
+import { actionMessage, rejectedForm } from "@lib/action-result";
 import { getActiveBanner } from "@lib/banner";
 import { getAllEnsembles, getAllUsers } from "@lib/admin";
 
@@ -26,18 +26,25 @@ if (!user || user.role !== "admin") {
   return Astro.redirect("/");
 }
 
-const { message, messageType } = actionMessage(Astro, [
-  [actions.admin.createEnsemble, "Ensemble created successfully!"],
-  [actions.admin.deleteEnsemble, "Ensemble deleted successfully!"],
+const rejected = await rejectedForm(Astro, {
+  "create-ensemble-form": actions.admin.createEnsemble,
+});
+const { message, messageType } = actionMessage(
+  Astro,
   [
-    actions.admin.toggleAdmin,
-    ({ name, newRole }) =>
-      `User ${name} is now ${newRole === "admin" ? "a site admin" : "a regular user"}`,
+    [actions.admin.createEnsemble, "Ensemble created successfully!"],
+    [actions.admin.deleteEnsemble, "Ensemble deleted successfully!"],
+    [
+      actions.admin.toggleAdmin,
+      ({ name, newRole }) =>
+        `User ${name} is now ${newRole === "admin" ? "a site admin" : "a regular user"}`,
+    ],
+    [actions.admin.deleteUser, ({ name }) => `User "${name}" has been deleted.`],
+    [actions.admin.setBanner, "Site banner updated."],
+    [actions.admin.clearBanner, "Site banner cleared."],
   ],
-  [actions.admin.deleteUser, ({ name }) => `User "${name}" has been deleted.`],
-  [actions.admin.setBanner, "Site banner updated."],
-  [actions.admin.clearBanner, "Site banner cleared."],
-]);
+  rejected,
+);
 
 const allEnsembles = await getAllEnsembles();
 const allUsers = await getAllUsers();
@@ -50,12 +57,7 @@ const activeBanner = await getActiveBanner();
   message={message}
   messageType={messageType}
 >
-  <Button
-    slot="action"
-    color="primary"
-
-    data-modal-open="create-ensemble-modal"
-  >
+  <Button slot="action" color="primary" data-modal-open="create-ensemble-modal">
     <Icon icon="fa-plus" />
     <span>New Ensemble</span>
   </Button>
@@ -230,32 +232,23 @@ const activeBanner = await getActiveBanner();
   </Box>
 
   <Fragment slot="modals">
-    <Modal id="create-ensemble-modal" title="New Ensemble">
-      <form method="POST" action={actions.admin.createEnsemble} id="create-ensemble-form">
-        <TextInput
-          name="name"
-          label="Ensemble Name"
-          placeholder="e.g., Chamber Orchestra"
-          required
-        />
+    <FormDialog
+      id="create-ensemble-modal"
+      title="New Ensemble"
+      formId="create-ensemble-form"
+      action={actions.admin.createEnsemble}
+      submitLabel="Create Ensemble"
+      submitIcon="fa-plus"
+      {rejected}
+    >
+      <TextInput name="name" label="Ensemble Name" placeholder="e.g., Chamber Orchestra" required />
 
-        <Textarea
-          id="description"
-          name="description"
-          label="Description"
-          placeholder="Optional description"
-        />
-      </form>
-
-      <Fragment slot="footer">
-        <Button type="submit" form="create-ensemble-form" color="primary">
-          <Icon icon="fa-plus" />
-          <span>Create Ensemble</span>
-        </Button>
-        <Button type="button" data-modal-close>
-          Cancel
-        </Button>
-      </Fragment>
-    </Modal>
+      <Textarea
+        id="description"
+        name="description"
+        label="Description"
+        placeholder="Optional description"
+      />
+    </FormDialog>
   </Fragment>
 </PageLayout>
