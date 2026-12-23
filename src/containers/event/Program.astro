@@ -3,11 +3,12 @@ import {
   Box,
   Button,
   Icon,
+  IconText,
   Notification,
   Select,
   Tag,
-  TextInput,
   Textarea,
+  TextInput,
   Title,
 } from "astro-bulma";
 import { actions } from "astro:actions";
@@ -49,10 +50,9 @@ const {
 
 <Box class="mt-2">
   <Title as="h2" size={4}>
-    <span class="icon-text">
-      <Icon icon="fa-music" color={iconColor} />
-      <span>{programLabel}</span>
-    </span>
+    <IconText icon="fa-music" color={iconColor}>
+      {programLabel}
+    </IconText>
   </Title>
 
   <Timeline

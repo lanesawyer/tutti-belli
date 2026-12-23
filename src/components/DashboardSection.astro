@@ -1,5 +1,5 @@
 ---
-import { Box, Button, Icon, Level, Title } from "astro-bulma";
+import { Box, Button, IconText, Level, Title } from "astro-bulma";
 
 interface Props {
   title: string;
@@ -24,14 +24,7 @@ const {
   <Level class="mb-4">
     <div class="level-item" slot="left">
       <Title as="h2" size={4}>
-        {icon ? (
-          <span class="icon-text">
-            <Icon icon={icon} />
-            <span>{title}</span>
-          </span>
-        ) : (
-          title
-        )}
+        {icon ? <IconText icon={icon}>{title}</IconText> : title}
       </Title>
     </div>
     {viewAllHref && (

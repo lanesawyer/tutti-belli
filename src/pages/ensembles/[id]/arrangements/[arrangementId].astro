@@ -1,5 +1,16 @@
 ---
-import { Box, Button, Icon, Modal, Notification, Tag, Textarea, Title } from "astro-bulma";
+import {
+  Box,
+  Button,
+  Buttons,
+  Icon,
+  IconText,
+  Modal,
+  Notification,
+  Tag,
+  Textarea,
+  Title,
+} from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import ArrangementFields from "@components/ArrangementFields.astro";
 import ArrangementFilePicker from "@components/ArrangementFilePicker.astro";
@@ -78,7 +89,7 @@ const messageType = message ? "danger" : undefined;
   messageType={messageType}
   isAdmin={isAdmin}
 >
-  <div slot="action" class="buttons">
+  <Buttons slot="action">
     {canEdit && (
       <Button id="edit-btn" data-modal-open="edit-modal">
         <Icon icon="fa-edit" />
@@ -127,7 +138,7 @@ const messageType = message ? "danger" : undefined;
         </Button>
       </form>
     )}
-  </div>
+  </Buttons>
 
   <Box>
     <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
@@ -177,10 +188,7 @@ const messageType = message ? "danger" : undefined;
 
   <Box>
     <Title as="h3" size={5}>
-      <span class="icon-text">
-        <Icon icon="fa-file-audio" />
-        <span>Versions</span>
-      </span>
+      <IconText icon="fa-file-audio">Versions</IconText>
     </Title>
     {versions.map((version) => (
       <div class="mb-5">
@@ -219,10 +227,7 @@ const messageType = message ? "danger" : undefined;
 
   <Box>
     <Title as="h3" size={5}>
-      <span class="icon-text">
-        <Icon icon="fa-comments" />
-        <span>Feedback</span>
-      </span>
+      <IconText icon="fa-comments">Feedback</IconText>
     </Title>
 
     {comments.length === 0 ? (

@@ -10,9 +10,11 @@ import {
   FileInput,
   Icon,
   Image,
+  IconText,
   Notification,
   Subtitle,
   Tag,
+  Tags,
   TextInput,
   Title,
 } from "astro-bulma";
@@ -82,11 +84,11 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
               <Title as="p" size={4} class="mb-1">
                 {user.name}
               </Title>
-              <div class="tags mb-0">
+              <Tags class="mb-0">
                 <Tag color={user.role === "admin" ? "danger" : "info"}>
                   {user.role === "admin" ? "Site Administrator" : "User"}
                 </Tag>
-              </div>
+              </Tags>
             </div>
           </div>
 
@@ -285,21 +287,20 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
             <ul>
               {group.tasks.map((task) => (
                 <li class="mb-2">
-                  <span class="icon-text">
-                    {task.completed ? (
-                      <Icon icon="fa-check-circle" color="success" />
-                    ) : (
-                      <Icon icon="fa-circle" variant="far" color="grey-light" />
-                    )}
+                  <IconText
+                    icon={task.completed ? "fa-check-circle" : "fa-circle"}
+                    variant={task.completed ? "fas" : "far"}
+                    color={task.completed ? "success" : "grey-light"}
+                  >
                     <span class:list={["ml-1", { "has-text-grey": task.completed }]}>
                       {task.title}
                     </span>
-                    {task.completed && (
-                      <Tag color="success" class="ml-2">
-                        Done
-                      </Tag>
-                    )}
-                  </span>
+                  </IconText>
+                  {task.completed && (
+                    <Tag color="success" class="ml-2">
+                      Done
+                    </Tag>
+                  )}
                   {task.description && (
                     <p class="is-size-7 has-text-grey" style="margin-left: 1.5rem;">
                       {task.description}

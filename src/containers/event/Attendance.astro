@@ -1,5 +1,5 @@
 ---
-import { Box, Button, Icon, Notification, Tag, Title } from "astro-bulma";
+import { Box, Button, Icon, Notification, Tag, Tags, Title } from "astro-bulma";
 import { actions } from "astro:actions";
 import type { getEventPageData } from "@lib/events";
 import { formatZonedTime } from "@lib/timezone";
@@ -39,7 +39,7 @@ const rsvpNoResponseCount = allMembers.filter((m) => !rsvpByUserId.has(m.id)).le
   </Title>
 
   {rsvpOn && (
-    <div class="tags mb-3">
+    <Tags class="mb-3">
       <Tag color="success">
         <Icon icon="fa-check" size="small" class="mr-1" />
         Attending: {rsvpYesCount}
@@ -49,7 +49,7 @@ const rsvpNoResponseCount = allMembers.filter((m) => !rsvpByUserId.has(m.id)).le
         Not Attending: {rsvpNoCount}
       </Tag>
       <Tag>No Response: {rsvpNoResponseCount}</Tag>
-    </div>
+    </Tags>
   )}
 
   {allMembers.length > 0 ? (

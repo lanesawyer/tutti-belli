@@ -1,4 +1,5 @@
 import { db, eq, Event, Ensemble } from "@db";
+import { checkInWindow } from "@lib/event-info";
 
 export type CheckInPageData = {
   event: typeof Event.$inferSelect;
@@ -21,16 +22,7 @@ export async function getCheckInPageData(code: string): Promise<CheckInPageData 
 
   if (!ensemble) return null;
 
-  const now = new Date();
-  const scheduledTime = new Date(event.scheduledAt);
-  const checkInStartTime = new Date(
-    scheduledTime.getTime() - ensemble.checkInStartMinutes * 60 * 1000,
-  );
-  const checkInEndTime = new Date(scheduledTime.getTime() + ensemble.checkInEndMinutes * 60 * 1000);
-
-  const isTooEarly = now < checkInStartTime;
-  const isTooLate = now > checkInEndTime;
-  const canCheckIn = !isTooEarly && !isTooLate;
+  const { canCheckIn, isTooEarly, isTooLate } = checkInWindow(event, ensemble);
 
   return { event, ensemble, canCheckIn, isTooEarly, isTooLate };
 }

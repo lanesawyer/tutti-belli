@@ -1,5 +1,5 @@
 ---
-import { Box, Button, Icon, Notification, Title } from "astro-bulma";
+import { Box, Button, Buttons, Icon, Notification, Title } from "astro-bulma";
 import { actions } from "astro:actions";
 
 interface Props {
@@ -20,7 +20,7 @@ const { ensembleId, eventId, userRsvp } = Astro.props;
       <Notification color="success" light>
         <Icon icon="fa-check-circle" /> You're planning to attend!
       </Notification>
-      <div class="buttons">
+      <Buttons>
         <form method="POST" action={actions.events.rsvp}>
           <input type="hidden" name="ensembleId" value={ensembleId} />
           <input type="hidden" name="eventId" value={eventId} />
@@ -36,14 +36,14 @@ const { ensembleId, eventId, userRsvp } = Astro.props;
             Remove RSVP
           </Button>
         </form>
-      </div>
+      </Buttons>
     </>
   ) : userRsvp === "no" ? (
     <>
       <Notification color="warning" light>
         <Icon icon="fa-times-circle" /> You've marked yourself as not attending.
       </Notification>
-      <div class="buttons">
+      <Buttons>
         <form method="POST" action={actions.events.rsvp}>
           <input type="hidden" name="ensembleId" value={ensembleId} />
           <input type="hidden" name="eventId" value={eventId} />
@@ -59,12 +59,12 @@ const { ensembleId, eventId, userRsvp } = Astro.props;
             Remove RSVP
           </Button>
         </form>
-      </div>
+      </Buttons>
     </>
   ) : (
     <>
       <p class="mb-3">Will you attend this event?</p>
-      <div class="buttons">
+      <Buttons>
         <form method="POST" action={actions.events.rsvp}>
           <input type="hidden" name="ensembleId" value={ensembleId} />
           <input type="hidden" name="eventId" value={eventId} />
@@ -83,7 +83,7 @@ const { ensembleId, eventId, userRsvp } = Astro.props;
             <span>No, I can't make it</span>
           </Button>
         </form>
-      </div>
+      </Buttons>
     </>
   )}
 </Box>

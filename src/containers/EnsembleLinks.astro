@@ -1,6 +1,6 @@
 ---
 import type { getEnsembleLinks } from "@lib/ensemble";
-import { Box, Button, Icon, Title } from "astro-bulma";
+import { Box, Button, Buttons, Icon, IconText, Title } from "astro-bulma";
 
 interface Props {
   links: Awaited<ReturnType<typeof getEnsembleLinks>>;
@@ -13,12 +13,9 @@ const { links, discordLink } = Astro.props;
 {(discordLink || links.length > 0) && (
   <Box class="mb-5">
     <Title as="h2" size={5} class="mb-4">
-      <span class="icon-text">
-        <Icon icon="fa-link" />
-        <span>Links</span>
-      </span>
+      <IconText icon="fa-link">Links</IconText>
     </Title>
-    <div class="buttons">
+    <Buttons>
       {discordLink && (
         <Button href={discordLink} target="_blank" rel="noopener noreferrer" color="link" fullwidth>
           <Icon icon="fa-discord" variant="fab" />
@@ -30,6 +27,6 @@ const { links, discordLink } = Astro.props;
           {link.label}
         </Button>
       ))}
-    </div>
+    </Buttons>
   </Box>
 )}

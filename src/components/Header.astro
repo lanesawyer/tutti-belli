@@ -1,6 +1,6 @@
 ---
 import { APP_NAME } from "@lib/config";
-import { Button, Container, Tag, ThemeToggle } from "astro-bulma";
+import { Button, Buttons, Container, Tag, ThemeToggle } from "astro-bulma";
 import { actions } from "astro:actions";
 const user = Astro.locals.user;
 ---
@@ -61,14 +61,14 @@ const user = Astro.locals.user;
           </div>
         ) : (
           <div class="navbar-item">
-            <div class="buttons">
+            <Buttons>
               <Button href="/register" color="primary">
                 <strong>Sign up</strong>
               </Button>
               <Button href="/login" color="light">
                 Log in
               </Button>
-            </div>
+            </Buttons>
           </div>
         )}
       </div>

@@ -1,5 +1,16 @@
 ---
-import { Box, Button, Icon, Modal, Notification, Select, Table, Tag, Title } from "astro-bulma";
+import {
+  Box,
+  Button,
+  Icon,
+  IconText,
+  Modal,
+  Notification,
+  Select,
+  Table,
+  Tag,
+  Title,
+} from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import ArrangementFields from "@components/ArrangementFields.astro";
 import ArrangementFilePicker from "@components/ArrangementFilePicker.astro";
@@ -55,10 +66,7 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
   {isAdmin && (
     <Box>
       <Title as="h3" size={5}>
-        <span class="icon-text">
-          <Icon icon="fa-user-check" />
-          <span>Review Group</span>
-        </span>
+        <IconText icon="fa-user-check">Review Group</IconText>
       </Title>
       <p class="mb-3">
         Members of this group (e.g. an Artistic Guild) can see all submitted arrangements, leave

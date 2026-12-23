@@ -3,6 +3,7 @@ import BaseLayout from "@layouts/BaseLayout.astro";
 import {
   Box,
   Button,
+  Buttons,
   Column,
   Columns,
   Container,
@@ -67,7 +68,7 @@ const features = [
     <Title as="p">Welcome to {APP_NAME}</Title>
     <Subtitle as="p">{APP_SLOGAN}</Subtitle>
     {!user && (
-      <div class="buttons mt-4">
+      <Buttons class="mt-4">
         <Button href="/register" color="light" size="large">
           <Icon icon="fa-user-plus" />
           <span>Sign Up Free</span>
@@ -76,15 +77,15 @@ const features = [
           <Icon icon="fa-sign-in-alt" />
           <span>Log In</span>
         </Button>
-      </div>
+      </Buttons>
     )}
     {user && (
-      <div class="buttons mt-4">
+      <Buttons class="mt-4">
         <Button href="/ensembles" color="light" size="large">
           <Icon icon="fa-users" />
           <span>My Ensembles</span>
         </Button>
-      </div>
+      </Buttons>
     )}
   </Hero>
 
@@ -152,7 +153,7 @@ const features = [
           <Subtitle as="p" size={5}>
             Have a feature request, found a bug, or want to get involved? Open an issue on GitHub.
           </Subtitle>
-          <div class="buttons">
+          <Buttons>
             <Button
               href="https://github.com/lanesawyer/tutti-belli/issues"
               target="_blank"
@@ -162,7 +163,7 @@ const features = [
               <Icon icon="fa-github" variant="fab" />
               <span>Open an Issue</span>
             </Button>
-          </div>
+          </Buttons>
         </Column>
       </Columns>
     </Container>
@@ -177,7 +178,7 @@ const features = [
         <Subtitle as="p" size={5}>
           Create an account and start managing your ensemble today.
         </Subtitle>
-        <div class="buttons is-centered">
+        <Buttons align="centered">
           <Button href="/register" color="primary" size="large">
             <Icon icon="fa-user-plus" />
             <span>Sign Up Free</span>
@@ -186,7 +187,7 @@ const features = [
             <Icon icon="fa-sign-in-alt" />
             <span>Log In</span>
           </Button>
-        </div>
+        </Buttons>
       </Content>
     </Section>
   )}
@@ -197,7 +198,7 @@ const features = [
         <Title as="h2" size={3}>
           Welcome back, {user.name}!
         </Title>
-        <div class="buttons is-centered">
+        <Buttons align="centered">
           <Button href="/ensembles" color="primary" size="large">
             <Icon icon="fa-users" />
             <span>View My Ensembles</span>
@@ -208,7 +209,7 @@ const features = [
               <span>Admin Panel</span>
             </Button>
           )}
-        </div>
+        </Buttons>
       </Content>
     </Section>
   )}

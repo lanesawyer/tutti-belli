@@ -2,7 +2,7 @@
 import { getPendingMembers } from "@lib/ensemble";
 import { formatZonedDate } from "@lib/timezone";
 import { actions } from "astro:actions";
-import { Box, Button, Content, Icon, Media, Title } from "astro-bulma";
+import { Box, Button, Content, Icon, IconText, Media, Title } from "astro-bulma";
 import Avatar from "@components/Avatar.astro";
 
 interface Props {
@@ -19,10 +19,9 @@ if (pendingMembers.length === 0) return;
 
 <Box class="mb-5">
   <Title as="h2" size={5} class="mb-4">
-    <span class="icon-text">
-      <Icon icon="fa-user-clock" color="warning" />
-      <span>Pending Members ({pendingMembers.length})</span>
-    </span>
+    <IconText icon="fa-user-clock" color="warning">
+      Pending Members ({pendingMembers.length})
+    </IconText>
   </Title>
   <p class="mb-4 is-size-7">These members are awaiting approval to join the ensemble</p>
 

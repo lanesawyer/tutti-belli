@@ -1,7 +1,8 @@
 ---
+import { eventCategory } from "@lib/event-info";
 import { getUpcomingEvents } from "@lib/events";
 import DashboardSection from "@components/DashboardSection.astro";
-import { Message, Notification, Button, Content, Icon, Tag } from "astro-bulma";
+import { Button, Content, IconText, Message, Notification, Tag } from "astro-bulma";
 import { formatDuration } from "@lib/format";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
 
@@ -44,31 +45,16 @@ const { events: upcomingEvents, programByEventId } = await getUpcomingEvents({
         const scheduledDate = new Date(event.scheduledAt);
         const isToday =
           formatZonedDate(scheduledDate, timeZone) === formatZonedDate(new Date(), timeZone);
-        const catColor =
-          event.category === "performance"
-            ? "warning"
-            : event.category === "social"
-              ? "success"
-              : event.category === "sectional"
-                ? "info"
-                : "primary";
-        const catLabel =
-          event.category === "performance"
-            ? "Performance"
-            : event.category === "social"
-              ? "Social"
-              : event.category === "sectional"
-                ? "Sectional"
-                : "Rehearsal";
+        const category = eventCategory(event.category);
 
         return (
-          <Message color={isToday ? "success" : catColor}>
+          <Message color={isToday ? "success" : category.color}>
             <div slot="header">
               <a href={`/ensembles/${canonicalId}/events/${event.id}`} class="has-text-white">
                 {event.title}
               </a>
               {isToday && <Tag class="ml-2">Today</Tag>}
-              <Tag class="ml-2">{catLabel}</Tag>
+              <Tag class="ml-2">{category.label}</Tag>
             </div>
             <small slot="header" class="has-text-weight-normal">
               {formatZonedDate(scheduledDate, timeZone)} at{" "}
@@ -76,10 +62,7 @@ const { events: upcomingEvents, programByEventId } = await getUpcomingEvents({
             </small>
             {event.location && (
               <p class="mb-2">
-                <span class="icon-text">
-                  <Icon icon="fa-map-marker-alt" />
-                  <span>{event.location}</span>
-                </span>
+                <IconText icon="fa-map-marker-alt">{event.location}</IconText>
               </p>
             )}
             {event.description && <p style="white-space: pre-wrap;">{event.description}</p>}

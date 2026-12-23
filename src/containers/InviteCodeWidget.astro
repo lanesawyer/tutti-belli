@@ -3,7 +3,7 @@ import { getEnsembleInvites } from "@lib/ensemble";
 import { siteLink } from "@lib/site-url";
 import { formatZonedDate } from "@lib/timezone";
 import { actions } from "astro:actions";
-import { Box, Button, Content, Icon, TextInput, Notification, Title } from "astro-bulma";
+import { Box, Button, Content, Icon, IconText, Notification, TextInput, Title } from "astro-bulma";
 
 interface Props {
   ensembleId: string;
@@ -17,10 +17,7 @@ const invites = await getEnsembleInvites(ensembleId);
 
 <Box>
   <Title as="h2" size={5}>
-    <span class="icon-text">
-      <Icon icon="fa-key" />
-      <span>Invite Codes</span>
-    </span>
+    <IconText icon="fa-key">Invite Codes</IconText>
   </Title>
   <p class="mb-4 is-size-7">Share these codes with new members to join the ensemble</p>
 

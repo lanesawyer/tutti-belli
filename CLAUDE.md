@@ -51,7 +51,7 @@ The only exception is same-directory imports (e.g. `./AudioPlayer.astro`) and im
 - **Never import `@db` in page frontmatter.** All database queries must live in `src/lib/` functions or Astro Actions (`src/actions/`). Pages call lib functions and pass the results to the template.
 - **Always use `astro-bulma` components instead of writing raw Bulma HTML.** Bulma UI primitives come from the [`astro-bulma`](https://github.com/lanesawyer/astro-bulma) package (`import { Box, Button, ... } from "astro-bulma"`); `src/components/` holds app-specific components built on top of them (`MemberCard.astro`, `DashboardSection.astro`, etc.). Before writing any element with a Bulma class, check for a component first. This includes icons — always use `Icon` instead of raw `<i class="fas ...">` tags (extra classes can be appended to the `icon` prop string, e.g. `icon="fa-moon my-class"`).
 - Available astro-bulma components:
-  - Elements: `Block`, `Box`, `Button`, `Content`, `Delete`, `Icon`, `Image`, `Notification`, `Progress`, `Subtitle`, `Table`, `Tag`, `Title`
+  - Elements: `Block`, `Box`, `Button`, `Buttons`, `Content`, `Delete`, `Icon`, `IconText`, `Image`, `Notification`, `Progress`, `Subtitle`, `Table`, `Tag`, `Tags`, `Title`
   - Forms: `Checkbox`, `Field`, `FileInput`, `Radio`, `Select`, `Textarea`, `TextInput`
   - Layouts: `Cell`, `Column`, `Columns`, `Container`, `Footer`, `Grid`, `Hero`, `Level`, `Media`, `PageLayout`, `Section`, `SingleColumnLayout`
   - Components: `Breadcrumb`, `Card`, `Dropdown`, `Menu`, `Message`, `Modal`, `Navbar`, `Pagination`, `Panel`, `Tabs`, `ThemeToggle`

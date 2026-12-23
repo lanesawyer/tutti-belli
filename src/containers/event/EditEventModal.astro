@@ -1,5 +1,5 @@
 ---
-import { Button, Column, Columns, Modal, Select, Textarea, TextInput } from "astro-bulma";
+import { Button, Buttons, Column, Columns, Modal, Select, Textarea, TextInput } from "astro-bulma";
 import { actions } from "astro:actions";
 import type { getEvent } from "@lib/events";
 import type { getEnsembleGroups } from "@lib/groups";
@@ -102,12 +102,12 @@ const { date: dateValue, time: timeValue } = instantToZonedInputs(
       </option>
     </Select>
   </form>
-  <div slot="footer" class="buttons">
+  <Buttons slot="footer">
     <Button color="primary" type="submit" form="edit-event-form">
       Save Changes
     </Button>
     <Button type="button" data-modal-close>
       Cancel
     </Button>
-  </div>
+  </Buttons>
 </Modal>

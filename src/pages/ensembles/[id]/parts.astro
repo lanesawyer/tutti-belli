@@ -1,6 +1,6 @@
 ---
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
-import { Table, Modal, Button, Icon, TextInput, Notification } from "astro-bulma";
+import { Button, Buttons, Icon, Modal, Notification, Table, TextInput } from "astro-bulma";
 import { actions } from "astro:actions";
 import { actionMessage } from "@lib/action-result";
 import { loadEnsemblePage, getEnsembleParts } from "@lib/ensemble";
@@ -62,7 +62,7 @@ const nextSortOrder = parts.length > 0 ? Math.max(...parts.map((p) => p.sortOrde
             </td>
             <td>{part.sortOrder}</td>
             <td>
-              <div class="buttons are-small">
+              <Buttons size="small">
                 <Button
                   color="info"
                   class="edit-part-btn"
@@ -82,7 +82,7 @@ const nextSortOrder = parts.length > 0 ? Math.max(...parts.map((p) => p.sortOrde
                 >
                   <Icon icon="fa-trash" />
                 </Button>
-              </div>
+              </Buttons>
             </td>
           </tr>
         ))}

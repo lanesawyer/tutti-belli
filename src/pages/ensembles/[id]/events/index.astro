@@ -1,6 +1,7 @@
 ---
 import {
   Button,
+  Buttons,
   Column,
   Columns,
   Icon,
@@ -9,8 +10,8 @@ import {
   Select,
   Table,
   Tag,
-  TextInput,
   Textarea,
+  TextInput,
   Title,
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
@@ -19,7 +20,8 @@ import { actionMessage } from "@lib/action-result";
 import { loadEnsemblePage } from "@lib/ensemble";
 import { formatDuration } from "@lib/format";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
-import { getEventsPageData, isRsvpEnabled } from "@lib/events";
+import { EVENT_CATEGORIES, eventCategory, isEventOver, isRsvpEnabled } from "@lib/event-info";
+import { getEventsPageData } from "@lib/events";
 
 const user = Astro.locals.user!;
 
@@ -47,28 +49,9 @@ const {
   userRsvpMap,
 } = await getEventsPageData(ensemble.id, user.id, isAdmin);
 
-function categoryTag(category: string) {
-  switch (category) {
-    case "performance":
-      return { label: "Performance", color: "is-warning" };
-    case "social":
-      return { label: "Social", color: "is-success" };
-    case "sectional":
-      return { label: "Sectional", color: "is-info" };
-    default:
-      return { label: "Rehearsal", color: "is-primary" };
-  }
-}
-
 const now = new Date();
-const upcomingEvents = allEvents.filter((e) => {
-  const endTime = new Date(new Date(e.scheduledAt).getTime() + e.durationMinutes * 60 * 1000);
-  return endTime > now;
-});
-const pastEvents = allEvents.filter((e) => {
-  const endTime = new Date(new Date(e.scheduledAt).getTime() + e.durationMinutes * 60 * 1000);
-  return endTime <= now;
-});
+const upcomingEvents = allEvents.filter((e) => !isEventOver(e, now));
+const pastEvents = allEvents.filter((e) => isEventOver(e, now));
 ---
 
 <EnsemblePageLayout
@@ -130,10 +113,9 @@ const pastEvents = allEvents.filter((e) => {
                       <strong>{event.title}</strong>
                     </td>
                     <td>
-                      {(() => {
-                        const ct = categoryTag(event.category);
-                        return <span class={`tag ${ct.color}`}>{ct.label}</span>;
-                      })()}
+                      <Tag color={eventCategory(event.category).color}>
+                        {eventCategory(event.category).label}
+                      </Tag>
                     </td>
                     <td>
                       {event.groupName ? (
@@ -150,10 +132,10 @@ const pastEvents = allEvents.filter((e) => {
                     <td>{formatDuration(event.durationMinutes)}</td>
                     <td>
                       {rsvpOn ? (
-                        <div class="buttons are-small">
+                        <Buttons size="small">
                           {userRsvp === "yes" ? (
                             <>
-                              <span class="tag is-success is-small">Attending</span>
+                              <Tag color="success">Attending</Tag>
                               <form
                                 method="POST"
                                 action={actions.events.rsvp}
@@ -169,7 +151,7 @@ const pastEvents = allEvents.filter((e) => {
                             </>
                           ) : userRsvp === "no" ? (
                             <>
-                              <span class="tag is-danger is-small">Not Attending</span>
+                              <Tag color="danger">Not Attending</Tag>
                               <form
                                 method="POST"
                                 action={actions.events.rsvp}
@@ -211,13 +193,13 @@ const pastEvents = allEvents.filter((e) => {
                               </form>
                             </>
                           )}
-                        </div>
+                        </Buttons>
                       ) : (
                         <span class="has-text-grey-light">—</span>
                       )}
                     </td>
                     <td>
-                      <div class="buttons are-small">
+                      <Buttons size="small">
                         <Button href={`/ensembles/${canonicalId}/events/${event.id}`} color="info">
                           View
                         </Button>
@@ -231,7 +213,7 @@ const pastEvents = allEvents.filter((e) => {
                             <Icon icon="fa-trash" />
                           </Button>
                         )}
-                      </div>
+                      </Buttons>
                     </td>
                   </tr>
                 );
@@ -265,10 +247,9 @@ const pastEvents = allEvents.filter((e) => {
                   <tr>
                     <td>{event.title}</td>
                     <td>
-                      {(() => {
-                        const ct = categoryTag(event.category);
-                        return <span class={`tag is-light ${ct.color}`}>{ct.label}</span>;
-                      })()}
+                      <Tag color={eventCategory(event.category).color} light>
+                        {eventCategory(event.category).label}
+                      </Tag>
                     </td>
                     <td>
                       {event.groupName ? (
@@ -310,10 +291,9 @@ const pastEvents = allEvents.filter((e) => {
             </Column>
             <Column narrow>
               <Select id="category" name="category" label="Type *">
-                <option value="rehearsal">Rehearsal</option>
-                <option value="performance">Performance</option>
-                <option value="social">Social</option>
-                <option value="sectional">Sectional</option>
+                {EVENT_CATEGORIES.map((c) => (
+                  <option value={c.value}>{c.label}</option>
+                ))}
               </Select>
             </Column>
             {groups.length > 0 && (
