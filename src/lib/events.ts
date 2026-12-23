@@ -168,7 +168,17 @@ export async function getEventProgramData(eventId: string, seasonId: string) {
   return { programEntries, availableSeasonSongs };
 }
 
-export async function getEventsPageData(ensembleId: string, userId: string) {
+/** Events for a group are visible to that group's members and to admins. */
+function visibleTo(userId: string, isAdmin: boolean) {
+  if (isAdmin) return undefined;
+  const ownGroups = db
+    .select({ groupId: GroupMembership.groupId })
+    .from(GroupMembership)
+    .where(eq(GroupMembership.userId, userId));
+  return or(isNull(Event.groupId), inArray(Event.groupId, ownGroups));
+}
+
+export async function getEventsPageData(ensembleId: string, userId: string, isAdmin: boolean) {
   const [activeSeason, events, groups] = await Promise.all([
     db
       .select()
@@ -195,7 +205,7 @@ export async function getEventsPageData(ensembleId: string, userId: string) {
       })
       .from(Event)
       .leftJoin(Group, eq(Event.groupId, Group.id))
-      .where(eq(Event.ensembleId, ensembleId))
+      .where(and(eq(Event.ensembleId, ensembleId), visibleTo(userId, isAdmin)))
       .orderBy(Event.scheduledAt)
       .all(),
     db
@@ -566,10 +576,7 @@ export async function removeProgramSong(programEntryId: string) {
   await db.delete(EventProgram).where(eq(EventProgram.id, programEntryId));
 }
 
-/**
- * The next events (still running or upcoming) the user can see, with each one's song program.
- * Group-restricted events are visible to that group's members and to admins.
- */
+/** The next events (still running or upcoming) the user can see, with each one's song program. */
 export async function getUpcomingEvents(params: {
   ensembleId: string;
   userId: string;
@@ -586,18 +593,7 @@ export async function getUpcomingEvents(params: {
       and(
         eq(Event.ensembleId, ensembleId),
         gt(endsAt, new Date().toISOString()),
-        isAdmin
-          ? undefined
-          : or(
-              isNull(Event.groupId),
-              inArray(
-                Event.groupId,
-                db
-                  .select({ groupId: GroupMembership.groupId })
-                  .from(GroupMembership)
-                  .where(eq(GroupMembership.userId, userId)),
-              ),
-            ),
+        visibleTo(userId, isAdmin),
       ),
     )
     .orderBy(Event.scheduledAt)

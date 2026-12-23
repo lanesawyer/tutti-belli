@@ -43,7 +43,7 @@ const {
   events: allEvents,
   groups,
   userRsvpMap,
-} = await getEventsPageData(ensemble.id, user.id);
+} = await getEventsPageData(ensemble.id, user.id, isAdmin);
 
 function categoryTag(category: string) {
   switch (category) {
