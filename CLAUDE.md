@@ -75,6 +75,8 @@ Rules:
 
 Form mutations use **Astro Actions** (`src/actions/`). Do not use the old pattern of checking `Astro.request.method === 'POST'` in page frontmatter. Actions use `defineAction` with `accept: 'form'` and a Zod schema, throw `ActionError` for failures, and delegate business logic to `src/lib/`. Pages read results via `Astro.getActionResult()` and redirect on success. The middleware runs form actions itself (`getActionContext`) so it can log one that fails with anything other than an `ActionError`; don't wrap `defineAction`.
 
+Turn results into what the page shows with `src/lib/action-result.ts`, not a chain of `result?.error` checks: `actionMessage(Astro, [[actions.x.y, "Saved!"], ...])` gives the layout its `message` and `messageType` (use `null` for an action that needs no success message), and `actionErrorMessage(error)` words a single error. Never show `error.message` directly: for invalid input it is a JSON dump, and for an unexpected error it is internal detail. After an error, refill the form from `submittedFields(Astro.request)`.
+
 **Every ID in an action's input must be checked against the ensemble.** `assertEnsembleAdmin(ensembleId, user)` only proves the user may act on the `ensembleId` from the form; the other IDs in the same form are just as attacker-controlled. After the permission check, call `assertInEnsemble(kind, id, ensembleId)` (from `src/actions/utils.ts`, backed by `src/lib/ownership.ts`) for each record ID, and `assertUserInEnsemble(userId, ensembleId)` for any target user. Add a new kind to `ownership.ts` when you add a table that belongs to an ensemble.
 
 ### Authentication & Authorization
@@ -130,6 +132,7 @@ File-based routing under `src/pages/`. Ensemble pages live under `ensembles/[id]
 
 ### Shared Utilities (`src/lib/`)
 
+- `action-result.ts` — messages for action results, and what a rejected form sent
 - `auth.ts` — password hashing/verification
 - `session.ts` — JWT creation, validation, user lookup from session
 - `arrangement-files.ts` — upload limits and checks for arrangement files, shared with the browser script

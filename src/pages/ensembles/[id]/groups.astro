@@ -1,4 +1,5 @@
 ---
+import { actionMessage } from "@lib/action-result";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import {
   Button,
@@ -31,32 +32,11 @@ const page = await loadEnsemblePage(user, {
 if (page.response) return page.response;
 const { ensemble, canonicalId, isAdmin } = page;
 
-const createResult = Astro.getActionResult(actions.groups.create);
-const updateResult = Astro.getActionResult(actions.groups.update);
-const deleteResult = Astro.getActionResult(actions.groups.delete);
-
-let message = "";
-let messageType: "success" | "danger" | undefined;
-
-if (createResult?.error) {
-  message = createResult.error.message ?? "Failed to create group.";
-  messageType = "danger";
-} else if (createResult) {
-  message = "Group created successfully!";
-  messageType = "success";
-} else if (updateResult?.error) {
-  message = updateResult.error.message ?? "Failed to update group.";
-  messageType = "danger";
-} else if (updateResult) {
-  message = "Group updated successfully!";
-  messageType = "success";
-} else if (deleteResult?.error) {
-  message = deleteResult.error.message ?? "Failed to delete group.";
-  messageType = "danger";
-} else if (deleteResult) {
-  message = "Group deleted successfully!";
-  messageType = "success";
-}
+const { message, messageType } = actionMessage(Astro, [
+  [actions.groups.create, "Group created successfully!"],
+  [actions.groups.update, "Group updated successfully!"],
+  [actions.groups.delete, "Group deleted successfully!"],
+]);
 
 const groups = await getEnsembleGroups(ensemble.id);
 const allMembers = await getEnsembleMembersBasic(ensemble.id);

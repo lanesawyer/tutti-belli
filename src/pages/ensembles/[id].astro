@@ -12,6 +12,8 @@ import OpenArrangements from "@containers/OpenArrangements.astro";
 import EnsembleLinks from "@containers/EnsembleLinks.astro";
 import MyTasks from "@containers/MyTasks.astro";
 import AdminTools from "@containers/AdminTools.astro";
+import { actions } from "astro:actions";
+import { actionMessage } from "@lib/action-result";
 import { ensembleAdminTools } from "@lib/config";
 import { loadEnsemblePage, getActiveSeasonForEnsemble, getEnsembleLinks } from "@lib/ensemble";
 import { getTasksWithCompletionsForUser } from "@lib/tasks";
@@ -27,6 +29,13 @@ const page = await loadEnsemblePage(
 if (page.response) return page.response;
 const { ensemble, canonicalId, membership, isAdmin } = page;
 const isPending = !isAdmin && membership?.status === "pending";
+
+const { message, messageType } = actionMessage(Astro, [
+  [actions.members.approve, "Member approved."],
+  [actions.members.reject, "Request rejected."],
+  [actions.ensembles.createInvite, "Invite code created."],
+  [actions.ensembles.deleteInvite, "Invite code deleted."],
+]);
 
 const currentSeason = await getActiveSeasonForEnsemble(ensemble.id);
 const [links, myTasks] = await Promise.all([
@@ -87,6 +96,12 @@ const hasSidebar = isAdmin || !!ensemble.discordLink || links.length > 0 || myTa
       )}
     </div>
   </div>
+
+  {message && (
+    <Notification color={messageType} light>
+      {message}
+    </Notification>
+  )}
 
   {isPending && (
     <Notification color="warning">
