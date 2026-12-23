@@ -12,12 +12,15 @@ import {
   Title,
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
+import DeleteDialog from "@components/DeleteDialog.astro";
+import FormDialog from "@components/FormDialog.astro";
+import FormError from "@components/FormError.astro";
 import SongFields from "@components/song/SongFields.astro";
 import SongFileList from "@components/song/SongFileList.astro";
 import { loadEnsemblePage } from "@lib/ensemble";
 import { formatRuntime, getSongsPageData, songFormFields } from "@lib/songs";
 import { actions } from "astro:actions";
-import { actionMessage, actionSucceeded, submittedFields } from "@lib/action-result";
+import { actionMessage, actionSucceeded, rejectedForm } from "@lib/action-result";
 
 const user = Astro.locals.user!;
 
@@ -36,26 +39,14 @@ if (actionSucceeded(Astro, [add, edit, deleteSong, addFile, deleteFile])) {
   return Astro.redirect(`/ensembles/${canonicalId}/songs`);
 }
 
-// A rejected form opens again as it was sent, with what was wrong next to it.
-const rejected = [
-  { form: "addForm", error: actionMessage(Astro, [[add, null]]).message },
-  { form: "editForm", error: actionMessage(Astro, [[edit, null]]).message },
-  { form: "addFileForm", error: actionMessage(Astro, [[addFile, null]]).message },
-].find(({ error }) => error);
-const errorIn = (form: string) => (rejected?.form === form ? rejected.error : "");
-const submitted = rejected ? await submittedFields(Astro.request) : {};
-const { message, messageType } = actionMessage(Astro, [
-  [deleteSong, null],
-  [deleteFile, null],
-  // Only admins get the dialogs. Someone who has just stopped being one still needs the reason.
-  ...(isAdmin
-    ? []
-    : ([
-        [add, null],
-        [edit, null],
-        [addFile, null],
-      ] as const)),
-]);
+const rejected = isAdmin
+  ? await rejectedForm(Astro, { addForm: add, editForm: edit, addFileForm: addFile })
+  : null;
+const { message, messageType } = actionMessage(
+  Astro,
+  [add, edit, deleteSong, addFile, deleteFile].map((action) => [action, null] as const),
+  rejected,
+);
 ---
 
 <EnsemblePageLayout
@@ -163,7 +154,7 @@ const { message, messageType } = actionMessage(Astro, [
                       aria-label={`Delete ${song.name}`}
                       data-modal-open="deleteModal"
                       data-fill-form="deleteForm"
-                      data-fields={JSON.stringify({ songId: [song.id] })}
+                      data-fields={JSON.stringify({ songId: [song.id], name: [song.name] })}
                     >
                       <Icon icon="fa-trash" size="small" />
                     </Button>
@@ -187,30 +178,17 @@ const { message, messageType } = actionMessage(Astro, [
 
   <Fragment slot="modals">
     {isAdmin && (
-      <>
-        {/* Add Song Modal */}
-        <Modal id="addModal" title="Add Song">
-          {errorIn("addForm") && (
-            <Notification color="danger" light class="mb-4" data-form-error>
-              {errorIn("addForm")}
-            </Notification>
-          )}
-          <form id="addForm" method="POST" action={actions.songs.add}>
-            <input type="hidden" name="ensembleId" value={ensemble.id} />
-
-            <SongFields idPrefix="add" {parts} {seasons} />
-          </form>
-
-          <div slot="footer">
-            <Button type="submit" form="addForm" color="primary">
-              Add Song
-            </Button>
-            <Button type="button" data-modal-close>
-              Cancel
-            </Button>
-          </div>
-        </Modal>
-      </>
+      <FormDialog
+        id="addModal"
+        title="Add Song"
+        formId="addForm"
+        action={actions.songs.add}
+        ensembleId={ensemble.id}
+        submitLabel="Add Song"
+        {rejected}
+      >
+        <SongFields idPrefix="add" {parts} {seasons} />
+      </FormDialog>
     )}
 
     <!-- Files Modal -->
@@ -224,11 +202,7 @@ const { message, messageType } = actionMessage(Astro, [
           <Title as="h3" size={6}>
             Add Link
           </Title>
-          {errorIn("addFileForm") && (
-            <Notification color="danger" light class="mb-4" data-form-error>
-              {errorIn("addFileForm")}
-            </Notification>
-          )}
+          <FormError form="addFileForm" {rejected} />
           <form id="addFileForm" method="POST" action={actions.songs.addFile}>
             <input type="hidden" name="ensembleId" value={ensemble.id} />
             <input type="hidden" name="songId" />
@@ -274,52 +248,27 @@ const { message, messageType } = actionMessage(Astro, [
 
     {isAdmin && (
       <>
-        {/* Edit Modal */}
-        <Modal id="editModal" title="Edit Song">
-          {errorIn("editForm") && (
-            <Notification color="danger" light class="mb-4" data-form-error>
-              {errorIn("editForm")}
-            </Notification>
-          )}
-          <form id="editForm" method="POST" action={actions.songs.edit}>
-            <input type="hidden" name="ensembleId" value={ensemble.id} />
-            <input type="hidden" name="songId" />
+        <FormDialog
+          id="editModal"
+          title="Edit Song"
+          formId="editForm"
+          action={actions.songs.edit}
+          ensembleId={ensemble.id}
+          submitLabel="Save Changes"
+          {rejected}
+        >
+          <input type="hidden" name="songId" />
+          <SongFields idPrefix="edit" {parts} {seasons} />
+        </FormDialog>
 
-            <SongFields idPrefix="edit" {parts} {seasons} />
-          </form>
-
-          <div slot="footer">
-            <Button type="submit" form="editForm" color="primary">
-              Save Changes
-            </Button>
-            <Button type="button" data-modal-close>
-              Cancel
-            </Button>
-          </div>
-        </Modal>
-
-        {/* Delete Confirmation Modal */}
-        <Modal id="deleteModal" title="Delete Song">
-          <p>Are you sure you want to delete this song? This action cannot be undone.</p>
-          <form id="deleteForm" method="POST" action={actions.songs.delete}>
-            <input type="hidden" name="ensembleId" value={ensemble.id} />
-            <input type="hidden" name="songId" />
-          </form>
-
-          <div slot="footer">
-            <Button type="submit" form="deleteForm" color="danger">
-              Delete
-            </Button>
-            <Button type="button" data-modal-close>
-              Cancel
-            </Button>
-          </div>
-        </Modal>
+        <DeleteDialog
+          id="deleteModal"
+          title="Delete Song"
+          action={actions.songs.delete}
+          ensembleId={ensemble.id}
+          idField="songId"
+        />
       </>
-    )}
-
-    {rejected && (
-      <div hidden data-rejected-form={rejected.form} data-fields={JSON.stringify(submitted)} />
     )}
 
     <script>
