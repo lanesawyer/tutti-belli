@@ -1,0 +1,51 @@
+---
+/** Minutes and seconds, sent as `runTimeMinutes` and `runTimeSeconds`. */
+import { TextInput } from "astro-bulma";
+
+interface Props {
+  idPrefix: string;
+  /** In seconds */
+  runTime?: number | null;
+}
+
+const { idPrefix, runTime = null } = Astro.props;
+---
+
+<div class="field">
+  <label class="label" for={`${idPrefix}RunTimeMinutes`}>
+    Runtime
+  </label>
+  <div class="field has-addons">
+    <div class="control">
+      <TextInput
+        name="runTimeMinutes"
+        id={`${idPrefix}RunTimeMinutes`}
+        type="number"
+        placeholder="Min"
+        aria-label="Runtime minutes"
+        min="0"
+        value={runTime === null ? undefined : String(Math.floor(runTime / 60))}
+        style="width: 80px;"
+        standalone
+      />
+    </div>
+    <div class="control">
+      <span class="button is-static">:</span>
+    </div>
+    <div class="control">
+      <TextInput
+        name="runTimeSeconds"
+        id={`${idPrefix}RunTimeSeconds`}
+        type="number"
+        placeholder="Sec"
+        aria-label="Runtime seconds"
+        min="0"
+        max="59"
+        value={runTime === null ? undefined : String(runTime % 60)}
+        style="width: 80px;"
+        standalone
+      />
+    </div>
+  </div>
+  <p class="help">Leave blank if unknown</p>
+</div>

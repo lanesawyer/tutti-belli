@@ -1,0 +1,54 @@
+---
+/** The details of a song, for adding one and for editing it. A script fills them in for an edit. */
+import { Checkbox, TextInput } from "astro-bulma";
+import RuntimeInput from "@components/RuntimeInput.astro";
+
+interface Props {
+  idPrefix: string;
+  parts: { id: string; name: string }[];
+  seasons: { id: string; name: string }[];
+}
+
+const { idPrefix, parts, seasons } = Astro.props;
+
+const choices = [
+  { name: "parts", label: "Parts", options: parts, help: "Select which parts sing this song" },
+  { name: "seasons", label: "Seasons", options: seasons, help: "Assign to seasons (optional)" },
+];
+---
+
+<TextInput
+  name="name"
+  id={`${idPrefix}Name`}
+  label="Song Name *"
+  placeholder="Song name"
+  required
+/>
+<TextInput
+  name="composer"
+  id={`${idPrefix}Composer`}
+  label="Composer"
+  placeholder="Composer name"
+/>
+<TextInput
+  name="arranger"
+  id={`${idPrefix}Arranger`}
+  label="Arranger"
+  placeholder="Arranger name"
+/>
+<RuntimeInput {idPrefix} />
+
+{choices.map(
+  ({ name, label, options, help }) =>
+    options.length > 0 && (
+      <div class="field">
+        <label class="label">{label}</label>
+        <div class="control">
+          {options.map((option) => (
+            <Checkbox {name} value={option.id} label={option.name} class="is-block mb-2" />
+          ))}
+        </div>
+        <p class="help">{help}</p>
+      </div>
+    ),
+)}

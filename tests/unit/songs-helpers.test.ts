@@ -10,11 +10,10 @@ vi.mock("../../src/lib/storage.ts", () => ({
 import {
   formatRuntime,
   categoryLabel,
-  categoryTagClass,
+  categoryColor,
   getYouTubeId,
-  buildSongPartsMap,
-  buildSongSeasonsMap,
-  buildSongFilesMap,
+  songFileHref,
+  songFormFields,
 } from "../../src/lib/songs.ts";
 
 describe("formatRuntime", () => {
@@ -66,22 +65,22 @@ describe("categoryLabel", () => {
   });
 });
 
-describe("categoryTagClass", () => {
-  it("returns is-success for sheet_music", () => {
-    expect(categoryTagClass("sheet_music")).toBe("is-success");
+describe("categoryColor", () => {
+  it("returns success for sheet_music", () => {
+    expect(categoryColor("sheet_music")).toBe("success");
   });
 
-  it("returns is-warning for rehearsal_track", () => {
-    expect(categoryTagClass("rehearsal_track")).toBe("is-warning");
+  it("returns warning for rehearsal_track", () => {
+    expect(categoryColor("rehearsal_track")).toBe("warning");
   });
 
-  it("returns is-info for link", () => {
-    expect(categoryTagClass("link")).toBe("is-info");
+  it("returns info for link", () => {
+    expect(categoryColor("link")).toBe("info");
   });
 
-  it("returns is-light for other/unknown", () => {
-    expect(categoryTagClass("other")).toBe("is-light");
-    expect(categoryTagClass("unknown")).toBe("is-light");
+  it("returns light for other/unknown", () => {
+    expect(categoryColor("other")).toBe("light");
+    expect(categoryColor("unknown")).toBe("light");
   });
 });
 
@@ -111,53 +110,46 @@ describe("getYouTubeId", () => {
   });
 });
 
-describe("buildSongPartsMap", () => {
-  it("groups partIds by songId", () => {
-    const data = [
-      { songId: "song1", partId: "part1" },
-      { songId: "song1", partId: "part2" },
-      { songId: "song2", partId: "part1" },
-    ];
-    const map = buildSongPartsMap(data);
-    expect(map.get("song1")).toEqual(["part1", "part2"]);
-    expect(map.get("song2")).toEqual(["part1"]);
+describe("songFileHref", () => {
+  it("opens a link at its own address", () => {
+    const file = { id: "f1", category: "link", url: "https://example.com/recording" };
+    expect(songFileHref(file)).toBe("https://example.com/recording");
   });
 
-  it("returns an empty map for empty input", () => {
-    expect(buildSongPartsMap([])).toEqual(new Map());
+  it("serves uploads through the access check, never from their storage key", () => {
+    const file = { id: "f1", category: "sheet_music", url: "e1/songs/score.pdf" };
+    expect(songFileHref(file)).toBe("/files/f1");
   });
 });
 
-describe("buildSongSeasonsMap", () => {
-  it("groups seasonIds by songId", () => {
-    const data = [
-      { songId: "song1", seasonId: "season1" },
-      { songId: "song1", seasonId: "season2" },
-    ];
-    const map = buildSongSeasonsMap(data);
-    expect(map.get("song1")).toEqual(["season1", "season2"]);
+describe("songFormFields", () => {
+  const song = {
+    id: "s1",
+    name: "Ode to Joy",
+    composer: null,
+    arranger: "Someone",
+    runTime: 245,
+    parts: [{ id: "p1" }, { id: "p2" }],
+    seasons: [],
+  };
+
+  it("splits the runtime and lists the chosen parts", () => {
+    expect(songFormFields(song)).toEqual({
+      songId: ["s1"],
+      name: ["Ode to Joy"],
+      composer: [""],
+      arranger: ["Someone"],
+      runTimeMinutes: ["4"],
+      runTimeSeconds: ["5"],
+      parts: ["p1", "p2"],
+      seasons: [],
+    });
   });
 
-  it("returns an empty map for empty input", () => {
-    expect(buildSongSeasonsMap([])).toEqual(new Map());
-  });
-});
-
-describe("buildSongFilesMap", () => {
-  it("groups files by songId, filtering to only requested songIds", () => {
-    const files = [
-      { songId: "song1", name: "file1.pdf" },
-      { songId: "song1", name: "file2.pdf" },
-      { songId: "song2", name: "file3.pdf" },
-      { songId: "song3", name: "excluded.pdf" },
-    ];
-    const map = buildSongFilesMap(new Set(["song1", "song2"]), files);
-    expect(map.get("song1")).toHaveLength(2);
-    expect(map.get("song2")).toHaveLength(1);
-    expect(map.has("song3")).toBe(false);
-  });
-
-  it("returns an empty map for empty files", () => {
-    expect(buildSongFilesMap(new Set(["song1"]), [])).toEqual(new Map());
+  it("leaves an unknown runtime blank", () => {
+    expect(songFormFields({ ...song, runTime: null })).toMatchObject({
+      runTimeMinutes: [],
+      runTimeSeconds: [],
+    });
   });
 });

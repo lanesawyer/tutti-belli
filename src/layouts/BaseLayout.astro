@@ -240,8 +240,11 @@ const viewedUser = Astro.locals.viewingAs ? Astro.locals.user : null;
 
 <script>
   import { installConfirmHandler } from "@lib/confirm";
+  import { installFillFormHandler, reopenRejectedForm } from "@lib/fill-form";
   import { installSubmitOnceHandler } from "@lib/submit-once";
 
   installConfirmHandler(document, (message) => window.confirm(message));
   installSubmitOnceHandler(document);
+  installFillFormHandler(document);
+  document.addEventListener("astro:page-load", reopenRejectedForm);
 </script>

@@ -3,7 +3,8 @@
  * Shared row header for a song file: category tag, name, uploader/date, and action buttons.
  * The action buttons (download/open + delete) are passed via a slot.
  */
-import { categoryLabel, categoryTagClass } from "@lib/songs";
+import { Tag } from "astro-bulma";
+import { categoryColor, categoryLabel } from "@lib/songs";
 
 interface Props {
   name: string;
@@ -18,12 +19,12 @@ const { name, category, uploaderName, uploadedOn, href } = Astro.props;
 ---
 
 <div class="is-flex is-align-items-center" style="gap: 0.75rem;">
-  <span
-    class={`tag ${categoryTagClass(category)} is-normal`}
+  <Tag
+    color={categoryColor(category)}
     style="flex-shrink:0; min-width: 7rem; justify-content: center;"
   >
     {categoryLabel(category)}
-  </span>
+  </Tag>
   {href ? (
     <a
       href={href}
