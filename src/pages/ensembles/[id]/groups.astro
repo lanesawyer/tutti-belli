@@ -1,5 +1,7 @@
 ---
-import { actionMessage } from "@lib/action-result";
+import { actionMessage, rejectedForm } from "@lib/action-result";
+import DeleteDialog from "@components/DeleteDialog.astro";
+import FormDialog from "@components/FormDialog.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import {
   Button,
@@ -30,11 +32,21 @@ const page = await loadEnsemblePage(user, {
 if (page.response) return page.response;
 const { ensemble, canonicalId, isAdmin } = page;
 
-const { message, messageType } = actionMessage(Astro, [
-  [actions.groups.create, "Group created successfully!"],
-  [actions.groups.update, "Group updated successfully!"],
-  [actions.groups.delete, "Group deleted successfully!"],
-]);
+const rejected = isAdmin
+  ? await rejectedForm(Astro, {
+      createForm: actions.groups.create,
+      editForm: actions.groups.update,
+    })
+  : null;
+const { message, messageType } = actionMessage(
+  Astro,
+  [
+    [actions.groups.create, "Group created successfully!"],
+    [actions.groups.update, "Group updated successfully!"],
+    [actions.groups.delete, "Group deleted successfully!"],
+  ],
+  rejected,
+);
 
 const groups = await getEnsembleGroups(ensemble.id);
 const allMembers = await getActiveEnsembleMembers(ensemble.id);
@@ -141,20 +153,24 @@ const colorOptions = [
                     </Button>
                     <Button
                       color="warning"
-                      class="edit-group-btn"
                       aria-label={`Edit ${group.name}`}
-                      data-group-id={group.id}
-                      data-group-name={group.name}
-                      data-group-description={group.description || ""}
-                      data-group-color={group.color}
+                      data-modal-open="edit-modal"
+                      data-fill-form="editForm"
+                      data-fields={JSON.stringify({
+                        groupId: [group.id],
+                        name: [group.name],
+                        description: [group.description ?? ""],
+                        color: [group.color],
+                      })}
                     >
                       <Icon icon="fa-edit" />
                     </Button>
                     <Button
                       color="danger"
-                      class="delete-group-btn"
                       aria-label={`Delete ${group.name}`}
-                      data-group-id={group.id}
+                      data-modal-open="delete-modal"
+                      data-fill-form="deleteForm"
+                      data-fields={JSON.stringify({ groupId: [group.id], name: [group.name] })}
                     >
                       <Icon icon="fa-trash" />
                     </Button>
@@ -169,12 +185,17 @@ const colorOptions = [
   )}
 
   <Fragment slot="modals">
-    <!-- Create Group Modal -->
     {isAdmin && (
-      <Modal id="create-modal" title="Create Group">
-        <form id="createForm" method="POST" action={actions.groups.create}>
-          <input type="hidden" name="ensembleId" value={ensemble.id} />
-
+      <>
+        <FormDialog
+          id="create-modal"
+          title="Create Group"
+          formId="createForm"
+          action={actions.groups.create}
+          ensembleId={ensemble.id}
+          submitLabel="Create Group"
+          {rejected}
+        >
           <TextInput
             name="name"
             id="create-name"
@@ -198,25 +219,18 @@ const colorOptions = [
               </option>
             ))}
           </Select>
-        </form>
+        </FormDialog>
 
-        <div slot="footer">
-          <Button type="submit" form="createForm" color="primary">
-            Create Group
-          </Button>
-          <Button type="button" data-modal-close>
-            Cancel
-          </Button>
-        </div>
-      </Modal>
-    )}
-
-    <!-- Edit Group Modal -->
-    {isAdmin && (
-      <Modal id="edit-modal" title="Edit Group">
-        <form id="editForm" method="POST" action={actions.groups.update}>
-          <input type="hidden" name="ensembleId" value={ensemble.id} />
-          <input type="hidden" name="groupId" id="edit-groupId" />
+        <FormDialog
+          id="edit-modal"
+          title="Edit Group"
+          formId="editForm"
+          action={actions.groups.update}
+          ensembleId={ensemble.id}
+          submitLabel="Save Changes"
+          {rejected}
+        >
+          <input type="hidden" name="groupId" />
 
           <TextInput name="name" id="edit-name" label="Group Name *" required />
 
@@ -227,17 +241,15 @@ const colorOptions = [
               <option value={option.value}>{option.label}</option>
             ))}
           </Select>
-        </form>
+        </FormDialog>
 
-        <div slot="footer">
-          <Button type="submit" form="editForm" color="primary">
-            Save Changes
-          </Button>
-          <Button type="button" data-modal-close>
-            Cancel
-          </Button>
-        </div>
-      </Modal>
+        <DeleteDialog
+          title="Delete Group"
+          action={actions.groups.delete}
+          ensembleId={ensemble.id}
+          idField="groupId"
+        />
+      </>
     )}
 
     <!-- Manage Members Modal -->
@@ -274,26 +286,6 @@ const colorOptions = [
       </Modal>
     )}
 
-    <!-- Delete Confirmation Modal -->
-    {isAdmin && (
-      <Modal id="delete-modal" title="Delete Group">
-        <p>Are you sure you want to delete this group? This action cannot be undone.</p>
-        <form id="deleteForm" method="POST" action={actions.groups.delete}>
-          <input type="hidden" name="ensembleId" value={ensemble.id} />
-          <input type="hidden" name="groupId" id="delete-groupId" />
-        </form>
-
-        <div slot="footer">
-          <Button type="submit" form="deleteForm" color="danger">
-            Delete Group
-          </Button>
-          <Button type="button" data-modal-close>
-            Cancel
-          </Button>
-        </div>
-      </Modal>
-    )}
-
     <div
       id="groups-data"
       hidden
@@ -307,32 +299,10 @@ const colorOptions = [
       document.addEventListener("astro:page-load", () => {
         const dataEl = document.getElementById("groups-data");
         if (!dataEl) return;
-        document.querySelectorAll(".edit-group-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            (document.getElementById("edit-groupId") as HTMLInputElement).value =
-              btn.getAttribute("data-group-id") ?? "";
-            (document.getElementById("edit-name") as HTMLInputElement).value =
-              btn.getAttribute("data-group-name") ?? "";
-            (document.getElementById("edit-description") as HTMLTextAreaElement).value =
-              btn.getAttribute("data-group-description") ?? "";
-            (document.getElementById("edit-color") as HTMLSelectElement).value =
-              btn.getAttribute("data-group-color") ?? "";
-            document.getElementById("edit-modal")?.classList.add("is-active");
-          });
-        });
-
         initMembershipModal({
           kind: "group",
           ensembleId: dataEl.dataset.ensembleId || "",
           memberships: JSON.parse(dataEl.dataset.memberships || "{}"),
-        });
-
-        document.querySelectorAll(".delete-group-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            (document.getElementById("delete-groupId") as HTMLInputElement).value =
-              btn.getAttribute("data-group-id") ?? "";
-            document.getElementById("delete-modal")?.classList.add("is-active");
-          });
         });
       });
     </script>
