@@ -81,7 +81,7 @@ const pastEvents = allEvents.filter((e) => {
   isAdmin={isAdmin}
 >
   {isAdmin && (
-    <Button slot="action" color="primary" id="create-event-btn">
+    <Button slot="action" color="primary" data-modal-open="create-modal">
       <Icon icon="fa-plus" />
       <span>Schedule Event</span>
     </Button>
@@ -398,10 +398,6 @@ const pastEvents = allEvents.filter((e) => {
 
     <script>
       document.addEventListener("astro:page-load", () => {
-        document.getElementById("create-event-btn")?.addEventListener("click", () => {
-          document.getElementById("create-modal")?.classList.add("is-active");
-        });
-
         document.querySelectorAll(".delete-event-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             (document.getElementById("deleteEventId") as HTMLInputElement).value =

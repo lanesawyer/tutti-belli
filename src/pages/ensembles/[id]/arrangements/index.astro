@@ -47,7 +47,7 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
   messageType={messageType}
   isAdmin={isAdmin}
 >
-  <Button slot="action" color="primary" id="submit-arrangement-btn">
+  <Button slot="action" color="primary" data-modal-open="submit-modal">
     <Icon icon="fa-plus" />
     <span>Submit Arrangement</span>
   </Button>
@@ -166,13 +166,5 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
         </Button>
       </div>
     </Modal>
-
-    <script>
-      document.addEventListener("astro:page-load", () => {
-        document.getElementById("submit-arrangement-btn")?.addEventListener("click", () => {
-          document.getElementById("submit-modal")?.classList.add("is-active");
-        });
-      });
-    </script>
   </Fragment>
 </EnsemblePageLayout>

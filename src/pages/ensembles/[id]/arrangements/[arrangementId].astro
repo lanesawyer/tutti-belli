@@ -80,24 +80,24 @@ const messageType = message ? "danger" : undefined;
 >
   <div slot="action" class="buttons">
     {canEdit && (
-      <Button id="edit-btn">
+      <Button id="edit-btn" data-modal-open="edit-modal">
         <Icon icon="fa-edit" />
         <span>Edit</span>
       </Button>
     )}
     {canEdit && (
-      <Button color="primary" id="new-version-btn">
+      <Button color="primary" data-modal-open="version-modal">
         <Icon icon="fa-upload" />
         <span>New Version</span>
       </Button>
     )}
     {canDecide && (
       <>
-        <Button color="success" id="approve-btn">
+        <Button color="success" data-modal-open="approve-modal">
           <Icon icon="fa-check" />
           <span>Approve</span>
         </Button>
-        <Button color="danger" id="decline-btn">
+        <Button color="danger" data-modal-open="decline-modal">
           <Icon icon="fa-times" />
           <span>Decline</span>
         </Button>
@@ -385,19 +385,5 @@ const messageType = message ? "danger" : undefined;
         </Modal>
       </>
     )}
-
-    <script>
-      document.addEventListener("astro:page-load", () => {
-        const wire = (btnId: string, modalId: string) => {
-          document.getElementById(btnId)?.addEventListener("click", () => {
-            document.getElementById(modalId)?.classList.add("is-active");
-          });
-        };
-        wire("edit-btn", "edit-modal");
-        wire("new-version-btn", "version-modal");
-        wire("approve-btn", "approve-modal");
-        wire("decline-btn", "decline-modal");
-      });
-    </script>
   </Fragment>
 </EnsemblePageLayout>

@@ -36,7 +36,7 @@ const nextSortOrder = parts.length > 0 ? Math.max(...parts.map((p) => p.sortOrde
   messageType={messageType}
   isAdmin={isAdmin}
 >
-  <Button slot="action" color="primary" id="add-part-btn">
+  <Button slot="action" color="primary" data-modal-open="add-modal">
     <Icon icon="fa-plus" />
     <span>Add Part</span>
   </Button>
@@ -172,10 +172,6 @@ const nextSortOrder = parts.length > 0 ? Math.max(...parts.map((p) => p.sortOrde
 
     <script>
       document.addEventListener("astro:page-load", () => {
-        document.getElementById("add-part-btn")?.addEventListener("click", () => {
-          document.getElementById("add-modal")?.classList.add("is-active");
-        });
-
         document.querySelectorAll(".edit-part-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             (document.getElementById("edit-part-id") as HTMLInputElement).value =
