@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
 import { db, eq, User } from "@db";
+import { actionErrorMessage } from "@lib/action-result";
 import { createSession, createViewAsToken, revokeSessions } from "@lib/session";
 import { VIEW_AS_COOKIE } from "@lib/view-as";
 import { onRequest } from "../../src/middleware.ts";
@@ -78,6 +79,13 @@ describe("protected routes", () => {
       expectLoginRedirect(await run(path), path);
     },
   );
+
+  it("answers a script calling an action with an error, not the login page", async () => {
+    const { response, next } = await run("/_actions/groups.setMember");
+    expect(response.status).toBe(401);
+    expect(actionErrorMessage(await response.json())).toBe("Log in and try again.");
+    expect(next).not.toHaveBeenCalled();
+  });
 
   it("carries the query into the redirect, but not the action a form was posting to", async () => {
     expectLoginRedirect(

@@ -86,3 +86,17 @@ test("a member change that can't be saved is put back and explained", async ({ p
   await expect(membersModal.locator(".notification.is-danger")).toContainText("permission");
   await expect(checkbox).toBeChecked({ checked: before });
 });
+
+test("a member change after the login has expired is put back and explained", async ({ page }) => {
+  await page.goto("/ensembles/chamber-orchestra/groups");
+  await page.locator(".manage-members-btn").first().click();
+  const membersModal = page.locator("#members-modal");
+  const checkbox = membersModal.locator(".member-checkbox input").first();
+  const before = await checkbox.isChecked();
+
+  await page.context().clearCookies();
+  await checkbox.click();
+
+  await expect(membersModal.locator(".notification.is-danger")).toHaveText("Log in and try again.");
+  await expect(checkbox).toBeChecked({ checked: before });
+});
