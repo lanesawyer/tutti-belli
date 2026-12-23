@@ -56,6 +56,10 @@ const authenticate = async (context: APIContext, next: MiddlewareNext): Promise<
 
   // Redirect to login if accessing protected route without authentication
   if (!user && !isPublicRoute(context.url.pathname)) {
+    // A script would follow the redirect and take the login page for a success.
+    if (context.url.pathname.startsWith("/_actions/")) {
+      return Response.json({ type: "AstroActionError", code: "UNAUTHORIZED" }, { status: 401 });
+    }
     // A form sent from an expired session: replaying `?_action=` as a GET would do nothing.
     const query = new URLSearchParams(context.url.search);
     query.delete("_action");
