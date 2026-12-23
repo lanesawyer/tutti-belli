@@ -10,7 +10,7 @@ export const admin = {
   createEnsemble: defineAction({
     accept: "form",
     input: z.object({
-      name: z.string().min(1, "Ensemble name is required."),
+      name: z.string().trim().min(1, "Ensemble name is required."),
       description: z.string().optional(),
     }),
     handler: async ({ name, description }, context) => {
@@ -93,7 +93,7 @@ export const admin = {
   setBanner: defineAction({
     accept: "form",
     input: z.object({
-      message: z.string().min(1, "Banner message is required."),
+      message: z.string().trim().min(1, "Banner message is required."),
       color: z.enum(["primary", "link", "info", "success", "warning", "danger"]),
     }),
     handler: async ({ message, color }, context) => {

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import bcrypt from "bcryptjs";
+import type { z } from "astro/zod";
 import {
   db,
   eq,
@@ -138,6 +139,20 @@ describe("authorization matrix", () => {
       }
     }
     expect(missing).toEqual([]);
+  });
+
+  it("treats a required field with only spaces in it as empty", () => {
+    const acceptsBlank: string[] = [];
+    for (const [name, action] of Object.entries(actions)) {
+      const schema = Reflect.get(action as object, INPUT_SCHEMA) as
+        | { shape?: Record<string, z.ZodType> }
+        | undefined;
+      for (const [field, type] of Object.entries(schema?.shape ?? {})) {
+        if (/password/i.test(field) || type.safeParse("").success) continue;
+        if (type.safeParse("   ").success) acceptsBlank.push(`${name}.${field}`);
+      }
+    }
+    expect(acceptsBlank).toEqual([]);
   });
 
   describe.each(Object.entries(matrix))("%s", (name, entry) => {

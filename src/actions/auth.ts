@@ -34,7 +34,7 @@ export const auth = {
   login: defineAction({
     accept: "form",
     input: z.object({
-      email: z.string().min(1, "Email is required."),
+      email: z.string().trim().min(1, "Email is required."),
       password: z.string().min(1, "Password is required."),
       redirect: z.string().optional(),
     }),
@@ -87,7 +87,7 @@ export const auth = {
   forgotPassword: defineAction({
     accept: "form",
     input: z.object({
-      email: z.string().min(1, "Email is required."),
+      email: z.string().trim().min(1, "Email is required."),
     }),
     handler: async ({ email }, context) => {
       const emailKey = email.trim().toLowerCase();
@@ -155,7 +155,7 @@ export const auth = {
   resetPassword: defineAction({
     accept: "form",
     input: z.object({
-      token: z.string().min(1),
+      token: z.string().trim().min(1),
       password: newPassword,
       confirmPassword: z.string().min(1, "Please confirm your password."),
     }),

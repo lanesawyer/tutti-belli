@@ -8,14 +8,14 @@ export const parts = {
     accept: "form",
     input: z.object({
       ensembleId: z.string(),
-      name: z.string().min(1, "Part name is required."),
+      name: z.string().trim().min(1, "Part name is required."),
       sortOrder: z.coerce.number().int().min(0).default(0),
     }),
     handler: async ({ ensembleId, name, sortOrder }, context) => {
       const user = requireUser(context);
       await assertEnsembleAdmin(ensembleId, user);
 
-      await addPart(ensembleId, name.trim(), sortOrder);
+      await addPart(ensembleId, name, sortOrder);
     },
   }),
 
@@ -24,7 +24,7 @@ export const parts = {
     input: z.object({
       ensembleId: z.string(),
       partId: z.string(),
-      name: z.string().min(1, "Part name is required."),
+      name: z.string().trim().min(1, "Part name is required."),
       sortOrder: z.coerce.number().int().min(0).default(0),
     }),
     handler: async ({ ensembleId, partId, name, sortOrder }, context) => {
@@ -32,7 +32,7 @@ export const parts = {
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("part", partId, ensembleId);
 
-      await editPart(partId, ensembleId, name.trim(), sortOrder);
+      await editPart(partId, ensembleId, name, sortOrder);
     },
   }),
 

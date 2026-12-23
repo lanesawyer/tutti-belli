@@ -8,8 +8,8 @@ export const announcements = {
     accept: "form",
     input: z.object({
       ensembleId: z.string(),
-      title: z.string().min(1, "Title is required."),
-      content: z.string().min(1, "Content is required."),
+      title: z.string().trim().min(1, "Title is required."),
+      content: z.string().trim().min(1, "Content is required."),
       postToDiscord: z.enum(["on"]).optional(),
     }),
     handler: async (input, context) => {
@@ -17,8 +17,8 @@ export const announcements = {
       await assertEnsembleAdmin(input.ensembleId, user);
       await createAnnouncement({
         ensembleId: input.ensembleId,
-        title: input.title.trim(),
-        content: input.content.trim(),
+        title: input.title,
+        content: input.content,
         createdBy: user.id,
         creatorName: user.name,
         postToDiscord: input.postToDiscord === "on",
@@ -31,8 +31,8 @@ export const announcements = {
     input: z.object({
       ensembleId: z.string(),
       announcementId: z.string(),
-      title: z.string().min(1, "Title is required."),
-      content: z.string().min(1, "Content is required."),
+      title: z.string().trim().min(1, "Title is required."),
+      content: z.string().trim().min(1, "Content is required."),
       postToDiscord: z.enum(["on"]).optional(),
     }),
     handler: async (input, context) => {
@@ -42,8 +42,8 @@ export const announcements = {
       await updateAnnouncement({
         announcementId: input.announcementId,
         ensembleId: input.ensembleId,
-        title: input.title.trim(),
-        content: input.content.trim(),
+        title: input.title,
+        content: input.content,
         creatorName: user.name,
         postToDiscord: input.postToDiscord === "on",
       });

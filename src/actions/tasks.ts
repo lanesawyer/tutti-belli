@@ -16,7 +16,7 @@ export const tasks = {
     input: z.object({
       ensembleId: z.string(),
       seasonId: z.string().optional(),
-      title: z.string().min(1, "Task title is required."),
+      title: z.string().trim().min(1, "Task title is required."),
       description: z.string().optional(),
       sortOrder: z.coerce.number().int().min(0).default(0),
     }),
@@ -33,7 +33,7 @@ export const tasks = {
     input: z.object({
       ensembleId: z.string(),
       taskId: z.string(),
-      title: z.string().min(1, "Task title is required."),
+      title: z.string().trim().min(1, "Task title is required."),
       description: z.string().optional(),
       sortOrder: z.coerce.number().int().min(0).default(0),
     }),
