@@ -27,7 +27,7 @@
     "@aws-sdk/client-s3": "3.1189.0",
     "@libsql/client": "0.18.0",
     "astro": "7.5.1",
-    "astro-bulma": "0.7.0",
+    "astro-bulma": "0.8.0",
     "bcryptjs": "3.0.3",
     "bulma": "1.0.4",
     "busboy": "1.6.0",

@@ -1,5 +1,17 @@
 ---
-import { Box, Button, Icon, Notification, Select, Table, Tag, Title } from "astro-bulma";
+import {
+  Box,
+  Button,
+  Buttons,
+  Icon,
+  IconText,
+  Notification,
+  Select,
+  Table,
+  Tag,
+  Tags,
+  Title,
+} from "astro-bulma";
 import AuditionFields from "@components/AuditionFields.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
@@ -112,7 +124,7 @@ function whenLabel(instant: Date) {
                   <Title as="h3" size={5} class="mb-2">
                     {a.title}
                   </Title>
-                  <div class="tags">
+                  <Tags>
                     {a.songName && (
                       <a href={`/ensembles/${canonicalId}/songs/${a.songId}`}>
                         <Tag color="info">
@@ -129,7 +141,7 @@ function whenLabel(instant: Date) {
                       <Tag color="warning">Awaiting results</Tag>
                     )}
                     {(isAdmin || a.acceptingSignups) && <Tag>{a.signupCount} signed up</Tag>}
-                  </div>
+                  </Tags>
                 </div>
                 {a.status === "open" && cutoff && (
                   <p class="is-size-7 has-text-grey">
@@ -141,17 +153,11 @@ function whenLabel(instant: Date) {
               {(a.scheduledAt || a.location) && (
                 <p class="mt-3">
                   {a.scheduledAt && (
-                    <span class="icon-text mr-4">
-                      <Icon icon="fa-calendar-alt" />
-                      <span>{whenLabel(a.scheduledAt)}</span>
-                    </span>
+                    <IconText icon="fa-calendar-alt" class="mr-4">
+                      {whenLabel(a.scheduledAt)}
+                    </IconText>
                   )}
-                  {a.location && (
-                    <span class="icon-text">
-                      <Icon icon="fa-map-marker-alt" />
-                      <span>{a.location}</span>
-                    </span>
-                  )}
+                  {a.location && <IconText icon="fa-map-marker-alt">{a.location}</IconText>}
                 </p>
               )}
 
@@ -303,7 +309,7 @@ function whenLabel(instant: Date) {
                     </form>
                   )}
 
-                  <div class="buttons mt-3">
+                  <Buttons class="mt-3">
                     <form method="POST" action={actions.auditions.setStatus}>
                       <input type="hidden" name="ensembleId" value={ensemble.id} />
                       <input type="hidden" name="auditionId" value={a.id} />
@@ -317,7 +323,7 @@ function whenLabel(instant: Date) {
                         <span>{a.status === "open" ? "Close & Post Results" : "Reopen"}</span>
                       </Button>
                     </form>
-                  </div>
+                  </Buttons>
                   <p class="help mb-3">
                     {a.status === "open"
                       ? "Members only see who was selected once the audition is closed."
@@ -335,7 +341,7 @@ function whenLabel(instant: Date) {
                       <input type="hidden" name="ensembleId" value={ensemble.id} />
                       <input type="hidden" name="auditionId" value={a.id} />
                       <AuditionFields audition={a} songs={songs} timeZone={timeZone} />
-                      <div class="buttons">
+                      <Buttons>
                         <Button type="submit" color="primary">
                           <Icon icon="fa-save" />
                           <span>Save</span>
@@ -351,7 +357,7 @@ function whenLabel(instant: Date) {
                           <Icon icon="fa-trash-alt" />
                           <span>Delete Audition</span>
                         </Button>
-                      </div>
+                      </Buttons>
                     </form>
                   </details>
                 </div>

@@ -1,6 +1,6 @@
 ---
 import type { TaskWithCompletion } from "@lib/tasks";
-import { Box, Button, Icon, Title } from "astro-bulma";
+import { Box, Button, Icon, IconText, Title } from "astro-bulma";
 
 interface Props {
   tasks: TaskWithCompletion[];
@@ -14,22 +14,18 @@ const { tasks, canonicalId, isAdmin } = Astro.props;
 {tasks.length > 0 && (
   <Box class="mb-5">
     <Title as="h2" size={5} class="mb-4">
-      <span class="icon-text">
-        <Icon icon="fa-tasks" />
-        <span>My Tasks</span>
-      </span>
+      <IconText icon="fa-tasks">My Tasks</IconText>
     </Title>
     <ul>
       {tasks.map((task) => (
         <li class="mb-2">
-          <span class="icon-text">
-            {task.completed ? (
-              <Icon icon="fa-check-circle" color="success" />
-            ) : (
-              <Icon icon="fa-circle" variant="far" color="grey-light" />
-            )}
+          <IconText
+            icon={task.completed ? "fa-check-circle" : "fa-circle"}
+            variant={task.completed ? "fas" : "far"}
+            color={task.completed ? "success" : "grey-light"}
+          >
             <span class:list={["ml-1", { "has-text-grey": task.completed }]}>{task.title}</span>
-          </span>
+          </IconText>
         </li>
       ))}
     </ul>

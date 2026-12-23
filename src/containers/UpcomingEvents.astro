@@ -1,7 +1,7 @@
 ---
 import { getUpcomingEvents } from "@lib/events";
 import DashboardSection from "@components/DashboardSection.astro";
-import { Message, Notification, Button, Content, Icon, Tag } from "astro-bulma";
+import { Button, Content, IconText, Message, Notification, Tag } from "astro-bulma";
 import { formatDuration } from "@lib/format";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
 
@@ -76,10 +76,7 @@ const { events: upcomingEvents, programByEventId } = await getUpcomingEvents({
             </small>
             {event.location && (
               <p class="mb-2">
-                <span class="icon-text">
-                  <Icon icon="fa-map-marker-alt" />
-                  <span>{event.location}</span>
-                </span>
+                <IconText icon="fa-map-marker-alt">{event.location}</IconText>
               </p>
             )}
             {event.description && <p style="white-space: pre-wrap;">{event.description}</p>}

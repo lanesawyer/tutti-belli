@@ -2,6 +2,7 @@
 import {
   Box,
   Button,
+  Buttons,
   Checkbox,
   Content,
   Icon,
@@ -74,7 +75,7 @@ const ensemble = codeParam ? await getEnsembleByInviteCode(codeParam) : null;
       <Content class="has-text-centered mb-5">
         <p class="is-size-5">You need a {APP_NAME} account to join</p>
       </Content>
-      <div class="buttons is-centered">
+      <Buttons align="centered">
         <Button
           href={`/register?redirect=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`}
           color="primary"
@@ -91,7 +92,7 @@ const ensemble = codeParam ? await getEnsembleByInviteCode(codeParam) : null;
           <Icon icon="fa-sign-in-alt" />
           <span>Sign In</span>
         </Button>
-      </div>
+      </Buttons>
       <p class="has-text-centered mt-4 help">
         Already have an account? Click "Sign In" to continue
       </p>

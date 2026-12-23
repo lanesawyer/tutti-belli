@@ -2,12 +2,15 @@
 import {
   Box,
   Button,
+  Buttons,
   Column,
   Columns,
   FileInput,
   Icon,
+  IconText,
   Notification,
   Tag,
+  Tags,
   TextInput,
   Title,
 } from "astro-bulma";
@@ -103,21 +106,21 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
       {songParts.length > 0 && (
         <Column size="half">
           <p class="heading">Parts</p>
-          <div class="tags">
+          <Tags>
             {songParts.map((part) => (
               <Tag color="info">{part!.name}</Tag>
             ))}
-          </div>
+          </Tags>
         </Column>
       )}
       {songSeasons.length > 0 && (
         <Column size="half">
           <p class="heading">Seasons</p>
-          <div class="tags">
+          <Tags>
             {songSeasons.map((season) => (
               <Tag color="primary">{season!.name}</Tag>
             ))}
-          </div>
+          </Tags>
         </Column>
       )}
     </Columns>
@@ -126,10 +129,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
   {(auditions.length > 0 || isAdmin) && (
     <Box class="mb-5">
       <Title as="h2" size={4}>
-        <span class="icon-text">
-          <Icon icon="fa-microphone" />
-          <span>Auditions</span>
-        </span>
+        <IconText icon="fa-microphone">Auditions</IconText>
       </Title>
       {auditions.length > 0 && (
         <ul class="mb-3">
@@ -164,10 +164,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
 
   <!-- Resources section -->
   <Title as="h2" size={4}>
-    <span class="icon-text">
-      <Icon icon="fa-folder-open" />
-      <span>Resources</span>
-    </span>
+    <IconText icon="fa-folder-open">Resources</IconText>
   </Title>
 
   {songFiles.length === 0 && (
@@ -259,7 +256,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
         <div class="field">
           <label class="label">Type *</label>
           <div class="control">
-            <div class="buttons has-addons">
+            <Buttons addons>
               <label class="button is-selected is-success" id="btn-sheet_music">
                 <input type="radio" name="category" value="sheet_music" checked hidden /> Sheet
                 Music
@@ -271,7 +268,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
               <label class="button" id="btn-link">
                 <input type="radio" name="category" value="link" hidden /> Link
               </label>
-            </div>
+            </Buttons>
           </div>
         </div>
 

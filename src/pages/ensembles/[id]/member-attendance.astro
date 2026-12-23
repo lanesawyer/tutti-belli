@@ -1,5 +1,5 @@
 ---
-import { Box, Button, Icon, Progress, Table } from "astro-bulma";
+import { Box, Button, Icon, Progress, Table, Tag } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import Avatar from "@components/Avatar.astro";
 import { loadEnsemblePage } from "@lib/ensemble";
@@ -90,9 +90,9 @@ const selectedSeason = seasons.find((s) => s.id === seasonId);
                 <div class="is-size-7 has-text-grey">{member.email}</div>
               </td>
               <td>
-                <span class={`tag ${member.role === "admin" ? "is-warning" : "is-info"}`}>
+                <Tag color={member.role === "admin" ? "warning" : "info"}>
                   {member.role === "admin" ? "Admin" : "Member"}
-                </span>
+                </Tag>
               </td>
               <td>{member.attended}</td>
               <td>{member.total}</td>

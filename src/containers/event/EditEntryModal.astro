@@ -1,5 +1,5 @@
 ---
-import { Button, Modal, Textarea, TextInput } from "astro-bulma";
+import { Button, Buttons, Modal, Textarea, TextInput } from "astro-bulma";
 import { actions } from "astro:actions";
 
 interface Props {
@@ -51,12 +51,12 @@ const { ensembleId, isPerformance } = Astro.props;
       help="Leave blank to clear notes."
     />
   </form>
-  <div slot="footer" class="buttons">
+  <Buttons slot="footer">
     <Button type="submit" form="edit-entry-form" color="primary">
       Save
     </Button>
     <Button type="button" data-modal-close>
       Cancel
     </Button>
-  </div>
+  </Buttons>
 </Modal>

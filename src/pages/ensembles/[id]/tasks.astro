@@ -2,6 +2,7 @@
 import {
   Box,
   Button,
+  Buttons,
   Column,
   Columns,
   Icon,
@@ -10,8 +11,8 @@ import {
   Subtitle,
   Table,
   Tag,
-  TextInput,
   Textarea,
+  TextInput,
   Title,
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
@@ -123,7 +124,7 @@ const nextSortOrder =
                   </Tag>
                 </td>
                 <td>
-                  <div class="buttons are-small">
+                  <Buttons size="small">
                     <Button
                       color="info"
                       class="edit-task-btn"
@@ -144,7 +145,7 @@ const nextSortOrder =
                     >
                       <Icon icon="fa-trash" />
                     </Button>
-                  </div>
+                  </Buttons>
                 </td>
               </tr>
             );

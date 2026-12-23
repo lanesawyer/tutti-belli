@@ -1,12 +1,14 @@
 ---
 import {
   Button,
+  Buttons,
   Checkbox,
   Icon,
   Modal,
   Notification,
   Table,
   Tag,
+  Tags,
   TextInput,
   Title,
 } from "astro-bulma";
@@ -74,7 +76,7 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
   messageType={messageType}
   isAdmin={isAdmin}
 >
-  <div slot="action" class="buttons">
+  <Buttons slot="action">
     <Button href={`/ensembles/${canonicalId}/arrangements`}>
       <Icon icon="fa-pen-nib" />
       <span>Arrangements</span>
@@ -85,7 +87,7 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
         <span>Add Song</span>
       </Button>
     )}
-  </div>
+  </Buttons>
 
   {songs.length === 0 ? (
     <Notification color="info" light>
@@ -121,30 +123,30 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
               <td>{formatRuntime(song.runTime)}</td>
               <td>
                 {songParts.length > 0 ? (
-                  <div class="tags are-small">
+                  <Tags>
                     {songParts.map((partId: string) => {
                       const part = parts.find((p) => p.id === partId);
                       return part ? <Tag color="info">{part.name}</Tag> : null;
                     })}
-                  </div>
+                  </Tags>
                 ) : (
                   "-"
                 )}
               </td>
               <td>
                 {songSeasons.length > 0 ? (
-                  <div class="tags are-small">
+                  <Tags>
                     {songSeasons.map((seasonId: string) => {
                       const season = seasons.find((s) => s.id === seasonId);
                       return season ? <Tag color="primary">{season.name}</Tag> : null;
                     })}
-                  </div>
+                  </Tags>
                 ) : (
                   "-"
                 )}
               </td>
               <td>
-                <div class="buttons are-small is-flex-wrap-nowrap">
+                <Buttons size="small" class="is-flex-wrap-nowrap">
                   <Button
                     class="is-linkspan files-btn"
                     data-song-id={song.id}
@@ -176,7 +178,7 @@ const songFilesMap = buildSongFilesMap(ensembleSongIds, songFilesData);
                       </Button>
                     </>
                   )}
-                </div>
+                </Buttons>
               </td>
             </tr>
           );

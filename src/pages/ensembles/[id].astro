@@ -1,5 +1,15 @@
 ---
-import { Button, Column, Columns, Icon, Image, Notification, Subtitle, Title } from "astro-bulma";
+import {
+  Button,
+  Column,
+  Columns,
+  Icon,
+  IconText,
+  Image,
+  Notification,
+  Subtitle,
+  Title,
+} from "astro-bulma";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import InviteCodeWidget from "@containers/InviteCodeWidget.astro";
 import PendingMembers from "@containers/PendingMembers.astro";
@@ -86,12 +96,9 @@ const hasSidebar = isAdmin || !!ensemble.discordLink || links.length > 0 || myTa
       )}
       {currentSeason && (
         <Subtitle as="p" size={6} class="mt-2">
-          <span class="icon-text">
-            <Icon icon="fa-calendar-alt" color="info" />
-            <span>
-              <strong>Current Season:</strong> {currentSeason.name}
-            </span>
-          </span>
+          <IconText icon="fa-calendar-alt" color="info">
+            <strong>Current Season:</strong> {currentSeason.name}
+          </IconText>
         </Subtitle>
       )}
     </div>
@@ -106,10 +113,7 @@ const hasSidebar = isAdmin || !!ensemble.discordLink || links.length > 0 || myTa
   {isPending && (
     <Notification color="warning">
       <Title as="h2" size={5}>
-        <span class="icon-text">
-          <Icon icon="fa-hourglass-half" />
-          <span>Membership Pending Approval</span>
-        </span>
+        <IconText icon="fa-hourglass-half">Membership Pending Approval</IconText>
       </Title>
       <p>
         Your request to join <strong>{ensemble.name}</strong> is awaiting approval from an ensemble

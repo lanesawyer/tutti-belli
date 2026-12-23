@@ -2,10 +2,12 @@
 import {
   Box,
   Button,
+  Buttons,
   Column,
   Columns,
   Content,
   Icon,
+  IconText,
   Level,
   Notification,
   Subtitle,
@@ -170,23 +172,19 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
             )}
           </Title>
           <Subtitle as="p">
-            <span class="icon-text">
-              <Icon icon="fa-calendar" />
-              <span>{formatZonedDate(scheduledDate, ensemble.timezone)}</span>
-            </span>
-            <span class="ml-3 icon-text">
-              <Icon icon="fa-clock" />
-              <span>{formatZonedTime(scheduledDate, ensemble.timezone)}</span>
-            </span>
-            <span class="ml-3 icon-text">
-              <Icon icon="fa-hourglass-half" />
-              <span>{formatDuration(event.durationMinutes)}</span>
-            </span>
+            <IconText icon="fa-calendar">
+              {formatZonedDate(scheduledDate, ensemble.timezone)}
+            </IconText>
+            <IconText icon="fa-clock" class="ml-3">
+              {formatZonedTime(scheduledDate, ensemble.timezone)}
+            </IconText>
+            <IconText icon="fa-hourglass-half" class="ml-3">
+              {formatDuration(event.durationMinutes)}
+            </IconText>
             {event.location && (
-              <span class="ml-3 icon-text">
-                <Icon icon="fa-map-marker-alt" />
-                <span>{event.location}</span>
-              </span>
+              <IconText icon="fa-map-marker-alt" class="ml-3">
+                {event.location}
+              </IconText>
             )}
           </Subtitle>
         </div>
@@ -194,7 +192,7 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
     </Fragment>
     <Fragment slot="right">
       <div class="level-item">
-        <div class="buttons">
+        <Buttons>
           {isAdmin && (
             <Button color="warning" id="edit-event-btn" data-modal-open="edit-modal">
               <Icon icon="fa-edit" />
@@ -205,7 +203,7 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
             <Icon icon="fa-arrow-left" />
             <span>Back to Events</span>
           </Button>
-        </div>
+        </Buttons>
       </div>
     </Fragment>
   </Level>
