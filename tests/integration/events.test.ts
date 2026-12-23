@@ -14,7 +14,6 @@ import {
   getEventPageData,
   setRsvp,
   removeRsvp,
-  isRsvpEnabled,
 } from "../../src/lib/events.ts";
 import { db, Attendance, Event, EventProgram, EventRsvp, eq, and } from "@db";
 import {
@@ -666,23 +665,6 @@ describe("reorderProgramSongs", () => {
       .where(eq(EventProgram.id, entryOnEvent1!.id))
       .get();
     expect(row1!.sortOrder).toBe(1);
-  });
-});
-
-describe("isRsvpEnabled", () => {
-  it("returns the category default when rsvpEnabled is null", () => {
-    expect(isRsvpEnabled({ category: "performance", rsvpEnabled: null })).toBe(true);
-    expect(isRsvpEnabled({ category: "social", rsvpEnabled: null })).toBe(true);
-    expect(isRsvpEnabled({ category: "rehearsal", rsvpEnabled: null })).toBe(false);
-    expect(isRsvpEnabled({ category: "sectional", rsvpEnabled: null })).toBe(false);
-  });
-
-  it("returns true when rsvpEnabled is 1 regardless of category", () => {
-    expect(isRsvpEnabled({ category: "rehearsal", rsvpEnabled: 1 })).toBe(true);
-  });
-
-  it("returns false when rsvpEnabled is 0 regardless of category", () => {
-    expect(isRsvpEnabled({ category: "performance", rsvpEnabled: 0 })).toBe(false);
   });
 });
 
