@@ -80,23 +80,23 @@ const pastEvents = allEvents.filter((e) => {
   messageType={messageType}
   isAdmin={isAdmin}
 >
-  {isAdmin && (
+  {isAdmin && activeSeason && (
     <Button slot="action" color="primary" data-modal-open="create-modal">
       <Icon icon="fa-plus" />
       <span>Schedule Event</span>
     </Button>
   )}
 
+  {isAdmin && !activeSeason && (
+    <Notification color="warning" light>
+      You need an <a href={`/ensembles/${canonicalId}/seasons`}>active season</a> before scheduling
+      events.
+    </Notification>
+  )}
+
   {allEvents.length === 0 ? (
     <Notification color="info" light>
       No events scheduled yet.
-      {!activeSeason && isAdmin && (
-        <span>
-          {" "}
-          You need an <a href={`/ensembles/${canonicalId}/seasons`}>active season</a> before
-          scheduling events.
-        </span>
-      )}
     </Notification>
   ) : (
     <>
@@ -294,7 +294,7 @@ const pastEvents = allEvents.filter((e) => {
 
   <Fragment slot="modals">
     <!-- Create Event Modal -->
-    {isAdmin && (
+    {isAdmin && activeSeason && (
       <Modal id="create-modal" title="Schedule Event">
         <form id="createForm" method="POST" action={actions.events.create}>
           <input type="hidden" name="ensembleId" value={ensemble.id} />
