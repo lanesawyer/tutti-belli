@@ -46,7 +46,12 @@ const announcements = await getEnsembleAnnouncements(ensemble.id);
   isAdmin={isAdmin}
 >
   {isAdmin && (
-    <Button slot="action" color="primary" id="create-announcement-btn">
+    <Button
+      slot="action"
+      color="primary"
+      id="create-announcement-btn"
+      data-modal-open="create-modal"
+    >
       <Icon icon="fa-plus" />
       <span>New Announcement</span>
     </Button>
@@ -189,10 +194,6 @@ const announcements = await getEnsembleAnnouncements(ensemble.id);
 
     <script>
       document.addEventListener("astro:page-load", () => {
-        document.getElementById("create-announcement-btn")?.addEventListener("click", () => {
-          document.getElementById("create-modal")?.classList.add("is-active");
-        });
-
         document.querySelectorAll(".edit-announcement-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             (document.getElementById("edit-announcement-id") as HTMLInputElement).value =

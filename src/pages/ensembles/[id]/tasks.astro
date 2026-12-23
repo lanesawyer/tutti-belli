@@ -71,7 +71,7 @@ const nextSortOrder =
   isAdmin={isAdmin}
 >
   {currentSeason && (
-    <Button slot="action" color="primary" id="create-task-btn">
+    <Button slot="action" color="primary" data-modal-open="create-modal">
       <Icon icon="fa-plus" />
       <span>Create Task</span>
     </Button>
@@ -311,11 +311,6 @@ const nextSortOrder =
 
     <script>
       document.addEventListener("astro:page-load", () => {
-        // Create task modal
-        document.getElementById("create-task-btn")?.addEventListener("click", () => {
-          document.getElementById("create-modal")?.classList.add("is-active");
-        });
-
         // Edit task modal
         document.querySelectorAll(".edit-task-btn").forEach((btn) => {
           btn.addEventListener("click", () => {

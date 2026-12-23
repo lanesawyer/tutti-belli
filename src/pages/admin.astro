@@ -48,7 +48,12 @@ const activeBanner = await getActiveBanner();
   message={message}
   messageType={messageType}
 >
-  <Button slot="action" color="primary" id="create-ensemble-btn">
+  <Button
+    slot="action"
+    color="primary"
+
+    data-modal-open="create-ensemble-modal"
+  >
     <Icon icon="fa-plus" />
     <span>New Ensemble</span>
   </Button>
@@ -252,11 +257,3 @@ const activeBanner = await getActiveBanner();
     </Modal>
   </Fragment>
 </PageLayout>
-
-<script>
-  document.addEventListener("astro:page-load", () => {
-    document.getElementById("create-ensemble-btn")?.addEventListener("click", () => {
-      document.getElementById("create-ensemble-modal")?.classList.add("is-active");
-    });
-  });
-</script>

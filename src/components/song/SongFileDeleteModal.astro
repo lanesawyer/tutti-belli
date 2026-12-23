@@ -16,7 +16,7 @@ const { fileId, ensembleId, fileName } = Astro.props;
 const modalId = `delete-file-${fileId}`;
 ---
 
-<Button color="danger" size="small" data-open-modal={modalId} aria-label="Delete">
+<Button color="danger" size="small" data-modal-open={modalId} aria-label="Delete">
   <Icon icon="fa-trash" size="small" />
 </Button>
 
@@ -35,12 +35,3 @@ const modalId = `delete-file-${fileId}`;
     </Button>
   </form>
 </Modal>
-
-<script>
-  document.addEventListener("click", (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-open-modal]");
-    if (!btn) return;
-    const id = btn.dataset.openModal;
-    if (id) document.getElementById(id)?.classList.add("is-active");
-  });
-</script>

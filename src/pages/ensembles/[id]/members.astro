@@ -69,7 +69,7 @@ const members = membersData;
 >
   <div slot="action" class="buttons">
     {canAddMembers && (
-      <Button color="primary" id="add-member-btn">
+      <Button color="primary" id="add-member-btn" data-modal-open="add-member-modal">
         <Icon icon="fa-user-plus" />
         <span>Add Member</span>
       </Button>
@@ -266,9 +266,6 @@ const members = membersData;
 
   <script>
     document.addEventListener("astro:page-load", () => {
-      document.getElementById("add-member-btn")?.addEventListener("click", () => {
-        document.getElementById("add-member-modal")?.classList.add("is-active");
-      });
       document.getElementById("copy-set-password-url")?.addEventListener("click", (event) => {
         const input = document.getElementById("set-password-url") as HTMLInputElement;
         navigator.clipboard.writeText(input.value);
