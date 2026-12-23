@@ -44,7 +44,9 @@ const page = await loadEnsemblePage(user, {
   pathname: Astro.url.pathname,
 });
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { ensemble, canonicalId, membership, isAdmin } = page;
+// A site admin can open any ensemble, but only its members RSVP and check in.
+const isMember = membership?.status === "active";
 
 const event = await getEvent(ensemble.id, Astro.params.eventId!);
 if (!event) {
@@ -222,7 +224,7 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
 
   <Columns>
     <Column>
-      {rsvpOn && !isAdmin && (
+      {rsvpOn && isMember && (
         <Rsvp ensembleId={ensemble.id} eventId={event.id} userRsvp={userRsvp} />
       )}
 
@@ -230,6 +232,7 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
         ensembleId={ensemble.id}
         eventId={event.id}
         isAdmin={isAdmin}
+        isMember={isMember}
         isPast={isPast}
         isUserCheckedIn={isUserCheckedIn}
         canCheckIn={canCheckIn}
