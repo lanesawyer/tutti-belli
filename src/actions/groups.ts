@@ -5,7 +5,7 @@ import {
   createGroup,
   updateGroup,
   deleteGroup,
-  toggleGroupMember,
+  setGroupMember,
   setGroupMemberRole,
 } from "@lib/groups";
 
@@ -69,12 +69,13 @@ export const groups = {
     },
   }),
 
-  toggleMember: defineAction({
+  setMember: defineAction({
     accept: "form",
     input: z.object({
       ensembleId: z.string(),
       groupId: z.string(),
       userId: z.string(),
+      member: z.enum(["true", "false"]),
     }),
     handler: async (input, context) => {
       const user = context.locals.user;
@@ -82,7 +83,7 @@ export const groups = {
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("group", input.groupId, input.ensembleId);
       await assertUserInEnsemble(input.userId, input.ensembleId);
-      await toggleGroupMember(input.groupId, input.userId);
+      await setGroupMember(input.groupId, input.userId, input.member === "true");
     },
   }),
 

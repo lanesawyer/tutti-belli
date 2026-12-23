@@ -84,22 +84,16 @@ export async function deleteSeason(
   return { ok: true };
 }
 
-export async function toggleSeasonMember(seasonId: string, userId: string) {
-  const [existing] = await db
-    .select()
-    .from(SeasonMembership)
-    .where(and(eq(SeasonMembership.seasonId, seasonId), eq(SeasonMembership.userId, userId)));
-
-  if (existing) {
-    await db.delete(SeasonMembership).where(eq(SeasonMembership.id, existing.id));
-  } else {
+/** Puts someone in a season or takes them out. Doing either twice changes nothing. */
+export async function setSeasonMember(seasonId: string, userId: string, member: boolean) {
+  if (member) {
     await db
       .insert(SeasonMembership)
-      .values({
-        id: crypto.randomUUID(),
-        seasonId,
-        userId,
-      })
+      .values({ id: crypto.randomUUID(), seasonId, userId })
       .onConflictDoNothing();
+  } else {
+    await db
+      .delete(SeasonMembership)
+      .where(and(eq(SeasonMembership.seasonId, seasonId), eq(SeasonMembership.userId, userId)));
   }
 }
