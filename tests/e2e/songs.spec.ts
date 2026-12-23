@@ -124,3 +124,33 @@ test("admin can add a link to a song from the files dialog", async ({ page }) =>
   await page.locator("tr").filter({ hasText: songName }).locator(".files-btn").click();
   await expect(page.locator("#filesModalList .song-file-name")).toHaveText("Reference Recording");
 });
+
+test("a rejected song edit opens again with what was typed", async ({ page }) => {
+  await page.goto("/ensembles");
+  await page.locator(".card").filter({ hasText: "Chamber Orchestra" }).locator("a").first().click();
+  await expect(page).toHaveURL(/\/ensembles\/.+/);
+  await page.goto(page.url() + "/songs");
+
+  const songName = `Edited Song ${Date.now()}`;
+  await page.getByRole("button", { name: "Add Song" }).first().click();
+  await page.fill('#addForm input[name="name"]', songName);
+  await page.locator('button[type="submit"][form="addForm"]').click();
+  await expect(page.locator("tr", { hasText: songName })).toBeVisible();
+
+  await page.locator("tr", { hasText: songName }).getByTitle("Edit").click();
+  await page.fill("#editName", `${songName} II`);
+  // The browser's own check would stop this before the server sees it.
+  await page.locator("#editRunTimeSeconds").evaluate((el) => el.removeAttribute("max"));
+  await page.fill("#editRunTimeSeconds", "75");
+  await page.locator('button[type="submit"][form="editForm"]').click();
+
+  const modal = page.locator("#editModal");
+  await expect(modal.locator(".notification.is-danger")).toContainText("Run time seconds");
+  await expect(modal.locator(".notification.is-danger")).not.toContainText("{");
+  await expect(page.locator("#editName")).toHaveValue(`${songName} II`);
+
+  await page.fill("#editRunTimeSeconds", "15");
+  await page.locator('button[type="submit"][form="editForm"]').click();
+  await expect(page).toHaveURL(/\/songs$/);
+  await expect(page.locator("tr", { hasText: `${songName} II` })).toContainText("0:15");
+});

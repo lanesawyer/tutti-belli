@@ -63,8 +63,29 @@ test("already-authenticated user visiting /register is redirected", async ({ pag
   await page.click('main button[type="submit"]');
   await expect(page).not.toHaveURL(/\/login/);
 
-  await page.goto("/register");
+  const response = await page.goto("/register");
   await expect(page).not.toHaveURL(/\/register/);
+  expect(response?.status()).toBe(200);
+});
+
+test("an invite survives sign-up, resending the link and verifying elsewhere", async ({
+  page,
+}, workerInfo) => {
+  const invite = "/invite/join?code=TEST1234";
+  await page.goto(invite);
+  await page.getByRole("link", { name: "Create Account" }).click();
+  await page.fill('input[name="name"]', "Invited Singer");
+  await page.fill('input[name="email"]', uniqueEmail("invited", workerInfo.workerIndex));
+  await page.fill('input[name="password"]', "password123");
+  await page.click('main button[type="submit"]');
+  await expect(page.locator(".notification.is-success")).toContainText("Check your inbox");
+
+  await page.getByRole("link", { name: "Resend verification email" }).click();
+  await expect(page.locator('input[name="redirect"]')).toHaveValue(invite);
+
+  await page.goto(`/verify-email?token=not-a-real-token&redirect=${encodeURIComponent(invite)}`);
+  await page.locator('a[href*="/resend-verification"]').click();
+  await expect(page.locator('input[name="redirect"]')).toHaveValue(invite);
 });
 
 // ---------------------------------------------------------------------------

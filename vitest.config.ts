@@ -56,8 +56,10 @@ export default defineConfig({
       // toward thresholds that are measured on the integration project.
       exclude: [
         "src/lib/email.ts",
+        "src/lib/fill-form.ts",
         "src/lib/storage.ts",
         "src/lib/env.ts",
+        "src/lib/membership-modal.ts",
         "src/lib/check-env.ts",
         "src/lib/action-result.ts",
       ],

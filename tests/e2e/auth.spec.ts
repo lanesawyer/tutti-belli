@@ -77,3 +77,17 @@ test("visiting /logout does not sign out; its button does", async ({ page }) => 
   await page.goto("/ensembles");
   await expect(page).toHaveURL(/\/login/);
 });
+
+test("a failed login keeps the redirect and the typed email", async ({ page }) => {
+  await page.goto("/login?redirect=%2Fprofile%3Fsaved%3D1");
+  await page.fill('input[name="email"]', "test@example.com");
+  await page.fill('input[name="password"]', "wrongpassword");
+  await page.click('main button[type="submit"]');
+  await expect(page.locator(".notification.is-danger")).toBeVisible();
+
+  await expect(page.locator('input[name="email"]')).toHaveValue("test@example.com");
+  await expect(page.locator('input[name="password"]')).toHaveValue("");
+  await page.fill('input[name="password"]', "test123");
+  await page.click('main button[type="submit"]');
+  await expect(page).toHaveURL(/\/profile\?saved=1$/);
+});
