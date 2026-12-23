@@ -12,6 +12,7 @@ import {
   Title,
 } from "astro-bulma";
 import PageLayout from "@layouts/PageLayout.astro";
+import { DEFAULT_TIMEZONE, formatZonedDate } from "@lib/timezone";
 import { actions } from "astro:actions";
 import { actionMessage } from "@lib/action-result";
 import { getActiveBanner } from "@lib/banner";
@@ -78,7 +79,7 @@ const activeBanner = await getActiveBanner();
               <strong>{ensemble.name}</strong>
             </td>
             <td>{ensemble.description}</td>
-            <td>{new Date(ensemble.createdAt).toLocaleDateString()}</td>
+            <td>{formatZonedDate(ensemble.createdAt, ensemble.timezone)}</td>
             <td>
               <div class="buttons are-small">
                 <Button href={`/ensembles/${ensemble.id}`} color="info" size="small">
@@ -128,7 +129,7 @@ const activeBanner = await getActiveBanner();
               {u.role === "admin" ? "Site Admin" : "User"}
             </span>
           </td>
-          <td>{new Date(u.createdAt).toLocaleDateString()}</td>
+          <td>{formatZonedDate(u.createdAt, DEFAULT_TIMEZONE)}</td>
           <td>
             {u.id !== user.id && (
               <div class="buttons are-small">
