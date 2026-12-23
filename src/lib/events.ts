@@ -84,47 +84,32 @@ export async function getEventPageData(
       .all(),
   ]);
 
-  let group: { id: string; name: string; color: string } | null = null;
-  let allMembers: { id: string; name: string; email: string }[];
-
-  if (event.groupId) {
-    const [groupRow, groupMembers] = await Promise.all([
-      db
+  const group = event.groupId
+    ? ((await db
         .select({ id: Group.id, name: Group.name, color: Group.color })
         .from(Group)
         .where(eq(Group.id, event.groupId))
-        .get(),
-      db
-        .select({ id: User.id, name: User.name, email: User.email })
-        .from(GroupMembership)
-        .innerJoin(User, eq(GroupMembership.userId, User.id))
-        .innerJoin(
-          EnsembleMember,
-          and(eq(EnsembleMember.userId, User.id), eq(EnsembleMember.ensembleId, ensembleId)),
-        )
-        .where(eq(GroupMembership.groupId, event.groupId))
-        .all(),
-    ]);
-    if (groupRow) {
-      group = groupRow;
-      allMembers = groupMembers;
-    } else {
-      // Group was deleted — fall back to all ensemble members
-      allMembers = await db
-        .select({ id: User.id, name: User.name, email: User.email })
-        .from(EnsembleMember)
-        .innerJoin(User, eq(EnsembleMember.userId, User.id))
-        .where(eq(EnsembleMember.ensembleId, ensembleId))
-        .all();
-    }
-  } else {
-    allMembers = await db
-      .select({ id: User.id, name: User.name, email: User.email })
-      .from(EnsembleMember)
-      .innerJoin(User, eq(EnsembleMember.userId, User.id))
-      .where(eq(EnsembleMember.ensembleId, ensembleId))
-      .all();
-  }
+        .get()) ?? null)
+    : null;
+
+  // Everyone expected at the event: the group's members, or the whole ensemble without a group.
+  // Someone still waiting for approval isn't expected at anything.
+  const activeMembers = db
+    .select({ id: User.id, name: User.name, email: User.email })
+    .from(EnsembleMember)
+    .innerJoin(User, eq(EnsembleMember.userId, User.id))
+    .$dynamic();
+  const isActive = and(
+    eq(EnsembleMember.ensembleId, ensembleId),
+    eq(EnsembleMember.status, "active"),
+  );
+  const allMembers = await (
+    group
+      ? activeMembers
+          .innerJoin(GroupMembership, eq(GroupMembership.userId, User.id))
+          .where(and(isActive, eq(GroupMembership.groupId, group.id)))
+      : activeMembers.where(isActive)
+  ).all();
 
   return {
     attendanceRecords,

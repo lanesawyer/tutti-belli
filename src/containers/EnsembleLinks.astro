@@ -1,18 +1,16 @@
 ---
-import { getEnsembleLinks } from "@lib/ensemble";
+import type { getEnsembleLinks } from "@lib/ensemble";
 import { Box, Button, Icon, Title } from "astro-bulma";
 
 interface Props {
-  ensembleId: string;
+  links: Awaited<ReturnType<typeof getEnsembleLinks>>;
   discordLink: string | null;
 }
 
-const { ensembleId, discordLink } = Astro.props;
-
-const ensembleLinks = await getEnsembleLinks(ensembleId);
+const { links, discordLink } = Astro.props;
 ---
 
-{(discordLink || ensembleLinks.length > 0) && (
+{(discordLink || links.length > 0) && (
   <Box class="mb-5">
     <Title as="h2" size={5} class="mb-4">
       <span class="icon-text">
@@ -27,7 +25,7 @@ const ensembleLinks = await getEnsembleLinks(ensembleId);
           <span>Discord</span>
         </Button>
       )}
-      {ensembleLinks.map((link) => (
+      {links.map((link) => (
         <Button href={link.url} target="_blank" rel="noopener noreferrer" color="light" fullwidth>
           {link.label}
         </Button>
