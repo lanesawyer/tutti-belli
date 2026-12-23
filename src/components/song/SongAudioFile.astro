@@ -9,12 +9,12 @@ interface Props {
   name: string;
   category: string;
   uploaderName: string;
-  uploadedAt: string | Date;
+  uploadedOn: string;
   ensembleId: string;
   isAdmin: boolean;
 }
 
-const { id, name, category, uploaderName, uploadedAt, ensembleId, isAdmin } = Astro.props;
+const { id, name, category, uploaderName, uploadedOn, ensembleId, isAdmin } = Astro.props;
 ---
 
 <div class="mb-4">
@@ -33,7 +33,7 @@ const { id, name, category, uploaderName, uploadedAt, ensembleId, isAdmin } = As
       class="has-text-grey is-size-7"
       style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"
     >
-      {uploaderName} &middot; {new Date(uploadedAt).toLocaleDateString()}
+      {uploaderName} &middot; {uploadedOn}
     </span>
     <Button href={`/files/${id}`} size="small" title="Download">
       <Icon icon="fa-download" size="small" />

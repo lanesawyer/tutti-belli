@@ -3,6 +3,7 @@ import { Box, Button, Icon, Notification, Select, Table, Tag, Title } from "astr
 import AuditionFields from "@components/AuditionFields.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
+import { actionMessage } from "@lib/action-result";
 import { getActiveEnsembleMembers, loadEnsemblePage } from "@lib/ensemble";
 import {
   getAuditions,
@@ -22,7 +23,7 @@ if (page.response) return page.response;
 const { ensemble, canonicalId, membership, isAdmin } = page;
 const canSignUp = membership?.status === "active";
 
-const results = [
+const { message, messageType } = actionMessage(Astro, [
   [actions.auditions.create, "Audition created."],
   [actions.auditions.edit, "Audition updated."],
   [actions.auditions.setStatus, "Audition updated."],
@@ -32,21 +33,7 @@ const results = [
   [actions.auditions.setSelected, "Selection saved."],
   [actions.auditions.addSignup, "Person added."],
   [actions.auditions.removeSignup, "Signup removed."],
-] as const;
-
-let message = "";
-let messageType: "success" | "danger" | undefined;
-for (const [action, success] of results) {
-  const result = Astro.getActionResult(action);
-  if (!result) continue;
-  if (result.error) {
-    message = result.error.message || "Something went wrong.";
-    messageType = "danger";
-  } else {
-    message = success;
-    messageType = "success";
-  }
-}
+]);
 
 const timeZone = ensemble.timezone;
 const auditions = await getAuditions({

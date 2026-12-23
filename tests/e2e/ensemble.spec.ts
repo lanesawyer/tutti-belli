@@ -62,9 +62,53 @@ test("custom link added on edit page appears in sidebar on ensemble homepage", a
   await expect(page.locator("body")).toContainText(linkLabel);
 });
 
+// The links and tasks used to be shown to members only if the ensemble also had a Discord link.
+test("a member sees the ensemble's links when it has no Discord link", async ({ page }) => {
+  const name = `Linked Choir ${Date.now()}`;
+  await page.goto("/ensembles/new");
+  await page.fill('main input[name="name"]', name);
+  await page.click('main button[type="submit"]');
+  await expect(page.locator("h1.title")).toHaveText(name);
+  const ensembleUrl = page.url();
+
+  await page.goto(ensembleUrl + "/edit");
+  await page.fill('input[name="label"]', "Choir website");
+  await page.fill('input[name="url"]', "https://example.com/choir");
+  await page.locator('button[type="submit"][form="add-link-form"]').click();
+  await expect(page.locator('input[value*="Choir website"]').first()).toBeVisible();
+
+  await page.goto(ensembleUrl + "/members");
+  await page.click("#add-member-btn");
+  await page.fill('#addMemberForm input[name="email"]', "test@example.com");
+  await page.locator('button[type="submit"][form="addMemberForm"]').click();
+  await expect(page.locator(".notification.is-success")).toBeVisible();
+
+  await page
+    .locator("tr", { hasText: "test@example.com" })
+    .getByRole("button", { name: "View as" })
+    .click();
+  await expect(page.locator("h1.title")).toHaveText(name);
+  await expect(page.locator(".admin-tool-btn")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Choir website" })).toBeVisible();
+  await page.request.post("/view-as/exit");
+});
+
 test("invite join page loads", async ({ page }) => {
   // The join page is public — test it loads without error
   const response = await page.goto("/invite/join");
   expect(response?.status()).toBeLessThan(500);
   await expect(page.locator("body")).not.toContainText("Internal Server Error");
+});
+
+test("an unanswerable dashboard request says so", async ({ page }) => {
+  await page.goto("/ensembles");
+  await page.locator(".card").filter({ hasText: "Chamber Orchestra" }).locator("a").first().click();
+  await expect(page).toHaveURL(/\/ensembles\/.+/);
+  await page.getByRole("button", { name: "Generate Code" }).click();
+  await expect(page.locator(".notification.is-success")).toContainText("Invite code created");
+
+  const form = page.locator('form[action*="ensembles.deleteInvite"]').last();
+  await form.locator('input[name="inviteId"]').evaluate((el: HTMLInputElement) => (el.value = "x"));
+  await form.locator("button").click();
+  await expect(page.locator(".notification.is-danger")).toContainText("couldn't be found");
 });

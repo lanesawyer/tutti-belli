@@ -2,13 +2,14 @@
 import SingleColumnLayout from "@layouts/SingleColumnLayout.astro";
 import { Button, Notification, Subtitle, TextInput, Textarea, Title } from "astro-bulma";
 import { actions } from "astro:actions";
+import { actionErrorMessage } from "@lib/action-result";
 
 const result = Astro.getActionResult(actions.admin.createEnsemble);
 if (result && !result.error) {
   return Astro.redirect(`/ensembles/${result.data.ensembleUrlId}`);
 }
 
-const error = result?.error?.message ?? "";
+const error = result?.error ? actionErrorMessage(result.error) : "";
 ---
 
 <SingleColumnLayout title="Create Ensemble" width="medium">

@@ -15,6 +15,7 @@ import {
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
+import { actionMessage } from "@lib/action-result";
 import { loadEnsemblePage } from "@lib/ensemble";
 import { formatDuration } from "@lib/format";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
@@ -32,47 +33,12 @@ const { ensemble, canonicalId, membership, isAdmin } = page;
 // A site admin can open any ensemble, but only its members RSVP.
 const isMember = membership?.status === "active";
 
-const createResult = Astro.getActionResult(actions.events.create);
-const deleteResult = Astro.getActionResult(actions.events.delete);
-const rsvpResult = Astro.getActionResult(actions.events.rsvp);
-const removeRsvpResult = Astro.getActionResult(actions.events.removeRsvp);
-
-let message = "";
-let messageType: "success" | "danger" | undefined;
-
-if (createResult) {
-  if (createResult.error) {
-    message = createResult.error.message || "Failed to create event.";
-    messageType = "danger";
-  } else {
-    message = "Event created successfully!";
-    messageType = "success";
-  }
-} else if (deleteResult) {
-  if (deleteResult.error) {
-    message = deleteResult.error.message || "Failed to delete event.";
-    messageType = "danger";
-  } else {
-    message = "Event deleted successfully!";
-    messageType = "success";
-  }
-} else if (rsvpResult) {
-  if (rsvpResult.error) {
-    message = rsvpResult.error.message || "Failed to save RSVP.";
-    messageType = "danger";
-  } else {
-    message = "RSVP saved!";
-    messageType = "success";
-  }
-} else if (removeRsvpResult) {
-  if (removeRsvpResult.error) {
-    message = removeRsvpResult.error.message || "Failed to remove RSVP.";
-    messageType = "danger";
-  } else {
-    message = "RSVP removed.";
-    messageType = "success";
-  }
-}
+const { message, messageType } = actionMessage(Astro, [
+  [actions.events.create, "Event created successfully!"],
+  [actions.events.delete, "Event deleted successfully!"],
+  [actions.events.rsvp, "RSVP saved!"],
+  [actions.events.removeRsvp, "RSVP removed."],
+]);
 
 const {
   activeSeason,

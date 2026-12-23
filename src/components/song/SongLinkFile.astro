@@ -11,17 +11,17 @@ interface Props {
   category: string;
   url: string;
   uploaderName: string;
-  uploadedAt: string | Date;
+  uploadedOn: string;
   ensembleId: string;
   isAdmin: boolean;
 }
 
-const { id, name, category, url, uploaderName, uploadedAt, ensembleId, isAdmin } = Astro.props;
+const { id, name, category, url, uploaderName, uploadedOn, ensembleId, isAdmin } = Astro.props;
 const youtubeId = getYouTubeId(url);
 ---
 
 <div class="mb-4">
-  <SongFileHeader {name} {category} {uploaderName} {uploadedAt} href={url}>
+  <SongFileHeader {name} {category} {uploaderName} {uploadedOn} href={url}>
     <Button
       href={url}
       color="info"

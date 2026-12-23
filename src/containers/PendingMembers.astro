@@ -1,14 +1,16 @@
 ---
 import { getPendingMembers } from "@lib/ensemble";
+import { formatZonedDate } from "@lib/timezone";
 import { actions } from "astro:actions";
 import { Box, Button, Content, Icon, Media, Title } from "astro-bulma";
 import Avatar from "@components/Avatar.astro";
 
 interface Props {
   ensembleId: string;
+  timeZone: string;
 }
 
-const { ensembleId } = Astro.props;
+const { ensembleId, timeZone } = Astro.props;
 
 const pendingMembers = await getPendingMembers(ensembleId);
 
@@ -34,7 +36,7 @@ if (pendingMembers.length === 0) return;
           <p class="is-size-7 has-text-weight-semibold pending-wrap">{member.name}</p>
           <p class="is-size-7 has-text-grey pending-wrap">{member.email}</p>
           <p class="is-size-7 has-text-grey-light">
-            <small>Applied {new Date(member.joinedAt).toLocaleDateString()}</small>
+            <small>Applied {formatZonedDate(member.joinedAt, timeZone)}</small>
           </p>
         </Media>
         <div class="pending-actions mt-2">
