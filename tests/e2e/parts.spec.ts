@@ -42,7 +42,7 @@ test("a rejected part opens again as it was sent", async ({ page }) => {
   await expect(modal).toBeVisible();
   await expect(modal.locator(".notification.is-danger")).toHaveText("Part name is required.");
   await expect(page.locator("#edit-sortOrder")).toHaveValue("42");
-  await expect(page.locator(".notification")).toHaveCount(1);
+  await expect(page.locator("main .notification")).toHaveCount(1);
 
   // Another part starts afresh.
   await page.keyboard.press("Escape");
