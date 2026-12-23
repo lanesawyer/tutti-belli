@@ -4,7 +4,7 @@ import {
   createSeason,
   updateSeason,
   deleteSeason,
-  toggleSeasonMember,
+  setSeasonMember,
   getSeasonMembershipsWithUsers,
 } from "../../src/lib/seasons.ts";
 import {
@@ -166,14 +166,14 @@ describe("deleteSeason", () => {
   });
 });
 
-describe("toggleSeasonMember", () => {
+describe("setSeasonMember", () => {
   it("adds a membership when none exists", async () => {
     const admin = await createUser();
     const member = await createUser();
     const ensemble = await createEnsemble(admin!.id);
     const season = await createSeasonFixture(ensemble!.id);
 
-    await toggleSeasonMember(season!.id, member!.id);
+    await setSeasonMember(season!.id, member!.id, true);
 
     const memberships = await db
       .select()
@@ -191,8 +191,9 @@ describe("toggleSeasonMember", () => {
     const ensemble = await createEnsemble(admin!.id);
     const season = await createSeasonFixture(ensemble!.id);
 
-    await toggleSeasonMember(season!.id, member!.id);
-    await toggleSeasonMember(season!.id, member!.id);
+    await setSeasonMember(season!.id, member!.id, true);
+    await setSeasonMember(season!.id, member!.id, false);
+    await setSeasonMember(season!.id, member!.id, false);
 
     const memberships = await db
       .select()
@@ -214,8 +215,8 @@ describe("getSeasonMembershipsWithUsers", () => {
     const seasonA = await createSeasonFixture(ensembleA!.id, { name: "Season A" });
     const seasonB = await createSeasonFixture(ensembleB!.id, { name: "Season B" });
 
-    await toggleSeasonMember(seasonA!.id, member!.id);
-    await toggleSeasonMember(seasonB!.id, member!.id);
+    await setSeasonMember(seasonA!.id, member!.id, true);
+    await setSeasonMember(seasonB!.id, member!.id, true);
 
     const results = await getSeasonMembershipsWithUsers(ensembleA!.id);
 
@@ -230,7 +231,7 @@ describe("getSeasonMembershipsWithUsers", () => {
     const ensemble = await createEnsemble(admin!.id);
     const season = await createSeasonFixture(ensemble!.id);
 
-    await toggleSeasonMember(season!.id, member!.id);
+    await setSeasonMember(season!.id, member!.id, true);
 
     const results = await getSeasonMembershipsWithUsers(ensemble!.id);
     expect(results).toHaveLength(1);

@@ -52,23 +52,17 @@ export async function deleteGroup(groupId: string) {
   await db.delete(Group).where(eq(Group.id, groupId));
 }
 
-export async function toggleGroupMember(groupId: string, userId: string) {
-  const [existing] = await db
-    .select()
-    .from(GroupMembership)
-    .where(and(eq(GroupMembership.groupId, groupId), eq(GroupMembership.userId, userId)));
-
-  if (existing) {
-    await db.delete(GroupMembership).where(eq(GroupMembership.id, existing.id));
-  } else {
+/** Puts someone in a group or takes them out. Doing either twice changes nothing. */
+export async function setGroupMember(groupId: string, userId: string, member: boolean) {
+  if (member) {
     await db
       .insert(GroupMembership)
-      .values({
-        id: crypto.randomUUID(),
-        groupId,
-        userId,
-      })
+      .values({ id: crypto.randomUUID(), groupId, userId })
       .onConflictDoNothing();
+  } else {
+    await db
+      .delete(GroupMembership)
+      .where(and(eq(GroupMembership.groupId, groupId), eq(GroupMembership.userId, userId)));
   }
 }
 
