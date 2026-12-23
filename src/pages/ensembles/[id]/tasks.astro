@@ -1,10 +1,7 @@
 ---
 import {
-  Box,
   Button,
   Buttons,
-  Column,
-  Columns,
   Icon,
   Notification,
   Subtitle,
@@ -16,6 +13,7 @@ import {
 } from "astro-bulma";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
+import TaskCompletions from "@containers/TaskCompletions.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
 import { actionMessage, rejectedForm } from "@lib/action-result";
@@ -46,8 +44,6 @@ const { message, messageType } = actionMessage(
     [actions.tasks.createTask, "Task created successfully!"],
     [actions.tasks.editTask, "Task updated successfully!"],
     [actions.tasks.deleteTask, "Task deleted."],
-    [actions.tasks.markComplete, null],
-    [actions.tasks.markIncomplete, null],
   ],
   rejected,
 );
@@ -113,7 +109,9 @@ const nextSortOrder =
         </thead>
         <tbody>
           {seasonTasks.map((task) => {
-            const completedCount = completionsByTask.get(task.id)?.size ?? 0;
+            const completedBy = completionsByTask.get(task.id);
+            // Someone who has left since doesn't count towards the active members.
+            const completedCount = activeMembers.filter(({ id }) => completedBy?.has(id)).length;
             return (
               <tr>
                 <td>
@@ -123,6 +121,7 @@ const nextSortOrder =
                 <td>{task.sortOrder}</td>
                 <td>
                   <Tag
+                    data-task-count={task.id}
                     color={
                       completedCount === activeMembers.length && activeMembers.length > 0
                         ? "success"
@@ -169,60 +168,15 @@ const nextSortOrder =
         Member Completions
       </Title>
       <Subtitle as="p" size={6} class="has-text-grey mb-4">
-        Check or uncheck to mark tasks complete for each member.
+        Tick a member once they have done the task. Each change is saved right away.
       </Subtitle>
 
       {seasonTasks.map((task) => (
-        <Box class="mb-4">
-          <Title as="h3" size={6} class="mb-3">
-            {task.title}
-          </Title>
-          {activeMembers.length === 0 ? (
-            <p class="has-text-grey is-size-7">No active members.</p>
-          ) : (
-            <Columns multiline>
-              {activeMembers.map((member) => {
-                const isComplete = completionsByTask.get(task.id)?.has(member.id) ?? false;
-                return (
-                  <Column class="is-6-tablet is-4-desktop is-3-widescreen">
-                    <form
-                      method="POST"
-                      action={
-                        isComplete ? actions.tasks.markIncomplete : actions.tasks.markComplete
-                      }
-                      class="completion-form"
-                      data-task-id={task.id}
-                      data-user-id={member.id}
-                      data-is-complete={isComplete ? "true" : "false"}
-                    >
-                      <input type="hidden" name="taskId" value={task.id} />
-                      <input type="hidden" name="userId" value={member.id} />
-                      <Button
-                        type="submit"
-                        color={isComplete ? "success" : "light"}
-                        size="small"
-                        fullwidth
-                        title={isComplete ? "Mark incomplete" : "Mark complete"}
-                      >
-                        {isComplete ? (
-                          <Icon icon="fa-check-circle" />
-                        ) : (
-                          <Icon icon="fa-circle" variant="far" color="grey-light" />
-                        )}
-                        <span
-                          class="member-name"
-                          style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
-                        >
-                          {member.name}
-                        </span>
-                      </Button>
-                    </form>
-                  </Column>
-                );
-              })}
-            </Columns>
-          )}
-        </Box>
+        <TaskCompletions
+          {task}
+          members={activeMembers}
+          completedBy={completionsByTask.get(task.id) ?? new Set()}
+        />
       ))}
     </>
   )}
@@ -301,27 +255,5 @@ const nextSortOrder =
         All member completion records for this task will also be deleted.
       </p>
     </DeleteDialog>
-
-    <script>
-      document.addEventListener("astro:page-load", () => {
-        // Completion toggle forms — submit via fetch for instant feedback
-        document.querySelectorAll<HTMLFormElement>(".completion-form").forEach((form) => {
-          form.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-            if (btn) btn.disabled = true;
-
-            const formData = new FormData(form);
-            try {
-              await fetch(form.action, { method: "POST", body: formData });
-              // Reload to reflect the new state
-              window.location.reload();
-            } catch {
-              if (btn) btn.disabled = false;
-            }
-          });
-        });
-      });
-    </script>
   </Fragment>
 </EnsemblePageLayout>
