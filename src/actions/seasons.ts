@@ -1,7 +1,7 @@
 import { defineAction, ActionError } from "astro:actions";
 import { z } from "astro/zod";
 import { assertEnsembleAdmin, assertInEnsemble, assertUserInEnsemble } from "./utils";
-import { createSeason, updateSeason, deleteSeason, toggleSeasonMember } from "@lib/seasons";
+import { createSeason, updateSeason, deleteSeason, setSeasonMember } from "@lib/seasons";
 
 export const seasons = {
   create: defineAction({
@@ -71,12 +71,13 @@ export const seasons = {
     },
   }),
 
-  toggleMember: defineAction({
+  setMember: defineAction({
     accept: "form",
     input: z.object({
       ensembleId: z.string(),
       seasonId: z.string(),
       userId: z.string(),
+      member: z.enum(["true", "false"]),
     }),
     handler: async (input, context) => {
       const user = context.locals.user;
@@ -84,7 +85,7 @@ export const seasons = {
       await assertEnsembleAdmin(input.ensembleId, user);
       await assertInEnsemble("season", input.seasonId, input.ensembleId);
       await assertUserInEnsemble(input.userId, input.ensembleId);
-      await toggleSeasonMember(input.seasonId, input.userId);
+      await setSeasonMember(input.seasonId, input.userId, input.member === "true");
     },
   }),
 };

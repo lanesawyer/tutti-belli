@@ -314,8 +314,12 @@ export async function sendEmailChangedEmail(
 export async function sendEmailVerificationEmail(
   toEmail: string,
   verifyToken: string,
+  redirect?: string | null,
 ): Promise<EmailResult> {
-  const verifyUrl = siteLink("/verify-email", { token: verifyToken });
+  const verifyUrl = siteLink("/verify-email", {
+    token: verifyToken,
+    ...(redirect ? { redirect } : {}),
+  });
 
   return sendEmail(
     {

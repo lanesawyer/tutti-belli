@@ -20,7 +20,7 @@ test("the season members dialog shows who is already in the season", async ({ pa
   };
   const toggleAndClose = async () => {
     await Promise.all([
-      page.waitForResponse((r) => r.url().includes("seasons.toggleMember")),
+      page.waitForResponse((r) => r.url().includes("seasons.setMember")),
       firstMember.click(),
     ]);
     await Promise.all([page.waitForEvent("load"), page.locator("#close-members-btn").click()]);

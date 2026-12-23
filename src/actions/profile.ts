@@ -31,8 +31,9 @@ export const profile = {
       password: newPassword,
       // Hidden from people; a bot that fills every field gives itself away.
       homepage: z.string().optional(),
+      redirect: z.string().optional(),
     }),
-    handler: async ({ name, email, password, homepage }, context) => {
+    handler: async ({ name, email, password, homepage, redirect }, context) => {
       // E2E runs register many accounts from localhost against a long-lived dev server
       if (!import.meta.env.DEV) {
         const ip = requestIp(context);
@@ -53,7 +54,7 @@ export const profile = {
       if (homepage) return { email };
 
       try {
-        await registerUser({ name, email, password });
+        await registerUser({ name, email, password, redirect });
       } catch (e) {
         throwUserError("CONFLICT", e);
       }
