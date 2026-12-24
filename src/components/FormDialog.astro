@@ -16,7 +16,7 @@ interface Props extends Omit<HTMLAttributes<"form">, "id" | "title" | "method"> 
   /** Sent along as a hidden field: every action on an ensemble's records checks it */
   ensembleId?: string;
   submitLabel: string;
-  submitColor?: "primary" | "danger";
+  submitColor?: "primary" | "success" | "danger";
   submitIcon?: string;
   /** From `rejectedForm`, to open the dialog again with what was sent */
   rejected?: RejectedForm | null;
