@@ -8,7 +8,6 @@ import {
   Control,
   Field,
   Icon,
-  Modal,
   Notification,
   Table,
   Tag,
@@ -17,6 +16,7 @@ import {
 import { formatZonedDate } from "@lib/timezone";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
+import ManageMembersDialog from "@components/ManageMembersDialog.astro";
 import RowActions from "@components/RowActions.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
@@ -53,14 +53,7 @@ const seasons = await getEnsembleSeasons(ensemble.id);
 const allMembers = await getActiveEnsembleMembers(ensemble.id);
 const seasonMemberships = await getSeasonMembershipsWithUsers(ensemble.id);
 
-const membershipsBySeasonId = seasonMemberships.reduce(
-  (acc, m) => {
-    if (!acc[m.seasonId]) acc[m.seasonId] = [];
-    acc[m.seasonId].push(m);
-    return acc;
-  },
-  {} as Record<string, typeof seasonMemberships>,
-);
+const membershipsBySeasonId = Object.groupBy(seasonMemberships, (m) => m.seasonId);
 ---
 
 <EnsemblePageLayout
@@ -122,7 +115,8 @@ const membershipsBySeasonId = seasonMemberships.reduce(
                       class="manage-members-btn"
                       title="Manage members"
                       aria-label={`Manage members of ${season.name}`}
-                      data-season-id={season.id}
+                      data-modal-open="members-modal"
+                      data-members-of={season.id}
                     >
                       <Icon icon="fa-users" />
                     </Button>
@@ -222,55 +216,17 @@ const membershipsBySeasonId = seasonMemberships.reduce(
             <strong>Note:</strong> Seasons with rehearsals cannot be deleted.
           </p>
         </DeleteDialog>
+
+        <ManageMembersDialog
+          kind="season"
+          title="Manage Season Members"
+          ensembleId={ensemble.id}
+          members={allMembers}
+          memberships={membershipsBySeasonId}
+        >
+          Select which members participate in this season:
+        </ManageMembersDialog>
       </>
     )}
-
-    <!-- Manage Members Modal -->
-    {isAdmin && (
-      <Modal id="members-modal" title="Manage Season Members">
-        <Notification color="danger" light class="is-hidden mb-3" data-membership-error />
-        <p class="mb-3">Select which members participate in this season:</p>
-        {allMembers.map((member) => (
-          <Field>
-            <Control>
-              <Checkbox
-                name="member"
-                id={`member-${member.id}`}
-                class="member-checkbox"
-                data-user-id={member.id}
-                label={member.name}
-              />
-            </Control>
-          </Field>
-        ))}
-
-        <div slot="footer">
-          <Button type="button" id="close-members-btn" data-modal-close>
-            Done
-          </Button>
-        </div>
-      </Modal>
-    )}
-
-    <div
-      id="seasons-data"
-      hidden
-      data-memberships={JSON.stringify(membershipsBySeasonId)}
-      data-ensemble-id={ensemble.id}
-    />
-
-    <script>
-      import { initMembershipModal } from "@lib/membership-modal";
-
-      document.addEventListener("astro:page-load", () => {
-        const dataEl = document.getElementById("seasons-data");
-        if (!dataEl) return;
-        initMembershipModal({
-          kind: "season",
-          ensembleId: dataEl.dataset.ensembleId || "",
-          memberships: JSON.parse(dataEl.dataset.memberships || "{}"),
-        });
-      });
-    </script>
   </Fragment>
 </EnsemblePageLayout>

@@ -151,7 +151,7 @@ File-based routing under `src/pages/`. Ensemble pages live under `ensembles/[id]
 - `upload-form.ts` — reads a large multipart form with its files on disk instead of in memory; use it rather than `request.formData()` for uploads of tens of MB
 - `upload.ts` — image upload validation (type and size)
 - `avatar.ts` — generates initials and consistent colors from user names
-- `membership-modal.ts` — the "Manage members" dialog of groups and seasons
+- `membership-modal.ts` — the script of `ManageMembersDialog`, for groups and seasons
 - `permissions.ts` — role-checking helpers
 - `post-action.ts` — calls an action from a browser script and words what went wrong
 - `email.ts` — every outgoing email, sent through Resend

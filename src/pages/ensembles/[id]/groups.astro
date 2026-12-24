@@ -2,14 +2,12 @@
 import { actionMessage, rejectedForm } from "@lib/action-result";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
+import ManageMembersDialog from "@components/ManageMembersDialog.astro";
 import RowActions from "@components/RowActions.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import {
   Button,
-  Checkbox,
-  Field,
   Icon,
-  Modal,
   Notification,
   Select,
   Table,
@@ -53,14 +51,7 @@ const groups = await getEnsembleGroups(ensemble.id);
 const allMembers = await getActiveEnsembleMembers(ensemble.id);
 const groupMemberships = await getGroupMembershipsWithUsers(ensemble.id);
 
-const membershipsByGroupId = groupMemberships.reduce(
-  (acc, m) => {
-    if (!acc[m.groupId]) acc[m.groupId] = [];
-    acc[m.groupId].push(m);
-    return acc;
-  },
-  {} as Record<string, typeof groupMemberships>,
-);
+const membershipsByGroupId = Object.groupBy(groupMemberships, (m) => m.groupId);
 
 const colorOptions = [
   { value: "primary", label: "Primary (Turquoise)" },
@@ -149,7 +140,8 @@ const colorOptions = [
                       class="manage-members-btn"
                       title="Manage members"
                       aria-label={`Manage members of ${group.name}`}
-                      data-group-id={group.id}
+                      data-modal-open="members-modal"
+                      data-members-of={group.id}
                     >
                       <Icon icon="fa-users" />
                     </Button>
@@ -238,62 +230,18 @@ const colorOptions = [
           ensembleId={ensemble.id}
           idField="groupId"
         />
+
+        <ManageMembersDialog
+          kind="group"
+          title="Manage Group Members"
+          ensembleId={ensemble.id}
+          members={allMembers}
+          memberships={membershipsByGroupId}
+          roles={[{ value: "lead", label: "Lead" }]}
+        >
+          Select which members belong to this group and assign roles:
+        </ManageMembersDialog>
       </>
     )}
-
-    <!-- Manage Members Modal -->
-    {isAdmin && (
-      <Modal id="members-modal" title="Manage Group Members">
-        <Notification color="danger" light class="is-hidden mb-3" data-membership-error />
-        <p class="mb-3">Select which members belong to this group and assign roles:</p>
-        {allMembers.map((member) => (
-          <Field>
-            <div class="is-flex is-align-items-center" style="gap: 0.75rem;">
-              <Checkbox
-                name="member"
-                id={`member-${member.id}`}
-                class="member-checkbox"
-                data-user-id={member.id}
-                label={member.name}
-                standalone
-              />
-              <span class="member-role-select" style="display: none;">
-                <Select name="role" standalone size="small">
-                  <option value="">Member</option>
-                  <option value="lead">Lead</option>
-                </Select>
-              </span>
-            </div>
-          </Field>
-        ))}
-
-        <div slot="footer">
-          <Button type="button" id="close-members-btn" data-modal-close>
-            Done
-          </Button>
-        </div>
-      </Modal>
-    )}
-
-    <div
-      id="groups-data"
-      hidden
-      data-memberships={JSON.stringify(membershipsByGroupId)}
-      data-ensemble-id={ensemble.id}
-    />
-
-    <script>
-      import { initMembershipModal } from "@lib/membership-modal";
-
-      document.addEventListener("astro:page-load", () => {
-        const dataEl = document.getElementById("groups-data");
-        if (!dataEl) return;
-        initMembershipModal({
-          kind: "group",
-          ensembleId: dataEl.dataset.ensembleId || "",
-          memberships: JSON.parse(dataEl.dataset.memberships || "{}"),
-        });
-      });
-    </script>
   </Fragment>
 </EnsemblePageLayout>
