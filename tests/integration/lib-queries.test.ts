@@ -19,6 +19,7 @@ import {
   getEnsembleInvites,
   getEnsembleMembersOverview,
   getPendingMembers,
+  getUserEnsembles,
 } from "../../src/lib/ensemble.ts";
 import {
   createEnsemble as createEnsembleWithAdmin,
@@ -80,6 +81,20 @@ describe("approveMember", () => {
 
   it("returns false for a membership that does not exist", async () => {
     expect(await approveMember("missing")).toBe(false);
+  });
+});
+
+describe("getUserEnsembles", () => {
+  it("tells a pending membership from an active one", async () => {
+    const admin = await createUser();
+    const user = await createUser();
+    const joined = await createEnsemble(admin!.id, { name: "Joined" });
+    const waiting = await createEnsemble(admin!.id, { name: "Waiting" });
+    await createMembership(joined!.id, user!.id);
+    await createMembership(waiting!.id, user!.id, { status: "pending" });
+
+    const statuses = (await getUserEnsembles(user!.id)).map((e) => [e.name, e.status]);
+    expect(Object.fromEntries(statuses)).toEqual({ Joined: "active", Waiting: "pending" });
   });
 });
 
