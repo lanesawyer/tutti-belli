@@ -30,7 +30,7 @@ if (!code) {
 const checkInData = await getCheckInPageData(code);
 
 if (!checkInData) {
-  return new Response("Invalid check-in code", { status: 404 });
+  return new Response(null, { status: 404 });
 }
 
 const { event, ensemble, canCheckIn, isTooEarly, isTooLate } = checkInData;

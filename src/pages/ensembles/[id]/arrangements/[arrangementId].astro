@@ -41,7 +41,7 @@ if (deleteResult && !deleteResult.error) {
 const arrangement = await getArrangementDetail(Astro.params.arrangementId!);
 const permissions = arrangement && (await getArrangementPermissions(arrangement, user));
 if (!arrangement || arrangement.ensembleId !== ensemble.id || !permissions?.canView) {
-  return new Response("Arrangement not found", { status: 404 });
+  return new Response(null, { status: 404 });
 }
 
 const { versions, comments, parts } = arrangement;
