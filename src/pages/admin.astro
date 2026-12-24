@@ -102,7 +102,7 @@ const activeBanner = await getActiveBanner();
                     type="submit"
                     color="danger"
                     size="small"
-                    data-confirm="Are you sure you want to delete this ensemble?"
+                    data-confirm={`Delete the ensemble "${ensemble.name}" and everything in it? This cannot be undone.`}
                   >
                     Delete
                   </Button>
@@ -158,6 +158,11 @@ const activeBanner = await getActiveBanner();
                     type="submit"
                     color={u.role === "admin" ? "warning" : "success"}
                     size="small"
+                    data-confirm={
+                      u.role === "admin"
+                        ? `Remove site admin access from "${u.name}"?`
+                        : `Make "${u.name}" a site admin? They will be able to manage every ensemble and user.`
+                    }
                   >
                     {u.role === "admin" ? "Remove Admin" : "Make Admin"}
                   </Button>
