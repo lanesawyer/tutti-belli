@@ -235,3 +235,15 @@ test("scheduling is offered only once there is an active season", async ({ page 
   await page.goto(events);
   await expect(page.getByRole("button", { name: "Schedule Event" })).toBeVisible();
 });
+
+test("an event leads back to its ensemble and the list of events", async ({ page }) => {
+  await navigateToRehearsalEvent(page);
+  await expect(page.locator("h1.title")).toContainText("Current Rehearsal");
+  await expect(page.locator("#event-details")).toContainText("Rehearsal");
+  await expect(page.locator(".navbar-dropdown a.is-active", { hasText: "Events" })).toHaveCount(1);
+
+  const breadcrumb = page.locator(".breadcrumb");
+  await expect(breadcrumb.getByRole("link", { name: "Chamber Orchestra" })).toBeVisible();
+  await breadcrumb.getByRole("link", { name: "Events", exact: true }).click();
+  await expect(page).toHaveURL(/\/events$/);
+});
