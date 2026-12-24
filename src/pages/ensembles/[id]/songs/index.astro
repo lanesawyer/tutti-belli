@@ -16,6 +16,7 @@ import {
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
+import RowActions from "@components/RowActions.astro";
 import FormError from "@components/FormError.astro";
 import SongFields from "@components/song/SongFields.astro";
 import SongFileList from "@components/song/SongFileList.astro";
@@ -119,8 +120,9 @@ const { message, messageType } = actionMessage(
               )}
             </td>
             <td>
-              <Buttons size="small" class="is-flex-wrap-nowrap">
+              <div class="is-flex" style="gap: 0.75rem;">
                 <Button
+                  size="small"
                   class="files-btn"
                   title="Files"
                   aria-label={`Files for ${song.name}`}
@@ -133,30 +135,14 @@ const { message, messageType } = actionMessage(
                   {song.files.length > 0 && <span>{song.files.length}</span>}
                 </Button>
                 {isAdmin && (
-                  <>
-                    <Button
-                      color="info"
-                      title="Edit"
-                      aria-label={`Edit ${song.name}`}
-                      data-modal-open="editModal"
-                      data-fill-form="editForm"
-                      data-fields={JSON.stringify(songFormFields(song))}
-                    >
-                      <Icon icon="fa-pencil" size="small" />
-                    </Button>
-                    <Button
-                      color="danger"
-                      title="Delete"
-                      aria-label={`Delete ${song.name}`}
-                      data-modal-open="deleteModal"
-                      data-fill-form="deleteForm"
-                      data-fields={JSON.stringify({ songId: [song.id], name: [song.name] })}
-                    >
-                      <Icon icon="fa-trash" size="small" />
-                    </Button>
-                  </>
+                  <RowActions
+                    name={song.name}
+                    idField="songId"
+                    id={song.id}
+                    edit={songFormFields(song)}
+                  />
                 )}
-              </Buttons>
+              </div>
               <template data-files-of={song.id}>
                 <SongFileList
                   songName={song.name}
@@ -245,7 +231,7 @@ const { message, messageType } = actionMessage(
     {isAdmin && (
       <>
         <FormDialog
-          id="editModal"
+          id="edit-modal"
           title="Edit Song"
           formId="editForm"
           action={actions.songs.edit}
@@ -258,7 +244,6 @@ const { message, messageType } = actionMessage(
         </FormDialog>
 
         <DeleteDialog
-          id="deleteModal"
           title="Delete Song"
           action={actions.songs.delete}
           ensembleId={ensemble.id}

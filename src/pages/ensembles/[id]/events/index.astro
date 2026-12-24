@@ -15,6 +15,7 @@ import {
 } from "astro-bulma";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
+import RowActions from "@components/RowActions.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
 import { actionMessage, rejectedForm } from "@lib/action-result";
@@ -207,29 +208,18 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
                       )}
                     </td>
                     <td class:list={[!isAdmin && "is-hidden-mobile"]}>
-                      <Buttons size="small" class="is-flex-wrap-nowrap">
+                      <div class="is-flex" style="gap: 0.75rem;">
                         <Button
                           href={`/ensembles/${canonicalId}/events/${event.id}`}
-                          color="info"
+                          size="small"
                           class="is-hidden-mobile"
                         >
                           View
                         </Button>
                         {isAdmin && (
-                          <Button
-                            color="danger"
-                            aria-label={`Delete ${event.title}`}
-                            data-modal-open="delete-modal"
-                            data-fill-form="deleteForm"
-                            data-fields={JSON.stringify({
-                              eventId: [event.id],
-                              name: [event.title],
-                            })}
-                          >
-                            <Icon icon="fa-trash" />
-                          </Button>
+                          <RowActions name={event.title} idField="eventId" id={event.id} />
                         )}
-                      </Buttons>
+                      </div>
                     </td>
                   </tr>
                 );

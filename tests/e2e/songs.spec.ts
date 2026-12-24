@@ -147,7 +147,7 @@ test("a rejected song edit opens again with what was typed", async ({ page }) =>
   await page.fill("#editRunTimeSeconds", "75");
   await page.locator('button[type="submit"][form="editForm"]').click();
 
-  const modal = page.locator("#editModal");
+  const modal = page.locator("#edit-modal");
   await expect(modal.locator(".notification.is-danger")).toContainText("Run time seconds");
   await expect(modal.locator(".notification.is-danger")).not.toContainText("{");
   await expect(page.locator("#editName")).toHaveValue(`${songName} II`);
