@@ -1,0 +1,132 @@
+---
+/** The details of an event, for scheduling one and for editing it. */
+import { Column, Columns, Select, Textarea, TextInput } from "astro-bulma";
+import { EVENT_CATEGORIES, eventCategory } from "@lib/event-info";
+import type { getEvent } from "@lib/events";
+import { instantToZonedInputs } from "@lib/timezone";
+
+interface Props {
+  idPrefix: string;
+  /** The event to edit. Leave out for a new one. */
+  event?: NonNullable<Awaited<ReturnType<typeof getEvent>>>;
+  groups: { id: string; name: string }[];
+  timeZone: string;
+}
+
+const { idPrefix, event, groups, timeZone } = Astro.props;
+
+const category = event ? eventCategory(event.category) : EVENT_CATEGORIES[0];
+const scheduled = event && instantToZonedInputs(new Date(event.scheduledAt), timeZone);
+const rsvp = String(event?.rsvpEnabled ?? "");
+const rsvpOptions = [
+  { value: "", label: "Default (based on type)" },
+  { value: "1", label: "Enabled" },
+  { value: "0", label: "Disabled" },
+];
+---
+
+<Columns>
+  <Column>
+    <TextInput
+      name="title"
+      id={`${idPrefix}-title`}
+      label="Title *"
+      placeholder="Weekly Rehearsal"
+      value={event?.title}
+      required
+    />
+  </Column>
+  <Column narrow>
+    <Select id={`${idPrefix}-category`} name="category" label="Type *">
+      {EVENT_CATEGORIES.map((c) => (
+        <option value={c.value} selected={c === category}>
+          {c.label}
+        </option>
+      ))}
+    </Select>
+  </Column>
+</Columns>
+
+<Columns>
+  <Column>
+    <TextInput
+      name="date"
+      id={`${idPrefix}-date`}
+      label="Date *"
+      type="date"
+      value={scheduled?.date}
+      required
+    />
+  </Column>
+  <Column>
+    <TextInput
+      name="time"
+      id={`${idPrefix}-time`}
+      label="Time *"
+      type="time"
+      value={scheduled?.time}
+      required
+      help={timeZone.replaceAll("_", " ")}
+    />
+  </Column>
+  <Column>
+    <TextInput
+      name="durationMinutes"
+      id={`${idPrefix}-duration`}
+      label="Duration (min) *"
+      type="number"
+      value={event?.durationMinutes ?? 90}
+      min="15"
+      max="480"
+      required
+    />
+  </Column>
+</Columns>
+
+<TextInput
+  name="location"
+  id={`${idPrefix}-location`}
+  label="Location"
+  placeholder="Music Hall, Room 101"
+  value={event?.location ?? ""}
+/>
+
+<Textarea
+  id={`${idPrefix}-description`}
+  name="description"
+  label="Description"
+  placeholder="Optional notes about this event"
+  rows={3}
+  value={event?.description ?? ""}
+/>
+
+{groups.length > 0 && (
+  <Select
+    id={`${idPrefix}-groupId`}
+    name="groupId"
+    label="Group"
+    fullwidth
+    help="Only this group's members see the event, and attendance is tracked for them."
+  >
+    <option value="">— All Members —</option>
+    {groups.map((g) => (
+      <option value={g.id} selected={g.id === event?.groupId}>
+        {g.name}
+      </option>
+    ))}
+  </Select>
+)}
+
+<Select
+  id={`${idPrefix}-rsvpEnabled`}
+  name="rsvpEnabled"
+  label="RSVP"
+  fullwidth
+  help="Whether members can RSVP for this event."
+>
+  {rsvpOptions.map((option) => (
+    <option value={option.value} selected={option.value === rsvp}>
+      {option.label}
+    </option>
+  ))}
+</Select>

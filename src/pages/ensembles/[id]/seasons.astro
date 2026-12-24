@@ -1,21 +1,10 @@
 ---
 import { actionMessage, rejectedForm } from "@lib/action-result";
-import {
-  Button,
-  Checkbox,
-  Column,
-  Columns,
-  Control,
-  Field,
-  Icon,
-  Notification,
-  Table,
-  Tag,
-  TextInput,
-} from "astro-bulma";
+import { Button, Icon, Notification, Table, Tag } from "astro-bulma";
 import { formatZonedDate } from "@lib/timezone";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
+import SeasonFields from "@components/SeasonFields.astro";
 import ManageMembersDialog from "@components/ManageMembersDialog.astro";
 import RowActions from "@components/RowActions.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
@@ -139,28 +128,7 @@ const membershipsBySeasonId = Object.groupBy(seasonMemberships, (m) => m.seasonI
           submitLabel="Create Season"
           {rejected}
         >
-          <TextInput
-            name="name"
-            id="create-name"
-            label="Season Name *"
-            placeholder="e.g., Fall 2026, Spring 2027"
-            required
-          />
-
-          <Columns>
-            <Column>
-              <TextInput name="startDate" id="create-startDate" label="Start Date" type="date" />
-            </Column>
-            <Column>
-              <TextInput name="endDate" id="create-endDate" label="End Date" type="date" />
-            </Column>
-          </Columns>
-
-          <Field help="Only one season can be active at a time. New rehearsals use the active season.">
-            <Control>
-              <Checkbox name="setActive" label="Set as active season" />
-            </Control>
-          </Field>
+          <SeasonFields idPrefix="create" />
         </FormDialog>
 
         <FormDialog
@@ -173,23 +141,7 @@ const membershipsBySeasonId = Object.groupBy(seasonMemberships, (m) => m.seasonI
           {rejected}
         >
           <input type="hidden" name="seasonId" />
-
-          <TextInput name="name" id="edit-name" label="Season Name *" required />
-
-          <Columns>
-            <Column>
-              <TextInput name="startDate" id="edit-startDate" label="Start Date" type="date" />
-            </Column>
-            <Column>
-              <TextInput name="endDate" id="edit-endDate" label="End Date" type="date" />
-            </Column>
-          </Columns>
-
-          <Field>
-            <Control>
-              <Checkbox name="setActive" id="edit-setActive" label="Set as active season" />
-            </Control>
-          </Field>
+          <SeasonFields idPrefix="edit" />
         </FormDialog>
 
         <DeleteDialog

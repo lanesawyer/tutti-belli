@@ -2,20 +2,11 @@
 import { actionMessage, rejectedForm } from "@lib/action-result";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
+import GroupFields from "@components/GroupFields.astro";
 import ManageMembersDialog from "@components/ManageMembersDialog.astro";
 import RowActions from "@components/RowActions.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
-import {
-  Button,
-  Icon,
-  Notification,
-  Select,
-  Table,
-  Tag,
-  Tags,
-  Textarea,
-  TextInput,
-} from "astro-bulma";
+import { Button, Icon, Notification, Table, Tag, Tags } from "astro-bulma";
 import type { Color } from "@lib/bulma";
 import { actions } from "astro:actions";
 import { getActiveEnsembleMembers, loadEnsemblePage } from "@lib/ensemble";
@@ -46,15 +37,6 @@ const allMembers = await getActiveEnsembleMembers(ensemble.id);
 const groupMemberships = await getGroupMembershipsWithUsers(ensemble.id);
 
 const membershipsByGroupId = Object.groupBy(groupMemberships, (m) => m.groupId);
-
-const colorOptions = [
-  { value: "primary", label: "Primary (Turquoise)" },
-  { value: "link", label: "Link (Blue)" },
-  { value: "info", label: "Info (Cyan)" },
-  { value: "success", label: "Success (Green)" },
-  { value: "warning", label: "Warning (Yellow)" },
-  { value: "danger", label: "Danger (Red)" },
-];
 ---
 
 <EnsemblePageLayout
@@ -168,29 +150,7 @@ const colorOptions = [
           submitLabel="Create Group"
           {rejected}
         >
-          <TextInput
-            name="name"
-            id="create-name"
-            label="Group Name *"
-            placeholder="e.g., Section Leaders, Board Members"
-            required
-          />
-
-          <Textarea
-            id="create-description"
-            name="description"
-            label="Description"
-            placeholder="Optional description of the group's purpose"
-            rows={3}
-          />
-
-          <Select id="create-color" name="color" label="Badge Color" fullwidth>
-            {colorOptions.map((option) => (
-              <option value={option.value} selected={option.value === "info"}>
-                {option.label}
-              </option>
-            ))}
-          </Select>
+          <GroupFields idPrefix="create" />
         </FormDialog>
 
         <FormDialog
@@ -203,16 +163,7 @@ const colorOptions = [
           {rejected}
         >
           <input type="hidden" name="groupId" />
-
-          <TextInput name="name" id="edit-name" label="Group Name *" required />
-
-          <Textarea id="edit-description" name="description" label="Description" rows={3} />
-
-          <Select id="edit-color" name="color" label="Badge Color" fullwidth>
-            {colorOptions.map((option) => (
-              <option value={option.value}>{option.label}</option>
-            ))}
-          </Select>
+          <GroupFields idPrefix="edit" />
         </FormDialog>
 
         <DeleteDialog

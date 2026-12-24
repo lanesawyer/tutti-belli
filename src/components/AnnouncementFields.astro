@@ -1,0 +1,18 @@
+---
+/** An announcement, for posting one and for editing it. */
+import { Checkbox, Textarea, TextInput } from "astro-bulma";
+
+interface Props {
+  idPrefix: string;
+  /** Whether the ensemble has a Discord webhook to post to */
+  hasDiscord: boolean;
+}
+
+const { idPrefix, hasDiscord } = Astro.props;
+---
+
+<TextInput name="title" id={`${idPrefix}-title`} label="Title *" required />
+
+<Textarea id={`${idPrefix}-content`} name="content" label="Content *" rows={6} required />
+
+{hasDiscord && <Checkbox name="postToDiscord" label="Post to Discord" />}

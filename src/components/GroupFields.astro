@@ -1,0 +1,43 @@
+---
+/** The details of a group, for creating one and for editing it. */
+import { Select, Textarea, TextInput } from "astro-bulma";
+
+interface Props {
+  idPrefix: string;
+}
+
+const { idPrefix } = Astro.props;
+
+const colors = [
+  { value: "primary", label: "Primary (Turquoise)" },
+  { value: "link", label: "Link (Blue)" },
+  { value: "info", label: "Info (Cyan)" },
+  { value: "success", label: "Success (Green)" },
+  { value: "warning", label: "Warning (Yellow)" },
+  { value: "danger", label: "Danger (Red)" },
+];
+---
+
+<TextInput
+  name="name"
+  id={`${idPrefix}-name`}
+  label="Group Name *"
+  placeholder="e.g., Section Leaders, Board Members"
+  required
+/>
+
+<Textarea
+  id={`${idPrefix}-description`}
+  name="description"
+  label="Description"
+  placeholder="Optional description of the group's purpose"
+  rows={3}
+/>
+
+<Select id={`${idPrefix}-color`} name="color" label="Badge Color" fullwidth>
+  {colors.map((color) => (
+    <option value={color.value} selected={color.value === "info"}>
+      {color.label}
+    </option>
+  ))}
+</Select>

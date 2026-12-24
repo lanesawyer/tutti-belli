@@ -1,12 +1,10 @@
 ---
-import { Column, Columns, Select, Textarea, TextInput } from "astro-bulma";
 import { actions } from "astro:actions";
+import EventFields from "@components/EventFields.astro";
 import FormDialog from "@components/FormDialog.astro";
 import type { RejectedForm } from "@lib/action-result";
-import { EVENT_CATEGORIES, eventCategory } from "@lib/event-info";
 import type { getEvent } from "@lib/events";
 import type { getEnsembleGroups } from "@lib/groups";
-import { instantToZonedInputs } from "@lib/timezone";
 
 interface Props {
   ensembleId: string;
@@ -17,12 +15,6 @@ interface Props {
 }
 
 const { ensembleId, event, groups, timeZone, rejected } = Astro.props;
-
-// Prepare date/time for form inputs
-const { date: dateValue, time: timeValue } = instantToZonedInputs(
-  new Date(event.scheduledAt),
-  timeZone,
-);
 ---
 
 <FormDialog
@@ -36,92 +28,5 @@ const { date: dateValue, time: timeValue } = instantToZonedInputs(
 >
   <input type="hidden" name="eventId" value={event.id} />
 
-  <Columns>
-    <Column>
-      <TextInput name="title" id="edit-title" label="Title" value={event.title} required />
-    </Column>
-    <Column narrow>
-      <Select id="edit-category" name="category" label="Type">
-        {EVENT_CATEGORIES.map((c) => (
-          <option value={c.value} selected={c === eventCategory(event.category)}>
-            {c.label}
-          </option>
-        ))}
-      </Select>
-    </Column>
-  </Columns>
-
-  <Textarea
-    id="edit-description"
-    name="description"
-    label="Description"
-    rows={3}
-    value={event.description || ""}
-  />
-
-  <Columns>
-    <Column size={4}>
-      <TextInput name="date" id="edit-date" label="Date" type="date" value={dateValue} required />
-    </Column>
-    <Column size={4}>
-      <TextInput
-        name="time"
-        id="edit-time"
-        label="Time"
-        type="time"
-        value={timeValue}
-        required
-        help={timeZone.replaceAll("_", " ")}
-      />
-    </Column>
-    <Column size={4}>
-      <TextInput
-        name="durationMinutes"
-        id="edit-duration"
-        label="Duration (min)"
-        type="number"
-        value={event.durationMinutes}
-        min="15"
-        max="480"
-        required
-      />
-    </Column>
-  </Columns>
-
-  <TextInput name="location" id="edit-location" label="Location" value={event.location || ""} />
-
-  {groups.length > 0 && (
-    <Select
-      id="edit-groupId"
-      name="groupId"
-      label="Group (optional)"
-      fullwidth
-      help="Restrict attendance tracking to this group's members."
-    >
-      <option value="">— All Members —</option>
-      {groups.map((g) => (
-        <option value={g.id} selected={event.groupId === g.id}>
-          {g.name}
-        </option>
-      ))}
-    </Select>
-  )}
-
-  <Select
-    id="edit-rsvpEnabled"
-    name="rsvpEnabled"
-    label="RSVP"
-    fullwidth
-    help="Whether members can RSVP for this event."
-  >
-    <option value="" selected={event.rsvpEnabled === null}>
-      Default (based on type)
-    </option>
-    <option value="1" selected={event.rsvpEnabled === 1}>
-      Enabled
-    </option>
-    <option value="0" selected={event.rsvpEnabled === 0}>
-      Disabled
-    </option>
-  </Select>
+  <EventFields idPrefix="edit" {event} {groups} {timeZone} />
 </FormDialog>
