@@ -187,11 +187,16 @@ describe("loadEnsemblePage", () => {
     return { admin, member, pending, outsider, siteAdmin, ensemble };
   }
 
-  const get = (id: string | undefined, pathname = `/ensembles/${id}/songs`) => ({
-    id,
-    method: "GET",
-    pathname,
-  });
+  /** The parts of `Astro` for a request to a page of the ensemble. */
+  const get = (
+    user: Awaited<ReturnType<typeof createUser>>,
+    id: string | undefined,
+    { path = `/ensembles/${id}/songs`, method = "GET" } = {},
+  ) => {
+    const url = new URL(path, "http://localhost");
+    const request = new Request(url, { method });
+    return { locals: { user }, params: { id }, request, url };
+  };
 
   function expectRedirect(page: { response?: Response }, location: string, status = 302) {
     expect(page.response?.status).toBe(status);
@@ -200,20 +205,20 @@ describe("loadEnsemblePage", () => {
 
   it("sends an unknown or missing ensemble to /ensembles", async () => {
     const { admin } = await setup();
-    expectRedirect(await loadEnsemblePage(admin, get("no-such-ensemble")), "/ensembles");
-    expectRedirect(await loadEnsemblePage(admin, get(undefined)), "/ensembles");
+    expectRedirect(await loadEnsemblePage(get(admin, "no-such-ensemble")), "/ensembles");
+    expectRedirect(await loadEnsemblePage(get(admin, undefined)), "/ensembles");
   });
 
   it("sends non-members to /ensembles, the same answer as for a missing ensemble", async () => {
     const { outsider } = await setup();
-    expectRedirect(await loadEnsemblePage(outsider, get("page-choir")), "/ensembles");
+    expectRedirect(await loadEnsemblePage(get(outsider, "page-choir")), "/ensembles");
   });
 
   it("keeps out pending members unless the page allows them", async () => {
     const { pending } = await setup();
-    expectRedirect(await loadEnsemblePage(pending, get("page-choir")), "/ensembles");
+    expectRedirect(await loadEnsemblePage(get(pending, "page-choir")), "/ensembles");
 
-    const page = await loadEnsemblePage(pending, get("page-choir"), { allowPending: true });
+    const page = await loadEnsemblePage(get(pending, "page-choir"), { allowPending: true });
     if (page.response) throw new Error("expected the page to load");
     expect(page.membership?.status).toBe("pending");
     expect(page.isAdmin).toBe(false);
@@ -221,24 +226,24 @@ describe("loadEnsemblePage", () => {
 
   it("lets members see a page, but answers 403 on an admin-only one", async () => {
     const { member, ensemble } = await setup();
-    const page = await loadEnsemblePage(member, get("page-choir"));
+    const page = await loadEnsemblePage(get(member, "page-choir"));
     if (page.response) throw new Error("expected the page to load");
     expect(page.ensemble.id).toBe(ensemble.id);
     expect(page.canonicalId).toBe("page-choir");
     expect(page.isAdmin).toBe(false);
 
-    const adminPage = await loadEnsemblePage(member, get("page-choir"), { adminOnly: true });
+    const adminPage = await loadEnsemblePage(get(member, "page-choir"), { adminOnly: true });
     expect(adminPage.response?.status).toBe(403);
     expect(await adminPage.response?.text()).toBe("Unauthorized");
   });
 
   it("lets ensemble admins and site admins without a membership onto admin-only pages", async () => {
     const { admin, siteAdmin } = await setup();
-    const adminPage = await loadEnsemblePage(admin, get("page-choir"), { adminOnly: true });
+    const adminPage = await loadEnsemblePage(get(admin, "page-choir"), { adminOnly: true });
     if (adminPage.response) throw new Error("expected the page to load");
     expect(adminPage.isAdmin).toBe(true);
 
-    const sitePage = await loadEnsemblePage(siteAdmin, get("page-choir"), { adminOnly: true });
+    const sitePage = await loadEnsemblePage(get(siteAdmin, "page-choir"), { adminOnly: true });
     if (sitePage.response) throw new Error("expected the page to load");
     expect(sitePage.isAdmin).toBe(true);
     expect(sitePage.membership).toBeNull();
@@ -247,7 +252,9 @@ describe("loadEnsemblePage", () => {
   it("redirects a GET by id to the slug URL, keeping the rest of the path", async () => {
     const { member, ensemble } = await setup();
     expectRedirect(
-      await loadEnsemblePage(member, get(ensemble.id, `/ensembles/${ensemble.id}/songs/s1`)),
+      await loadEnsemblePage(
+        get(member, ensemble.id, { path: `/ensembles/${ensemble.id}/songs/s1` }),
+      ),
       "/ensembles/page-choir/songs/s1",
       301,
     );
@@ -255,11 +262,7 @@ describe("loadEnsemblePage", () => {
 
   it("loads a POST by id without redirecting, so the action result isn't lost", async () => {
     const { member, ensemble } = await setup();
-    const page = await loadEnsemblePage(member, {
-      id: ensemble.id,
-      method: "POST",
-      pathname: `/ensembles/${ensemble.id}/songs`,
-    });
+    const page = await loadEnsemblePage(get(member, ensemble.id, { method: "POST" }));
     if (page.response) throw new Error("expected the page to load");
     expect(page.canonicalId).toBe("page-choir");
   });
@@ -268,14 +271,14 @@ describe("loadEnsemblePage", () => {
     const { member } = await setup();
     const plain = await createEnsemble(member.id);
     await createMembership(plain.id, member.id);
-    const page = await loadEnsemblePage(member, get(plain.id));
+    const page = await loadEnsemblePage(get(member, plain.id));
     if (page.response) throw new Error("expected the page to load");
     expect(page.canonicalId).toBe(plain.id);
   });
 
   it("checks access before revealing the canonical URL", async () => {
     const { outsider, ensemble } = await setup();
-    expectRedirect(await loadEnsemblePage(outsider, get(ensemble.id)), "/ensembles");
+    expectRedirect(await loadEnsemblePage(get(outsider, ensemble.id)), "/ensembles");
   });
 });
 

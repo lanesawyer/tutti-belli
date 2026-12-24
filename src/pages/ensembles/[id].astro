@@ -29,15 +29,9 @@ import { loadEnsemblePage, getActiveSeasonForEnsemble, getEnsembleLinks } from "
 import { getTasksWithCompletionsForUser } from "@lib/tasks";
 import { formatZonedDate } from "@lib/timezone";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(
-  user,
-  { id: Astro.params.id, method: Astro.request.method, pathname: Astro.url.pathname },
-  { allowPending: true },
-);
+const page = await loadEnsemblePage(Astro, { allowPending: true });
 if (page.response) return page.response;
-const { ensemble, canonicalId, membership, isAdmin } = page;
+const { user, ensemble, canonicalId, membership, isAdmin } = page;
 const isPending = !isAdmin && membership?.status === "pending";
 
 const { message, messageType } = actionMessage(Astro, [

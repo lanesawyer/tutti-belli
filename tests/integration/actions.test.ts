@@ -7,7 +7,6 @@ import {
   EmailVerificationToken,
   EnsembleMember,
   Event,
-  EventProgram,
   Group,
   MemberPart,
   SeasonSong,
@@ -124,8 +123,6 @@ describe("authorization matrix", () => {
   });
 
   it("has a cross-ensemble case for every ID field of an ensemble-scoped action", () => {
-    // Checked by a dedicated test below: the IDs are inside a JSON string.
-    const coveredElsewhere = ["events.reorderProgramSongs.orderedEntryIds"];
     const missing: string[] = [];
     for (const [name, entry] of Object.entries(matrix)) {
       if (entry.access !== "member" && entry.access !== "ensembleAdmin") continue;
@@ -134,8 +131,7 @@ describe("authorization matrix", () => {
       };
       for (const field of Object.keys(schema.shape)) {
         if (!/Ids?$/.test(field) || field === "ensembleId") continue;
-        if (!entry.foreign?.[field] && !coveredElsewhere.includes(`${name}.${field}`))
-          missing.push(`${name}.${field}`);
+        if (!entry.foreign?.[field]) missing.push(`${name}.${field}`);
       }
     }
     expect(missing).toEqual([]);
@@ -324,36 +320,6 @@ describe("events.checkInByCode", () => {
     await expectRejected("events.checkInByCode", { code: w.a.event.checkInCode }, w.a.pending, [
       "FORBIDDEN",
     ]);
-  });
-});
-
-describe("events.reorderProgramSongs", () => {
-  it("leaves another ensemble's program entries alone", async () => {
-    const { error } = await callAction(
-      actions["events.reorderProgramSongs"],
-      {
-        ensembleId: w.a.ensemble.id,
-        eventId: w.a.event.id,
-        orderedEntryIds: JSON.stringify([w.a.programEntry.id, w.b.programEntry.id]),
-      },
-      { user: w.a.admin },
-    );
-    expect(error).toBeUndefined();
-    const foreign = await db
-      .select()
-      .from(EventProgram)
-      .where(eq(EventProgram.id, w.b.programEntry.id))
-      .get();
-    expect(foreign?.sortOrder).toBe(w.b.programEntry.sortOrder);
-  });
-
-  it("rejects order data that is not JSON", async () => {
-    await expectRejected(
-      "events.reorderProgramSongs",
-      { ensembleId: w.a.ensemble.id, eventId: w.a.event.id, orderedEntryIds: "not json" },
-      w.a.admin,
-      ["BAD_REQUEST"],
-    );
   });
 });
 

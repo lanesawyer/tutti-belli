@@ -137,7 +137,7 @@ The migration runs before the new code takes traffic, while the previous release
 
 ### Routing Structure
 
-File-based routing under `src/pages/`. Ensemble pages live under `ensembles/[id]/` with dynamic segments. Rehearsal detail is at `ensembles/[id]/rehearsals/[rehearsalId].astro`.
+File-based routing under `src/pages/`. Ensemble pages live under `ensembles/[id]/` with dynamic segments, and event detail is at `ensembles/[id]/events/[eventId].astro`. Each one starts with `const page = await loadEnsemblePage(Astro)`, which checks who may see it, and gives the result to its layout: `<EnsemblePageLayout {page} pageTitle="Songs">`.
 
 ### Shared Utilities (`src/lib/`)
 

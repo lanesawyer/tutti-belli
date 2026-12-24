@@ -15,15 +15,9 @@ import {
 } from "@lib/ensemble";
 import { getEnsembleTasks, getTaskCompletionsForEnsemble } from "@lib/tasks";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(
-  user,
-  { id: Astro.params.id, method: Astro.request.method, pathname: Astro.url.pathname },
-  { adminOnly: true },
-);
+const page = await loadEnsemblePage(Astro, { adminOnly: true });
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { ensemble, canonicalId } = page;
 
 const rejected = await rejectedForm(Astro, {
   createForm: actions.tasks.createTask,
@@ -59,13 +53,11 @@ const nextSortOrder =
 
 <EnsemblePageLayout
   title={`Tasks - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle="Season Tasks"
   pageSubtitle={currentSeason ? `Tasks for ${currentSeason.name}` : "No active season"}
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
+  {message}
+  {messageType}
 >
   {currentSeason && (
     <Button slot="action" color="primary" data-modal-open="create-modal">

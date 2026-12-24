@@ -10,6 +10,8 @@ import {
   Tag,
   Title,
 } from "astro-bulma";
+import CheckInClosed from "@components/CheckInClosed.astro";
+import CheckInWindow from "@components/CheckInWindow.astro";
 import SingleColumnLayout from "@layouts/SingleColumnLayout.astro";
 import { actions } from "astro:actions";
 import { actionMessage } from "@lib/action-result";
@@ -33,7 +35,7 @@ if (!checkInData) {
   return new Response(null, { status: 404 });
 }
 
-const { event, ensemble, canCheckIn, isTooEarly, isTooLate } = checkInData;
+const { event, ensemble, canCheckIn, isTooEarly } = checkInData;
 
 const result = Astro.getActionResult(actions.events.checkInByCode);
 const success = result && !result.error;
@@ -74,11 +76,11 @@ const category = eventCategory(event.category);
       )}
     </Content>
 
-    <Notification color="info" light class="mt-4">
-      <p class="has-text-weight-semibold">Check-in Window:</p>
-      <p>Opens {ensemble.checkInStartMinutes} minutes before event</p>
-      <p>Closes {ensemble.checkInEndMinutes} minutes after event start</p>
-    </Notification>
+    <CheckInWindow
+      startMinutes={ensemble.checkInStartMinutes}
+      endMinutes={ensemble.checkInEndMinutes}
+      class="mt-4"
+    />
 
     {message && (
       <Notification color={success ? "success" : "warning"} light class="mt-4">
@@ -98,14 +100,11 @@ const category = eventCategory(event.category);
 
     {!result && !canCheckIn && (
       <div class="mt-5">
-        <Button type="button" size="large" fullwidth disabled>
-          <Icon icon="fa-lock" />
-          <span>Check-in {isTooEarly ? "Not Yet Available" : "Closed"}</span>
-        </Button>
-        <p class="help mt-2">
-          {isTooEarly && `Check-in opens ${ensemble.checkInStartMinutes} minutes before event`}
-          {isTooLate && `Check-in closed ${ensemble.checkInEndMinutes} minutes after event start`}
-        </p>
+        <CheckInClosed
+          startMinutes={ensemble.checkInStartMinutes}
+          endMinutes={ensemble.checkInEndMinutes}
+          {isTooEarly}
+        />
       </div>
     )}
 

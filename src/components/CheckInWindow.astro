@@ -1,0 +1,18 @@
+---
+/** When an event takes check-ins. */
+import { Notification } from "astro-bulma";
+
+interface Props {
+  startMinutes: number;
+  endMinutes: number;
+  class?: string;
+}
+
+const { startMinutes, endMinutes, class: className } = Astro.props;
+---
+
+<Notification color="info" light class={className}>
+  <p class="has-text-weight-semibold">Check-in Window:</p>
+  <p>Opens {startMinutes} minutes before event</p>
+  <p>Closes {endMinutes} minutes after event start</p>
+</Notification>

@@ -12,15 +12,9 @@ import { actions } from "astro:actions";
 import { getActiveEnsembleMembers, loadEnsemblePage } from "@lib/ensemble";
 import { getEnsembleGroups, getGroupMembershipsWithUsers } from "@lib/groups";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(user, {
-  id: Astro.params.id,
-  method: Astro.request.method,
-  pathname: Astro.url.pathname,
-});
+const page = await loadEnsemblePage(Astro);
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { ensemble, isAdmin } = page;
 
 const rejected = isAdmin
   ? await rejectedForm(Astro, {
@@ -46,14 +40,11 @@ const membershipsByGroupId = Object.groupBy(groupMemberships, (m) => m.groupId);
 ---
 
 <EnsemblePageLayout
-  title={`Groups - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle="Groups"
   pageSubtitle="Organize members into groups for better management"
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
+  {message}
+  {messageType}
 >
   {isAdmin && (
     <Button slot="action" color="primary" data-modal-open="create-modal">

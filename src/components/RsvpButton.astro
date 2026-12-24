@@ -1,0 +1,25 @@
+---
+/** Answers an invitation to an event with one click. The label goes in the slot. */
+import { Button } from "astro-bulma";
+import { actions } from "astro:actions";
+
+interface Props {
+  ensembleId: string;
+  eventId: string;
+  /** "none" takes the answer back */
+  response: "yes" | "no" | "none";
+  size?: "small";
+}
+
+const { ensembleId, eventId, response, size } = Astro.props;
+const colors = { yes: "success", no: "danger", none: undefined } as const;
+---
+
+<form method="POST" action={response === "none" ? actions.events.removeRsvp : actions.events.rsvp}>
+  <input type="hidden" name="ensembleId" value={ensembleId} />
+  <input type="hidden" name="eventId" value={eventId} />
+  {response !== "none" && <input type="hidden" name="response" value={response} />}
+  <Button type="submit" color={colors[response]} {size}>
+    <slot />
+  </Button>
+</form>

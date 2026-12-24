@@ -25,13 +25,7 @@ import { formatRuntime, getSongsPageData, songFormFields } from "@lib/songs";
 import { actions } from "astro:actions";
 import { actionMessage, rejectedForm } from "@lib/action-result";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(user, {
-  id: Astro.params.id,
-  method: Astro.request.method,
-  pathname: Astro.url.pathname,
-});
+const page = await loadEnsemblePage(Astro);
 if (page.response) return page.response;
 const { ensemble, canonicalId, isAdmin } = page;
 
@@ -56,14 +50,11 @@ const { message, messageType } = actionMessage(
 ---
 
 <EnsemblePageLayout
-  title={`Songs - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle="Songs"
   pageSubtitle={`Repertoire for ${ensemble.name}`}
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
+  {message}
+  {messageType}
 >
   <Buttons slot="action">
     <Button href={`/ensembles/${canonicalId}/arrangements`}>
