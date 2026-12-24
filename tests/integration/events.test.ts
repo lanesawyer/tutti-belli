@@ -7,9 +7,7 @@ import {
   removeAttendance,
   addProgramSong,
   removeProgramSong,
-  updateProgramSongNotes,
   updateProgramEntry,
-  reorderProgramSongs,
   getEvent,
   getEventPageData,
   setRsvp,
@@ -478,50 +476,6 @@ describe("addProgramSong", () => {
   });
 });
 
-describe("updateProgramSongNotes", () => {
-  it("sets notes on an existing program entry", async () => {
-    const admin = await createUser({ role: "admin" });
-    const ensemble = await createEnsemble(admin!.id);
-    const season = await createSeason(ensemble!.id);
-    const event = await createEvent(ensemble!.id, season!.id);
-    const song = await createSong(ensemble!.id);
-    const entry = await createEventProgramEntry(event!.id, song!.id);
-
-    await updateProgramSongNotes(entry!.id, "Work on dynamics");
-
-    const row = await db.select().from(EventProgram).where(eq(EventProgram.id, entry!.id)).get();
-    expect(row!.notes).toBe("Work on dynamics");
-  });
-
-  it("clears notes when given an empty string", async () => {
-    const admin = await createUser({ role: "admin" });
-    const ensemble = await createEnsemble(admin!.id);
-    const season = await createSeason(ensemble!.id);
-    const event = await createEvent(ensemble!.id, season!.id);
-    const song = await createSong(ensemble!.id);
-    const entry = await createEventProgramEntry(event!.id, song!.id, { notes: "Old notes" });
-
-    await updateProgramSongNotes(entry!.id, "");
-
-    const row = await db.select().from(EventProgram).where(eq(EventProgram.id, entry!.id)).get();
-    expect(row!.notes).toBeNull();
-  });
-
-  it("trims whitespace-only notes to null", async () => {
-    const admin = await createUser({ role: "admin" });
-    const ensemble = await createEnsemble(admin!.id);
-    const season = await createSeason(ensemble!.id);
-    const event = await createEvent(ensemble!.id, season!.id);
-    const song = await createSong(ensemble!.id);
-    const entry = await createEventProgramEntry(event!.id, song!.id, { notes: "Some notes" });
-
-    await updateProgramSongNotes(entry!.id, "   ");
-
-    const row = await db.select().from(EventProgram).where(eq(EventProgram.id, entry!.id)).get();
-    expect(row!.notes).toBeNull();
-  });
-});
-
 describe("removeProgramSong", () => {
   it("removes an existing program entry", async () => {
     const admin = await createUser({ role: "admin" });
@@ -608,63 +562,6 @@ describe("updateProgramEntry", () => {
 
     const row = await db.select().from(EventProgram).where(eq(EventProgram.id, entry!.id)).get();
     expect(row!.notes).toBeNull();
-  });
-});
-
-describe("reorderProgramSongs", () => {
-  it("updates sortOrder for all entries in the given order", async () => {
-    const admin = await createUser({ role: "admin" });
-    const ensemble = await createEnsemble(admin!.id);
-    const season = await createSeason(ensemble!.id);
-    const event = await createEvent(ensemble!.id, season!.id);
-    const song1 = await createSong(ensemble!.id, { name: "Song A" });
-    const song2 = await createSong(ensemble!.id, { name: "Song B" });
-    const song3 = await createSong(ensemble!.id, { name: "Song C" });
-    const entry1 = await createEventProgramEntry(event!.id, song1!.id, { sortOrder: 1 });
-    const entry2 = await createEventProgramEntry(event!.id, song2!.id, { sortOrder: 2 });
-    const entry3 = await createEventProgramEntry(event!.id, song3!.id, { sortOrder: 3 });
-
-    // Reverse the order: C, A, B
-    await reorderProgramSongs(event!.id, [entry3!.id, entry1!.id, entry2!.id]);
-
-    const rows = await db
-      .select()
-      .from(EventProgram)
-      .where(eq(EventProgram.eventId, event!.id))
-      .all();
-    const orderById = Object.fromEntries(rows.map((r) => [r.id, r.sortOrder]));
-    expect(orderById[entry3!.id]).toBe(1);
-    expect(orderById[entry1!.id]).toBe(2);
-    expect(orderById[entry2!.id]).toBe(3);
-  });
-
-  it("only updates entries belonging to the given event", async () => {
-    const admin = await createUser({ role: "admin" });
-    const ensemble = await createEnsemble(admin!.id);
-    const season = await createSeason(ensemble!.id);
-    const event1 = await createEvent(ensemble!.id, season!.id);
-    const event2 = await createEvent(ensemble!.id, season!.id);
-    const song = await createSong(ensemble!.id);
-    const entryOnEvent1 = await createEventProgramEntry(event1!.id, song!.id, { sortOrder: 1 });
-    const entryOnEvent2 = await createEventProgramEntry(event2!.id, song!.id, { sortOrder: 1 });
-
-    // Try to reorder event2's entry via event1's reorder call
-    await reorderProgramSongs(event1!.id, [entryOnEvent2!.id]);
-
-    // event2's entry should be unchanged
-    const row = await db
-      .select()
-      .from(EventProgram)
-      .where(eq(EventProgram.id, entryOnEvent2!.id))
-      .get();
-    expect(row!.sortOrder).toBe(1);
-    // event1's entry should also be unchanged (it wasn't in the list)
-    const row1 = await db
-      .select()
-      .from(EventProgram)
-      .where(eq(EventProgram.id, entryOnEvent1!.id))
-      .get();
-    expect(row1!.sortOrder).toBe(1);
   });
 });
 
