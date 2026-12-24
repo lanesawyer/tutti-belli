@@ -16,6 +16,7 @@ import {
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
+import RsvpButton from "@components/RsvpButton.astro";
 import { actions } from "astro:actions";
 import { actionMessage, rejectedForm } from "@lib/action-result";
 import { loadEnsemblePage } from "@lib/ensemble";
@@ -155,65 +156,27 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
                     <td>
                       {rsvpOn ? (
                         <Buttons size="small">
-                          {userRsvp === "yes" ? (
-                            <>
-                              <Tag color="success">Attending</Tag>
-                              <form
-                                method="POST"
-                                action={actions.events.rsvp}
-                                style="display:inline"
-                              >
-                                <input type="hidden" name="ensembleId" value={ensemble.id} />
-                                <input type="hidden" name="eventId" value={event.id} />
-                                <input type="hidden" name="response" value="no" />
-                                <Button type="submit" size="small" color="danger">
-                                  No
-                                </Button>
-                              </form>
-                            </>
-                          ) : userRsvp === "no" ? (
-                            <>
-                              <Tag color="danger">Not Attending</Tag>
-                              <form
-                                method="POST"
-                                action={actions.events.rsvp}
-                                style="display:inline"
-                              >
-                                <input type="hidden" name="ensembleId" value={ensemble.id} />
-                                <input type="hidden" name="eventId" value={event.id} />
-                                <input type="hidden" name="response" value="yes" />
-                                <Button type="submit" size="small" color="success">
-                                  Yes
-                                </Button>
-                              </form>
-                            </>
-                          ) : (
-                            <>
-                              <form
-                                method="POST"
-                                action={actions.events.rsvp}
-                                style="display:inline"
-                              >
-                                <input type="hidden" name="ensembleId" value={ensemble.id} />
-                                <input type="hidden" name="eventId" value={event.id} />
-                                <input type="hidden" name="response" value="yes" />
-                                <Button type="submit" size="small" color="success">
-                                  Yes
-                                </Button>
-                              </form>
-                              <form
-                                method="POST"
-                                action={actions.events.rsvp}
-                                style="display:inline"
-                              >
-                                <input type="hidden" name="ensembleId" value={ensemble.id} />
-                                <input type="hidden" name="eventId" value={event.id} />
-                                <input type="hidden" name="response" value="no" />
-                                <Button type="submit" size="small" color="danger">
-                                  No
-                                </Button>
-                              </form>
-                            </>
+                          {userRsvp === "yes" && <Tag color="success">Attending</Tag>}
+                          {userRsvp === "no" && <Tag color="danger">Not Attending</Tag>}
+                          {userRsvp !== "yes" && (
+                            <RsvpButton
+                              ensembleId={ensemble.id}
+                              eventId={event.id}
+                              response="yes"
+                              size="small"
+                            >
+                              Yes
+                            </RsvpButton>
+                          )}
+                          {userRsvp !== "no" && (
+                            <RsvpButton
+                              ensembleId={ensemble.id}
+                              eventId={event.id}
+                              response="no"
+                              size="small"
+                            >
+                              No
+                            </RsvpButton>
                           )}
                         </Buttons>
                       ) : (
