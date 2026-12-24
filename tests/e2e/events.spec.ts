@@ -64,7 +64,7 @@ async function navigateToRehearsalEvent(
   await page
     .locator("tr")
     .filter({ hasText: "Current Rehearsal" })
-    .locator("a", { hasText: "View" })
+    .getByRole("link", { name: "Current Rehearsal" })
     .click();
   await expect(page).toHaveURL(/\/events\/.+/);
 }
