@@ -29,15 +29,15 @@ import { hashPassword, passwordResetTokenInsert, personNameError } from "./auth"
 import { getEnsembleUrlId } from "./slug";
 
 /**
- * Look up an ensemble by either its slug or its UUID id.
+ * Look up an ensemble by either its slug or its UUID id. An ID wins over a slug that looks the same.
  */
 export async function getEnsembleBySlugOrId(slugOrId: string) {
-  const ensemble = await db
+  const matches = await db
     .select()
     .from(Ensemble)
     .where(or(eq(Ensemble.slug, slugOrId), eq(Ensemble.id, slugOrId)))
-    .get();
-  return ensemble ?? null;
+    .all();
+  return matches.find((e) => e.id === slugOrId) ?? matches[0] ?? null;
 }
 
 /**
@@ -331,6 +331,7 @@ export async function getUserEnsembles(userId: string) {
       name: Ensemble.name,
       description: Ensemble.description,
       role: EnsembleMember.role,
+      status: EnsembleMember.status,
       joinedAt: EnsembleMember.joinedAt,
     })
     .from(EnsembleMember)
