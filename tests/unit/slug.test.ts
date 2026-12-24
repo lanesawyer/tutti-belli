@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { generateSlug, getEnsembleUrlId } from "../../src/lib/slug.ts";
+import { generateSlug, getEnsembleUrlId, isReservedSlug } from "../../src/lib/slug.ts";
 
 describe("generateSlug", () => {
   it("lowercases the input", () => {
@@ -48,5 +48,27 @@ describe("getEnsembleUrlId", () => {
 
   it("returns the id when slug is empty string", () => {
     expect(getEnsembleUrlId({ id: "uuid-123", slug: "" })).toBe("uuid-123");
+  });
+
+  it("returns the id when the slug's URL is something else", () => {
+    expect(getEnsembleUrlId({ id: "uuid-123", slug: "new" })).toBe("uuid-123");
+    expect(getEnsembleUrlId({ id: "uuid-123", slug: crypto.randomUUID() })).toBe("uuid-123");
+  });
+});
+
+describe("isReservedSlug", () => {
+  const id = "0b9f6c1e-3a52-4f0e-9c1d-7f2b8a4d6e10";
+
+  it("rejects a page of the site", () => {
+    expect(isReservedSlug("new", id)).toBe(true);
+  });
+
+  it("rejects what could be another ensemble's ID, but not its own", () => {
+    expect(isReservedSlug(crypto.randomUUID(), id)).toBe(true);
+    expect(isReservedSlug(id, id)).toBe(false);
+  });
+
+  it("allows anything else", () => {
+    expect(isReservedSlug("new-horizons-band", id)).toBe(false);
   });
 });
