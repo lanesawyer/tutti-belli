@@ -2,19 +2,14 @@
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
-import { Button, Buttons, Icon, Notification, Table, TextInput } from "astro-bulma";
+import RowActions from "@components/RowActions.astro";
+import { Button, Icon, Notification, Table, TextInput } from "astro-bulma";
 import { actions } from "astro:actions";
 import { actionMessage, rejectedForm } from "@lib/action-result";
 import { loadEnsemblePage, getEnsembleParts } from "@lib/ensemble";
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(
-  user,
-  { id: Astro.params.id, method: Astro.request.method, pathname: Astro.url.pathname },
-  { adminOnly: true },
-);
+const page = await loadEnsemblePage(Astro, { adminOnly: true });
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { ensemble } = page;
 
 const rejected = await rejectedForm(Astro, {
   addForm: actions.parts.add,
@@ -37,14 +32,11 @@ const nextSortOrder = parts.length > 0 ? Math.max(...parts.map((p) => p.sortOrde
 ---
 
 <EnsemblePageLayout
-  title={`Parts - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle="Parts"
   pageSubtitle={`Voice parts for ${ensemble.name}`}
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
+  {message}
+  {messageType}
 >
   <Button slot="action" color="primary" data-modal-open="add-modal">
     <Icon icon="fa-plus" />
@@ -72,30 +64,12 @@ const nextSortOrder = parts.length > 0 ? Math.max(...parts.map((p) => p.sortOrde
             </td>
             <td>{part.sortOrder}</td>
             <td>
-              <Buttons size="small">
-                <Button
-                  color="info"
-                  aria-label={`Edit ${part.name}`}
-                  data-modal-open="edit-modal"
-                  data-fill-form="editForm"
-                  data-fields={JSON.stringify({
-                    partId: [part.id],
-                    name: [part.name],
-                    sortOrder: [String(part.sortOrder)],
-                  })}
-                >
-                  <Icon icon="fa-edit" />
-                </Button>
-                <Button
-                  color="danger"
-                  aria-label={`Delete ${part.name}`}
-                  data-modal-open="delete-modal"
-                  data-fill-form="deleteForm"
-                  data-fields={JSON.stringify({ partId: [part.id], name: [part.name] })}
-                >
-                  <Icon icon="fa-trash" />
-                </Button>
-              </Buttons>
+              <RowActions
+                name={part.name}
+                idField="partId"
+                id={part.id}
+                edit={{ name: [part.name], sortOrder: [String(part.sortOrder)] }}
+              />
             </td>
           </tr>
         ))}

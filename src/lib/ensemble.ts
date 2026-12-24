@@ -72,31 +72,49 @@ export async function getEnsembleAccess(
   return { membership, isAdmin };
 }
 
+/** The parts of a page's `Astro` that say who asked for what. */
+interface PageRequest {
+  locals: Pick<App.Locals, "user">;
+  params: Record<string, string | undefined>;
+  request: Request;
+  url: URL;
+}
+
+/** What `loadEnsemblePage` gives a page that may be shown. `EnsemblePageLayout` takes it as is. */
+export type EnsemblePage = Exclude<
+  Awaited<ReturnType<typeof loadEnsemblePage>>,
+  { response: Response }
+>;
+
 /**
- * The checks every page under /ensembles/[id] starts with. Returns a `response` to send instead
+ * The checks every page under /ensembles/[id] starts with. Pass it `Astro`. Returns a `response` to send instead
  * of the page when the ensemble doesn't exist or the viewer can't see it (both redirect to
  * /ensembles, so the answer doesn't reveal which ensembles exist), when a GET used a URL other
  * than the canonical one, or when `adminOnly` is set and the viewer isn't an admin.
  */
 export async function loadEnsemblePage(
-  user: { id: string; role: string },
-  { id, method, pathname }: { id: string | undefined; method: string; pathname: string },
+  { locals, params, request, url }: PageRequest,
   { allowPending = false, adminOnly = false } = {},
 ) {
+  const user = locals.user!; // The middleware sends anyone signed out to /login.
+  const id = params.id;
   const ensemble = id ? await getEnsembleBySlugOrId(id) : null;
   const access = ensemble && (await getEnsembleAccess(user, ensemble.id, { allowPending }));
   if (!ensemble || !access) return { response: redirect("/ensembles") };
 
   const canonicalId = getEnsembleUrlId(ensemble);
-  if (method === "GET" && id !== canonicalId) {
+  if (request.method === "GET" && id !== canonicalId) {
     return {
-      response: redirect(pathname.replace(`/ensembles/${id}`, `/ensembles/${canonicalId}`), 301),
+      response: redirect(
+        url.pathname.replace(`/ensembles/${id}`, `/ensembles/${canonicalId}`),
+        301,
+      ),
     };
   }
   if (adminOnly && !access.isAdmin) {
     return { response: new Response("Unauthorized", { status: 403 }) };
   }
-  return { ensemble, canonicalId, ...access };
+  return { user, ensemble, canonicalId, ...access };
 }
 
 function redirect(location: string, status = 302) {

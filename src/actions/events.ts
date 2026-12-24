@@ -1,4 +1,4 @@
-import { defineAction, ActionError } from "astro:actions";
+import { defineAction } from "astro:actions";
 import { z } from "astro/zod";
 import { canManageEnsemble } from "@lib/permissions";
 import { EVENT_CATEGORIES } from "@lib/event-info";
@@ -23,9 +23,7 @@ import {
   addProgramSong,
   addProgramItem,
   removeProgramSong,
-  updateProgramSongNotes,
   updateProgramEntry,
-  reorderProgramSongs,
 } from "@lib/events";
 
 export const events = {
@@ -223,21 +221,6 @@ export const events = {
     },
   }),
 
-  updateProgramSongNotes: defineAction({
-    accept: "form",
-    input: z.object({
-      ensembleId: z.string(),
-      programEntryId: z.string(),
-      notes: z.string(),
-    }),
-    handler: async ({ ensembleId, programEntryId, notes }, context) => {
-      const user = requireUser(context);
-      await assertEnsembleAdmin(ensembleId, user);
-      await assertInEnsemble("programEntry", programEntryId, ensembleId);
-      await updateProgramSongNotes(programEntryId, notes);
-    },
-  }),
-
   updateProgramEntry: defineAction({
     accept: "form",
     input: z.object({
@@ -253,27 +236,6 @@ export const events = {
       await assertEnsembleAdmin(ensembleId, user);
       await assertInEnsemble("programEntry", programEntryId, ensembleId);
       await updateProgramEntry(programEntryId, { label, notes, length: length ?? null, sortOrder });
-    },
-  }),
-
-  reorderProgramSongs: defineAction({
-    accept: "form",
-    input: z.object({
-      ensembleId: z.string(),
-      eventId: z.string(),
-      orderedEntryIds: z.string(), // JSON array of entry IDs in order
-    }),
-    handler: async ({ ensembleId, eventId, orderedEntryIds }, context) => {
-      const user = requireUser(context);
-      await assertEnsembleAdmin(ensembleId, user);
-      await assertInEnsemble("event", eventId, ensembleId);
-      let ids: string[];
-      try {
-        ids = JSON.parse(orderedEntryIds);
-      } catch {
-        throw new ActionError({ code: "BAD_REQUEST", message: "Invalid order data." });
-      }
-      await reorderProgramSongs(eventId, ids);
     },
   }),
 

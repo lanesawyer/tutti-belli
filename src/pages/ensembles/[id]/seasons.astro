@@ -2,7 +2,6 @@
 import { actionMessage, rejectedForm } from "@lib/action-result";
 import {
   Button,
-  Buttons,
   Checkbox,
   Column,
   Columns,
@@ -18,20 +17,15 @@ import {
 import { formatZonedDate } from "@lib/timezone";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
+import RowActions from "@components/RowActions.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
 import { getActiveEnsembleMembers, loadEnsemblePage } from "@lib/ensemble";
 import { getEnsembleSeasons, getSeasonMembershipsWithUsers } from "@lib/seasons";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(user, {
-  id: Astro.params.id,
-  method: Astro.request.method,
-  pathname: Astro.url.pathname,
-});
+const page = await loadEnsemblePage(Astro);
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { ensemble, isAdmin } = page;
 
 const rejected = isAdmin
   ? await rejectedForm(Astro, {
@@ -63,15 +57,7 @@ const membershipsBySeasonId = seasonMemberships.reduce(
 );
 ---
 
-<EnsemblePageLayout
-  title={`Seasons - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
-  pageTitle="Seasons"
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
->
+<EnsemblePageLayout {page} pageTitle="Seasons" {message} {messageType}>
   {isAdmin && (
     <Button slot="action" color="primary" data-modal-open="create-modal">
       <Icon icon="fa-plus" />
@@ -116,41 +102,28 @@ const membershipsBySeasonId = seasonMemberships.reduce(
               </td>
               {isAdmin && (
                 <td>
-                  <Buttons size="small">
+                  <div class="is-flex" style="gap: 0.75rem;">
                     <Button
-                      color="info"
+                      size="small"
                       class="manage-members-btn"
+                      title="Manage members"
                       aria-label={`Manage members of ${season.name}`}
                       data-season-id={season.id}
-                      data-season-name={season.name}
                     >
                       <Icon icon="fa-users" />
                     </Button>
-                    <Button
-                      color="warning"
-                      aria-label={`Edit ${season.name}`}
-                      data-modal-open="edit-modal"
-                      data-fill-form="editForm"
-                      data-fields={JSON.stringify({
-                        seasonId: [season.id],
+                    <RowActions
+                      name={season.name}
+                      idField="seasonId"
+                      id={season.id}
+                      edit={{
                         name: [season.name],
                         startDate: [season.startDate?.toISOString().slice(0, 10) ?? ""],
                         endDate: [season.endDate?.toISOString().slice(0, 10) ?? ""],
                         setActive: season.isActive === 1 ? ["on"] : [],
-                      })}
-                    >
-                      <Icon icon="fa-edit" />
-                    </Button>
-                    <Button
-                      color="danger"
-                      aria-label={`Delete ${season.name}`}
-                      data-modal-open="delete-modal"
-                      data-fill-form="deleteForm"
-                      data-fields={JSON.stringify({ seasonId: [season.id], name: [season.name] })}
-                    >
-                      <Icon icon="fa-trash" />
-                    </Button>
-                  </Buttons>
+                      }}
+                    />
+                  </div>
                 </td>
               )}
             </tr>

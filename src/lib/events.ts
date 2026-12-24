@@ -19,7 +19,6 @@ import {
   SeasonSong,
   Group,
   GroupMembership,
-  runBatch,
 } from "@db";
 import { randomCode } from "./codes";
 import { UserError } from "./errors";
@@ -487,13 +486,6 @@ export async function addProgramItem(
   });
 }
 
-export async function updateProgramSongNotes(programEntryId: string, notes: string) {
-  await db
-    .update(EventProgram)
-    .set({ notes: notes.trim() || null })
-    .where(eq(EventProgram.id, programEntryId));
-}
-
 export async function updateProgramEntry(
   programEntryId: string,
   params: { label?: string; notes?: string; length?: number | null; sortOrder?: number },
@@ -504,17 +496,6 @@ export async function updateProgramEntry(
   if ("length" in params) updates.length = params.length ?? null;
   if ("sortOrder" in params) updates.sortOrder = params.sortOrder;
   await db.update(EventProgram).set(updates).where(eq(EventProgram.id, programEntryId));
-}
-
-export async function reorderProgramSongs(eventId: string, orderedEntryIds: string[]) {
-  await runBatch(
-    orderedEntryIds.map((id, index) =>
-      db
-        .update(EventProgram)
-        .set({ sortOrder: index + 1 })
-        .where(and(eq(EventProgram.id, id), eq(EventProgram.eventId, eventId))),
-    ),
-  );
 }
 
 export async function removeProgramSong(programEntryId: string) {
