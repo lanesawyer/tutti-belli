@@ -63,34 +63,6 @@ export const profile = {
     },
   }),
 
-  updateName: defineAction({
-    accept: "form",
-    input: z.object({
-      name: z.string(),
-    }),
-    handler: async ({ name }, context) => {
-      const user = requireUser(context);
-      const result = await updateName(user.id, name);
-      if (result.type === "error") {
-        throw new ActionError({ code: "BAD_REQUEST", message: result.message });
-      }
-    },
-  }),
-
-  updatePhone: defineAction({
-    accept: "form",
-    input: z.object({
-      phone: z.string().nullable(),
-    }),
-    handler: async ({ phone }, context) => {
-      const user = requireUser(context);
-      const result = await updatePhone(user.id, phone ?? undefined);
-      if (result.type === "error") {
-        throw new ActionError({ code: "BAD_REQUEST", message: result.message });
-      }
-    },
-  }),
-
   updateInfo: defineAction({
     accept: "form",
     input: z.object({
@@ -117,26 +89,6 @@ export const profile = {
       );
       if (avatarResult.type === "error") {
         throw new ActionError({ code: "BAD_REQUEST", message: avatarResult.message });
-      }
-    },
-  }),
-
-  updateAvatar: defineAction({
-    accept: "form",
-    input: z.object({
-      avatar: z.instanceof(File).optional(),
-      removeAvatar: z.coerce.boolean().optional(),
-    }),
-    handler: async ({ avatar, removeAvatar }, context) => {
-      const user = requireUser(context);
-      const result = await updateAvatar(
-        user.id,
-        user.avatarUrl,
-        avatar ?? new File([], ""),
-        removeAvatar ?? false,
-      );
-      if (result.type === "error") {
-        throw new ActionError({ code: "BAD_REQUEST", message: result.message });
       }
     },
   }),

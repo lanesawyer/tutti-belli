@@ -26,15 +26,9 @@ import {
 import { getSiteAdminIds } from "@lib/admin";
 import { isSiteAdmin } from "@lib/permissions";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(
-  user,
-  { id: Astro.params.id, method: Astro.request.method, pathname: Astro.url.pathname },
-  { adminOnly: true },
-);
+const page = await loadEnsemblePage(Astro, { adminOnly: true });
 if (page.response) return page.response;
-const { ensemble, canonicalId } = page;
+const { user, ensemble, canonicalId } = page;
 
 // Site admins can view the site as any member who isn't also a site admin.
 const viewAsBlocked = isSiteAdmin(user) ? await getSiteAdminIds() : null;
@@ -80,14 +74,11 @@ const members = membersData;
 ---
 
 <EnsemblePageLayout
-  title={`Manage Members - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle="Manage Members"
   pageSubtitle={`Total Members: ${members.length}`}
-  message={message}
-  messageType={messageType}
-  isAdmin
+  {message}
+  {messageType}
 >
   <Buttons slot="action">
     {canAddMembers && (

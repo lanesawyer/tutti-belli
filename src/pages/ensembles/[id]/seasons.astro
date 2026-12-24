@@ -23,15 +23,9 @@ import { actions } from "astro:actions";
 import { getActiveEnsembleMembers, loadEnsemblePage } from "@lib/ensemble";
 import { getEnsembleSeasons, getSeasonMembershipsWithUsers } from "@lib/seasons";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(user, {
-  id: Astro.params.id,
-  method: Astro.request.method,
-  pathname: Astro.url.pathname,
-});
+const page = await loadEnsemblePage(Astro);
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { ensemble, isAdmin } = page;
 
 const rejected = isAdmin
   ? await rejectedForm(Astro, {
@@ -56,15 +50,7 @@ const seasonMemberships = await getSeasonMembershipsWithUsers(ensemble.id);
 const membershipsBySeasonId = Object.groupBy(seasonMemberships, (m) => m.seasonId);
 ---
 
-<EnsemblePageLayout
-  title={`Seasons - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
-  pageTitle="Seasons"
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
->
+<EnsemblePageLayout {page} pageTitle="Seasons" {message} {messageType}>
   {isAdmin && (
     <Button slot="action" color="primary" data-modal-open="create-modal">
       <Icon icon="fa-plus" />

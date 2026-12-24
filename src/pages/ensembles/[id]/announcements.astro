@@ -10,15 +10,9 @@ import { actionMessage, rejectedForm } from "@lib/action-result";
 import { loadEnsemblePage } from "@lib/ensemble";
 import { getEnsembleAnnouncements } from "@lib/announcements";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(user, {
-  id: Astro.params.id,
-  method: Astro.request.method,
-  pathname: Astro.url.pathname,
-});
+const page = await loadEnsemblePage(Astro);
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { ensemble, isAdmin } = page;
 
 const rejected = isAdmin
   ? await rejectedForm(Astro, {
@@ -39,15 +33,7 @@ const { message, messageType } = actionMessage(
 const announcements = await getEnsembleAnnouncements(ensemble.id);
 ---
 
-<EnsemblePageLayout
-  title={`Announcements - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
-  pageTitle="Announcements"
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
->
+<EnsemblePageLayout {page} pageTitle="Announcements" {message} {messageType}>
   {isAdmin && (
     <Button
       slot="action"

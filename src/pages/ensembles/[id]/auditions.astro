@@ -28,14 +28,9 @@ import {
 } from "@lib/auditions";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
 
-const user = Astro.locals.user!;
-const page = await loadEnsemblePage(user, {
-  id: Astro.params.id,
-  method: Astro.request.method,
-  pathname: Astro.url.pathname,
-});
+const page = await loadEnsemblePage(Astro);
 if (page.response) return page.response;
-const { ensemble, canonicalId, membership, isAdmin } = page;
+const { user, ensemble, canonicalId, membership, isAdmin } = page;
 const canSignUp = membership?.status === "active";
 
 const timeZone = ensemble.timezone;
@@ -91,14 +86,11 @@ function whenLabel(instant: Date) {
 ---
 
 <EnsemblePageLayout
-  title={`Auditions - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle="Auditions"
   pageSubtitle="Solos and other parts you can try out for"
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
+  {message}
+  {messageType}
 >
   {isAdmin && (
     <details class="mb-5" open={auditions.length === 0 || !!preselectedSongId}>

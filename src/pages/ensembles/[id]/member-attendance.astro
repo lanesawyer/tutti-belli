@@ -6,13 +6,7 @@ import { loadEnsemblePage } from "@lib/ensemble";
 import { getMemberAttendanceStats } from "@lib/member-attendance";
 import { getEnsembleSeasons } from "@lib/seasons";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(
-  user,
-  { id: Astro.params.id, method: Astro.request.method, pathname: Astro.url.pathname },
-  { adminOnly: true },
-);
+const page = await loadEnsemblePage(Astro, { adminOnly: true });
 if (page.response) return page.response;
 const { ensemble, canonicalId } = page;
 
@@ -26,13 +20,10 @@ const selectedSeason = seasons.find((s) => s.id === seasonId);
 ---
 
 <EnsemblePageLayout
-  title={`Member Attendance - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle="Member Attendance"
   pageSubtitle={selectedSeason ? `Season: ${selectedSeason.name}` : "All time"}
   extraBreadcrumbs={[["Members", `/ensembles/${canonicalId}/members`]]}
-  isAdmin
 >
   <Fragment slot="action">
     {seasons.length > 0 && (

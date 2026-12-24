@@ -266,3 +266,25 @@ test("the type of an event can be changed", async ({ page }) => {
     await expect(details.getByText(to, { exact: true })).toBeVisible();
   }
 });
+
+test("a member answers an invitation on the event page, changes it and takes it back", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ storageState: "tests/e2e/.auth/user.json" });
+  const page = await context.newPage();
+  await page.goto("/ensembles/chamber-orchestra/events");
+  await page.getByRole("link", { name: /Spring Concert/ }).click();
+  await expect(page.locator("#event-details")).toBeVisible();
+
+  // An earlier run may have stopped halfway.
+  const remove = page.getByRole("button", { name: "Remove RSVP" });
+  if (await remove.isVisible()) await remove.click();
+
+  await page.getByRole("button", { name: "Yes, I'll attend" }).click();
+  await expect(page.getByText("You're planning to attend!")).toBeVisible();
+  await page.getByRole("button", { name: "Change to Not Attending" }).click();
+  await expect(page.getByText("You've marked yourself as not attending.")).toBeVisible();
+  await remove.click();
+  await expect(page.getByText("Will you attend this event?")).toBeVisible();
+  await context.close();
+});
