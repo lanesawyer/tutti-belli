@@ -316,9 +316,13 @@ export const matrix: Record<string, MatrixEntry> = {
   },
   "events.edit": {
     access: "ensembleAdmin",
-    fields: (w) => ({ ...eventFields(w), eventId: w.a.event.id }),
+    fields: (w) => ({ ...eventFields(w), eventId: w.a.event.id, category: "sectional" }),
     foreign: { eventId: (w) => w.b.event.id, groupId: (w) => w.b.group.id },
-    verify: async (w) => expect((await find(Event, w.a.event.id))?.title).toBe("Dress rehearsal"),
+    verify: async (w) =>
+      expect(await find(Event, w.a.event.id)).toMatchObject({
+        title: "Dress rehearsal",
+        category: "sectional",
+      }),
   },
   "events.checkIn": {
     access: "member",
