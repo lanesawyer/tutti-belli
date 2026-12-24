@@ -41,7 +41,7 @@ if (!event) {
   return new Response(null, { status: 404 });
 }
 
-const { canCheckIn, isTooEarly, isTooLate } = checkInWindow(event, ensemble);
+const { canCheckIn, isTooEarly } = checkInWindow(event, ensemble);
 
 const rejected = isAdmin
   ? await rejectedForm(Astro, {
@@ -153,7 +153,6 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
         isUserCheckedIn={isUserCheckedIn}
         canCheckIn={canCheckIn}
         isTooEarly={isTooEarly}
-        isTooLate={isTooLate}
         checkInStartMinutes={ensemble.checkInStartMinutes}
         checkInEndMinutes={ensemble.checkInEndMinutes}
         checkInUrl={checkInUrl}
