@@ -173,6 +173,8 @@ const endMs = startMs + durationMinutes * 60 * 1000;
     min-width: 2rem;
     overflow: hidden;
     background: var(--bulma-primary-80);
+    /* The backgrounds are light in dark mode too, so the text can't follow the theme. */
+    color: #1a1a1a;
     border-radius: 2px;
     padding: 0 4px;
     cursor: default;
