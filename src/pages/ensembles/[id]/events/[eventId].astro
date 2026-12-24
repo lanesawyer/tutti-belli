@@ -44,7 +44,7 @@ const isMember = membership?.status === "active";
 
 const event = await getEvent(ensemble.id, Astro.params.eventId!);
 if (!event) {
-  return Astro.redirect(`/ensembles/${canonicalId}/events`);
+  return new Response(null, { status: 404 });
 }
 
 const { canCheckIn, isTooEarly, isTooLate } = checkInWindow(event, ensemble);

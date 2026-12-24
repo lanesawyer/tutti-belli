@@ -106,7 +106,7 @@ const zone = timeZone.replaceAll("_", " ");
 </div>
 
 <script>
-  // Half a date and time is an error on the server, which would lose everything typed in the form.
+  // Half a date and time is an error on the server. Say so before the form is sent.
   document.addEventListener("input", (event) => {
     const fields = (event.target as Element).closest("[data-audition-fields]");
     if (!fields) return;

@@ -49,13 +49,21 @@ export function installFillFormHandler(doc: Document) {
 }
 
 /**
- * Opens a rejected form again as it was sent, from the `data-rejected-form="<form id>"` and
- * `data-fields` of the `FormError` in its dialog.
+ * Fills a rejected form in again as it was sent, from the `data-rejected-form="<form id>"` and
+ * `data-fields` of its `FormError`, and opens the dialog or `<details>` it is in.
  */
 export function reopenRejectedForm() {
   const rejected = document.querySelector<HTMLElement>("[data-rejected-form]");
   const form = formById(rejected?.dataset.rejectedForm);
   if (!rejected || !form) return;
   fillForm(form, JSON.parse(rejected.dataset.fields || "{}"));
-  form.closest(".modal")?.classList.add("is-active");
+  const modal = form.closest(".modal");
+  if (modal) {
+    modal.classList.add("is-active");
+    return;
+  }
+  const details = form.closest("details");
+  if (details) details.open = true;
+  // The form may be far down the page, where nobody would see that it was rejected.
+  rejected.scrollIntoView({ block: "center" });
 }

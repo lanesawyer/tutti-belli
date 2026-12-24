@@ -47,9 +47,13 @@ const userEnsembles = await getUserEnsembles(user.id);
               </Subtitle>
             )}
             <Tags class="mt-2">
-              <Tag color={ensemble.role === "admin" ? "warning" : "info"}>
-                {ensemble.role === "admin" ? "Ensemble Admin" : "Member"}
-              </Tag>
+              {ensemble.status === "pending" ? (
+                <Tag>Pending Approval</Tag>
+              ) : (
+                <Tag color={ensemble.role === "admin" ? "warning" : "info"}>
+                  {ensemble.role === "admin" ? "Ensemble Admin" : "Member"}
+                </Tag>
+              )}
             </Tags>
             <a
               slot="footer"
