@@ -1,7 +1,6 @@
 ---
 import {
   Button,
-  Buttons,
   Icon,
   Notification,
   Subtitle,
@@ -13,6 +12,7 @@ import {
 } from "astro-bulma";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
+import RowActions from "@components/RowActions.astro";
 import TaskCompletions from "@containers/TaskCompletions.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
@@ -24,15 +24,9 @@ import {
 } from "@lib/ensemble";
 import { getEnsembleTasks, getTaskCompletionsForEnsemble } from "@lib/tasks";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(
-  user,
-  { id: Astro.params.id, method: Astro.request.method, pathname: Astro.url.pathname },
-  { adminOnly: true },
-);
+const page = await loadEnsemblePage(Astro, { adminOnly: true });
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { ensemble, canonicalId } = page;
 
 const rejected = await rejectedForm(Astro, {
   createForm: actions.tasks.createTask,
@@ -68,13 +62,11 @@ const nextSortOrder =
 
 <EnsemblePageLayout
   title={`Tasks - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle="Season Tasks"
   pageSubtitle={currentSeason ? `Tasks for ${currentSeason.name}` : "No active season"}
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
+  {message}
+  {messageType}
 >
   {currentSeason && (
     <Button slot="action" color="primary" data-modal-open="create-modal">
@@ -132,31 +124,16 @@ const nextSortOrder =
                   </Tag>
                 </td>
                 <td>
-                  <Buttons size="small">
-                    <Button
-                      color="info"
-                      aria-label={`Edit ${task.title}`}
-                      data-modal-open="edit-modal"
-                      data-fill-form="editForm"
-                      data-fields={JSON.stringify({
-                        taskId: [task.id],
-                        title: [task.title],
-                        description: [task.description ?? ""],
-                        sortOrder: [String(task.sortOrder)],
-                      })}
-                    >
-                      <Icon icon="fa-edit" />
-                    </Button>
-                    <Button
-                      color="danger"
-                      aria-label={`Delete ${task.title}`}
-                      data-modal-open="delete-modal"
-                      data-fill-form="deleteForm"
-                      data-fields={JSON.stringify({ taskId: [task.id], name: [task.title] })}
-                    >
-                      <Icon icon="fa-trash" />
-                    </Button>
-                  </Buttons>
+                  <RowActions
+                    name={task.title}
+                    idField="taskId"
+                    id={task.id}
+                    edit={{
+                      title: [task.title],
+                      description: [task.description ?? ""],
+                      sortOrder: [String(task.sortOrder)],
+                    }}
+                  />
                 </td>
               </tr>
             );

@@ -1,33 +1,18 @@
 ---
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
+import RowActions from "@components/RowActions.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
-import {
-  Button,
-  Buttons,
-  Checkbox,
-  Icon,
-  Notification,
-  Table,
-  Tag,
-  Textarea,
-  TextInput,
-} from "astro-bulma";
+import { Button, Checkbox, Icon, Notification, Table, Tag, Textarea, TextInput } from "astro-bulma";
 import { formatZonedDate } from "@lib/timezone";
 import { actions } from "astro:actions";
 import { actionMessage, rejectedForm } from "@lib/action-result";
 import { loadEnsemblePage } from "@lib/ensemble";
 import { getEnsembleAnnouncements } from "@lib/announcements";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(user, {
-  id: Astro.params.id,
-  method: Astro.request.method,
-  pathname: Astro.url.pathname,
-});
+const page = await loadEnsemblePage(Astro);
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { ensemble, isAdmin } = page;
 
 const rejected = isAdmin
   ? await rejectedForm(Astro, {
@@ -48,15 +33,7 @@ const { message, messageType } = actionMessage(
 const announcements = await getEnsembleAnnouncements(ensemble.id);
 ---
 
-<EnsemblePageLayout
-  title={`Announcements - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
-  pageTitle="Announcements"
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
->
+<EnsemblePageLayout {page} pageTitle="Announcements" {message} {messageType}>
   {isAdmin && (
     <Button
       slot="action"
@@ -107,33 +84,12 @@ const announcements = await getEnsembleAnnouncements(ensemble.id);
             </td>
             {isAdmin && (
               <td>
-                <Buttons size="small">
-                  <Button
-                    color="warning"
-                    aria-label={`Edit ${announcement.title}`}
-                    data-modal-open="edit-modal"
-                    data-fill-form="editForm"
-                    data-fields={JSON.stringify({
-                      announcementId: [announcement.id],
-                      title: [announcement.title],
-                      content: [announcement.content],
-                    })}
-                  >
-                    <Icon icon="fa-edit" />
-                  </Button>
-                  <Button
-                    color="danger"
-                    aria-label={`Delete ${announcement.title}`}
-                    data-modal-open="delete-modal"
-                    data-fill-form="deleteForm"
-                    data-fields={JSON.stringify({
-                      announcementId: [announcement.id],
-                      name: [announcement.title],
-                    })}
-                  >
-                    <Icon icon="fa-trash" />
-                  </Button>
-                </Buttons>
+                <RowActions
+                  name={announcement.title}
+                  idField="announcementId"
+                  id={announcement.id}
+                  edit={{ title: [announcement.title], content: [announcement.content] }}
+                />
               </td>
             )}
           </tr>

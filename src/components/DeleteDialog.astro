@@ -1,15 +1,12 @@
 ---
 /**
- * Asks before deleting a row of a list. The row's button fills it in, with the record's ID and its
- * name to show: `data-fill-form="deleteForm"` and
- * `data-fields={JSON.stringify({ partId: [part.id], name: [part.name] })}`. The slot is for
- * anything else to know before deleting.
+ * Asks before deleting a row of a list. The row's `RowActions` opens it and fills in the record's ID
+ * and its name to show. The slot is for anything else to know before deleting.
  */
 import type { HTMLAttributes } from "astro/types";
 import FormDialog from "@components/FormDialog.astro";
 
 interface Props {
-  id?: string;
   title: string;
   action: HTMLAttributes<"form">["action"];
   ensembleId: string;
@@ -17,11 +14,11 @@ interface Props {
   idField: string;
 }
 
-const { id = "delete-modal", title, action, ensembleId, idField } = Astro.props;
+const { title, action, ensembleId, idField } = Astro.props;
 ---
 
 <FormDialog
-  {id}
+  id="delete-modal"
   {title}
   formId="deleteForm"
   {action}

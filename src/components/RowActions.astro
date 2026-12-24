@@ -1,0 +1,45 @@
+---
+/**
+ * The edit and delete buttons of a row in a list. Edit opens `edit-modal` and fills in its
+ * `editForm`, delete opens the page's `DeleteDialog`. Leave out `edit` for a row that can only be
+ * deleted. Other buttons go before it, without a color, so that edit is always the blue one.
+ */
+import { Button, Buttons, Icon } from "astro-bulma";
+
+interface Props {
+  /** What the row is about, for the labels and the question before deleting */
+  name: string;
+  /** The actions' field for the record's ID, such as `partId` */
+  idField: string;
+  id: string;
+  /** What to fill the edit form in with, by field name. The ID is added. */
+  edit?: Record<string, string[]>;
+}
+
+const { name, idField, id, edit } = Astro.props;
+---
+
+<Buttons size="small" class="is-flex-wrap-nowrap">
+  {edit && (
+    <Button
+      color="info"
+      title="Edit"
+      aria-label={`Edit ${name}`}
+      data-modal-open="edit-modal"
+      data-fill-form="editForm"
+      data-fields={JSON.stringify({ [idField]: [id], ...edit })}
+    >
+      <Icon icon="fa-edit" />
+    </Button>
+  )}
+  <Button
+    color="danger"
+    title="Delete"
+    aria-label={`Delete ${name}`}
+    data-modal-open="delete-modal"
+    data-fill-form="deleteForm"
+    data-fields={JSON.stringify({ [idField]: [id], name: [name] })}
+  >
+    <Icon icon="fa-trash" />
+  </Button>
+</Buttons>
