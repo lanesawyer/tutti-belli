@@ -1,5 +1,17 @@
 ---
-import { Box, Button, Buttons, Icon, Notification, Select, Table, TextInput } from "astro-bulma";
+import {
+  Box,
+  Button,
+  Buttons,
+  Control,
+  CopyButton,
+  Field,
+  Icon,
+  Notification,
+  Select,
+  Table,
+  TextInput,
+} from "astro-bulma";
 import FormDialog from "@components/FormDialog.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
@@ -115,21 +127,21 @@ const members = membersData;
               : " Send them this link"}{" "}
             (valid for 7 days):
           </p>
-          <div class="field has-addons">
-            <div class="control is-expanded">
-              <input
-                id="set-password-url"
-                class="input is-small"
+          <Field addons>
+            <Control expanded>
+              <TextInput
+                name="setPasswordUrl"
+                aria-label="Link to set a password"
+                size="small"
                 readonly
                 value={addResult.data.setPasswordUrl}
+                standalone
               />
-            </div>
-            <div class="control">
-              <Button size="small" id="copy-set-password-url">
-                Copy
-              </Button>
-            </div>
-          </div>
+            </Control>
+            <Control>
+              <CopyButton value={addResult.data.setPasswordUrl} size="small" />
+            </Control>
+          </Field>
         </div>
       )}
     </Notification>
@@ -260,14 +272,4 @@ const members = membersData;
       </p>
     </FormDialog>
   )}
-
-  <script>
-    document.addEventListener("astro:page-load", () => {
-      document.getElementById("copy-set-password-url")?.addEventListener("click", (event) => {
-        const input = document.getElementById("set-password-url") as HTMLInputElement;
-        navigator.clipboard.writeText(input.value);
-        (event.currentTarget as HTMLElement).textContent = "Copied";
-      });
-    });
-  </script>
 </EnsemblePageLayout>

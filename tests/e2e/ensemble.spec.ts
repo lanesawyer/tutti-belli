@@ -174,3 +174,22 @@ test("the navbar menus open from the keyboard", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(navbar.getByRole("button", { name: "Logout" })).toBeFocused();
 });
+
+test("an invite link can be copied", async ({ page }) => {
+  await page.goto("/ensembles/chamber-orchestra");
+  const link = page.getByLabel("Invite link", { exact: true }).first();
+  const url = await link.inputValue();
+  expect(url).toContain("/invite/join?code=");
+
+  // Stands in for the clipboard, which tests can't read in every browser.
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async (text) => {
+      document.body.dataset.copied = text;
+    };
+  });
+  const copy = page.getByRole("button", { name: "Copy invite link" }).first();
+  await copy.click();
+  await expect(copy).toHaveText("Copied", { useInnerText: true });
+  await expect(page.locator("body")).toHaveAttribute("data-copied", url);
+  await expect(copy).toHaveText("Copy", { useInnerText: true });
+});

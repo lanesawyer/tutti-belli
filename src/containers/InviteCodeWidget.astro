@@ -3,7 +3,19 @@ import { getEnsembleInvites } from "@lib/ensemble";
 import { siteLink } from "@lib/site-url";
 import { formatZonedDate } from "@lib/timezone";
 import { actions } from "astro:actions";
-import { Box, Button, Content, Icon, IconText, Notification, TextInput, Title } from "astro-bulma";
+import {
+  Box,
+  Button,
+  Content,
+  Control,
+  CopyButton,
+  Field,
+  Icon,
+  IconText,
+  Notification,
+  TextInput,
+  Title,
+} from "astro-bulma";
 
 interface Props {
   ensembleId: string;
@@ -38,11 +50,11 @@ const invites = await getEnsembleInvites(ensembleId);
         return (
           <Box class="p-3 mb-2">
             <div class="is-flex is-flex-direction-column">
-              <div class="field has-addons mb-2">
-                <div class="control is-expanded">
+              <Field addons class="mb-2">
+                <Control expanded>
                   <TextInput
                     name={`invite-url-${invite.id}`}
-                    id={`invite-${invite.id}`}
+                    aria-label="Invite link"
                     type="text"
                     value={inviteUrl}
                     class="is-family-monospace"
@@ -50,20 +62,16 @@ const invites = await getEnsembleInvites(ensembleId);
                     readonly
                     standalone
                   />
-                </div>
-                <div class="control">
-                  <Button
-                    type="button"
+                </Control>
+                <Control>
+                  <CopyButton
+                    value={inviteUrl}
                     color="info"
                     size="small"
-                    class="copy-invite-btn"
-                    data-invite-id={invite.id}
-                  >
-                    <Icon icon="fa-copy" />
-                    <span>Copy</span>
-                  </Button>
-                </div>
-              </div>
+                    aria-label="Copy invite link"
+                  />
+                </Control>
+              </Field>
               <small class="has-text-grey mb-2">
                 Created {formatZonedDate(invite.createdAt, timeZone)}
               </small>
@@ -91,31 +99,3 @@ const invites = await getEnsembleInvites(ensembleId);
     </Notification>
   )}
 </Box>
-
-<script>
-  document.addEventListener("astro:page-load", () => {
-    document.querySelectorAll(".copy-invite-btn").forEach((btn) => {
-      btn.addEventListener("click", function (this: HTMLButtonElement) {
-        const inviteId = this.getAttribute("data-invite-id");
-        const input = document.getElementById(`invite-${inviteId}`);
-
-        if (input instanceof HTMLInputElement) {
-          input.select();
-          navigator.clipboard.writeText(input.value).then(() => {
-            const originalHTML = this.innerHTML;
-            this.innerHTML =
-              '<span class="icon"><i class="fas fa-check"></i></span><span>Copied!</span>';
-            this.classList.add("is-success");
-            this.classList.remove("is-info");
-
-            setTimeout(() => {
-              this.innerHTML = originalHTML;
-              this.classList.remove("is-success");
-              this.classList.add("is-info");
-            }, 2000);
-          });
-        }
-      });
-    });
-  });
-</script>
