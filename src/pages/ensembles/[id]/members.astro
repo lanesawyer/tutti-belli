@@ -1,5 +1,15 @@
 ---
-import { Box, Button, Buttons, Icon, Notification, Select, Table, TextInput } from "astro-bulma";
+import {
+  Box,
+  Button,
+  Buttons,
+  CopyButton,
+  Icon,
+  Notification,
+  Select,
+  Table,
+  TextInput,
+} from "astro-bulma";
 import FormDialog from "@components/FormDialog.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
@@ -117,17 +127,17 @@ const members = membersData;
           </p>
           <div class="field has-addons">
             <div class="control is-expanded">
-              <input
-                id="set-password-url"
-                class="input is-small"
+              <TextInput
+                name="setPasswordUrl"
+                aria-label="Link to set a password"
+                size="small"
                 readonly
                 value={addResult.data.setPasswordUrl}
+                standalone
               />
             </div>
             <div class="control">
-              <Button size="small" id="copy-set-password-url">
-                Copy
-              </Button>
+              <CopyButton value={addResult.data.setPasswordUrl} size="small" />
             </div>
           </div>
         </div>
@@ -260,14 +270,4 @@ const members = membersData;
       </p>
     </FormDialog>
   )}
-
-  <script>
-    document.addEventListener("astro:page-load", () => {
-      document.getElementById("copy-set-password-url")?.addEventListener("click", (event) => {
-        const input = document.getElementById("set-password-url") as HTMLInputElement;
-        navigator.clipboard.writeText(input.value);
-        (event.currentTarget as HTMLElement).textContent = "Copied";
-      });
-    });
-  </script>
 </EnsemblePageLayout>
