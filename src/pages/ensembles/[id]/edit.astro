@@ -6,12 +6,14 @@ import {
   Column,
   Columns,
   Content,
+  Control,
+  Field,
   FileInput,
   Icon,
   Image,
   Select,
-  TextInput,
   Textarea,
+  TextInput,
   Title,
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
@@ -64,11 +66,8 @@ const { message, messageType } = actionMessage(
         <form method="POST" enctype="multipart/form-data" action={actions.ensembles.update}>
           <input type="hidden" name="ensembleId" value={ensemble.id} />
           <TextInput name="name" label="Ensemble Name" value={ensemble.name} required />
-          <div class="field">
-            <label class="label" for="slug">
-              URL Slug
-            </label>
-            <div class="control">
+          <Field label="URL Slug" for="slug">
+            <Control>
               <TextInput
                 name="slug"
                 id="slug"
@@ -76,12 +75,12 @@ const { message, messageType } = actionMessage(
                 placeholder="my-ensemble-name"
                 standalone
               />
-            </div>
+            </Control>
             <p class="help">
               Used in URLs: <code>/ensembles/{ensemble.slug || ensemble.id}</code>. Lowercase
               letters, numbers, and hyphens only. Leave blank to use the ID.
             </p>
-          </div>
+          </Field>
 
           <Textarea
             id="description"
@@ -114,8 +113,7 @@ const { message, messageType } = actionMessage(
             help="Paste a Discord webhook URL to enable posting announcements to a channel"
           />
 
-          <div class="field">
-            <label class="label">Links</label>
+          <Field label="Links">
             <p class="help mb-3">
               Add arbitrary links (e.g. sheet music, website, calendar) shown on the ensemble page
             </p>
@@ -123,8 +121,8 @@ const { message, messageType } = actionMessage(
             {ensembleLinks.length > 0 && (
               <div class="mb-3">
                 {ensembleLinks.map((link) => (
-                  <div class="field has-addons mb-2">
-                    <div class="control is-expanded">
+                  <Field addons class="mb-2">
+                    <Control expanded>
                       <TextInput
                         name="_link-display"
                         type="text"
@@ -133,8 +131,8 @@ const { message, messageType } = actionMessage(
                         readonly
                         standalone
                       />
-                    </div>
-                    <div class="control">
+                    </Control>
+                    <Control>
                       <Button
                         type="submit"
                         form={`delete-link-${link.id}`}
@@ -145,14 +143,14 @@ const { message, messageType } = actionMessage(
                       >
                         <Icon icon="fa-times" />
                       </Button>
-                    </div>
-                  </div>
+                    </Control>
+                  </Field>
                 ))}
               </div>
             )}
 
-            <div class="field is-grouped">
-              <div class="control" style="flex: 0 0 10rem;">
+            <Field grouped>
+              <Control style="flex: 0 0 10rem;">
                 <TextInput
                   name="label"
                   type="text"
@@ -161,8 +159,8 @@ const { message, messageType } = actionMessage(
                   maxlength="50"
                   standalone
                 />
-              </div>
-              <div class="control is-expanded">
+              </Control>
+              <Control expanded>
                 <TextInput
                   name="url"
                   type="url"
@@ -170,15 +168,15 @@ const { message, messageType } = actionMessage(
                   placeholder="https://..."
                   standalone
                 />
-              </div>
-              <div class="control">
+              </Control>
+              <Control>
                 <Button type="submit" form="add-link-form" color="link" light>
                   <Icon icon="fa-plus" />
                   <span>Add</span>
                 </Button>
-              </div>
-            </div>
-          </div>
+              </Control>
+            </Field>
+          </Field>
 
           <Textarea
             id="codeOfConduct"
@@ -190,8 +188,7 @@ const { message, messageType } = actionMessage(
             help="New members will be required to read and agree to this code of conduct before joining"
           />
 
-          <div class="field">
-            <label class="label">Ensemble Image</label>
+          <Field label="Ensemble Image">
             {ensemble.imageUrl && (
               <div class="mb-3">
                 <p class="mb-2 has-text-weight-semibold">Current Image:</p>
@@ -216,7 +213,7 @@ const { message, messageType } = actionMessage(
               ctaLabel={ensemble.imageUrl ? "Replace image…" : "Choose an image…"}
               help="Maximum file size: 5MB. Supported formats: JPG, PNG, GIF, WebP"
             />
-          </div>
+          </Field>
 
           <Select
             name="timezone"
@@ -231,8 +228,7 @@ const { message, messageType } = actionMessage(
             ))}
           </Select>
 
-          <div class="field">
-            <label class="label">Check-in Window Settings</label>
+          <Field label="Check-in Window Settings">
             <p class="help mb-3">Configure when members can check in for rehearsals</p>
 
             <Columns>
@@ -261,21 +257,21 @@ const { message, messageType } = actionMessage(
                 />
               </Column>
             </Columns>
-          </div>
+          </Field>
 
-          <div class="field is-grouped">
-            <div class="control">
+          <Field grouped>
+            <Control>
               <Button type="submit" color="primary">
                 <Icon icon="fa-save" />
                 <span>Save Changes</span>
               </Button>
-            </div>
-            <div class="control">
+            </Control>
+            <Control>
               <Button href={`/ensembles/${canonicalId}`} color="light">
                 Cancel
               </Button>
-            </div>
-          </div>
+            </Control>
+          </Field>
         </form>
 
         <!-- Out-of-band forms for links (nested forms are invalid HTML) -->

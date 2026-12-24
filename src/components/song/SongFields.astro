@@ -1,6 +1,6 @@
 ---
 /** The details of a song, for adding one and for editing it. A script fills them in for an edit. */
-import { Checkbox, TextInput } from "astro-bulma";
+import { Checkbox, Control, Field, TextInput } from "astro-bulma";
 import RuntimeInput from "@components/RuntimeInput.astro";
 
 interface Props {
@@ -41,14 +41,12 @@ const choices = [
 {choices.map(
   ({ name, label, options, help }) =>
     options.length > 0 && (
-      <div class="field">
-        <label class="label">{label}</label>
-        <div class="control">
+      <Field label={label} help={help}>
+        <Control>
           {options.map((option) => (
             <Checkbox {name} value={option.id} label={option.name} class="is-block mb-2" />
           ))}
-        </div>
-        <p class="help">{help}</p>
-      </div>
+        </Control>
+      </Field>
     ),
 )}

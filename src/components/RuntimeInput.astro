@@ -1,6 +1,6 @@
 ---
 /** Minutes and seconds, sent as `runTimeMinutes` and `runTimeSeconds`. */
-import { TextInput } from "astro-bulma";
+import { Control, Field, TextInput } from "astro-bulma";
 
 interface Props {
   idPrefix: string;
@@ -11,12 +11,9 @@ interface Props {
 const { idPrefix, runTime = null } = Astro.props;
 ---
 
-<div class="field">
-  <label class="label" for={`${idPrefix}RunTimeMinutes`}>
-    Runtime
-  </label>
-  <div class="field has-addons">
-    <div class="control">
+<Field label="Runtime" for={`${idPrefix}RunTimeMinutes`} help="Leave blank if unknown">
+  <Field addons>
+    <Control>
       <TextInput
         name="runTimeMinutes"
         id={`${idPrefix}RunTimeMinutes`}
@@ -28,11 +25,11 @@ const { idPrefix, runTime = null } = Astro.props;
         style="width: 80px;"
         standalone
       />
-    </div>
-    <div class="control">
+    </Control>
+    <Control>
       <span class="button is-static">:</span>
-    </div>
-    <div class="control">
+    </Control>
+    <Control>
       <TextInput
         name="runTimeSeconds"
         id={`${idPrefix}RunTimeSeconds`}
@@ -45,7 +42,6 @@ const { idPrefix, runTime = null } = Astro.props;
         style="width: 80px;"
         standalone
       />
-    </div>
-  </div>
-  <p class="help">Leave blank if unknown</p>
-</div>
+    </Control>
+  </Field>
+</Field>

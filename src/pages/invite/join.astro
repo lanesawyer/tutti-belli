@@ -5,6 +5,8 @@ import {
   Buttons,
   Checkbox,
   Content,
+  Control,
+  Field,
   Icon,
   Notification,
   Subtitle,
@@ -129,19 +131,19 @@ const ensemble = codeParam ? await getEnsembleByInviteCode(codeParam) : null;
         </Box>
       )}
 
-      <div class="field is-grouped mt-5">
-        <div class="control">
+      <Field grouped class="mt-5">
+        <Control>
           <Button type="submit" color="primary" size="large">
             <Icon icon="fa-check" />
             <span>Join Ensemble</span>
           </Button>
-        </div>
-        <div class="control">
+        </Control>
+        <Control>
           <Button href="/ensembles" color="light" size="large">
             Cancel
           </Button>
-        </div>
-      </div>
+        </Control>
+      </Field>
     </form>
   )}
 </SingleColumnLayout>

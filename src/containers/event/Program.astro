@@ -2,6 +2,8 @@
 import {
   Box,
   Button,
+  Control,
+  Field,
   Icon,
   IconText,
   Notification,
@@ -189,14 +191,14 @@ const {
         placeholder="Rehearsal focus, cues, timing notes..."
       />
 
-      <div class="field">
-        <div class="control">
+      <Field>
+        <Control>
           <Button type="submit" color="primary">
             <Icon icon="fa-plus" />
             <span>Add to {programLabel}</span>
           </Button>
-        </div>
-      </div>
+        </Control>
+      </Field>
 
       <p class="help">Only songs from the current season's repertoire can be added.</p>
     </form>
@@ -217,14 +219,14 @@ const {
         <input type="hidden" name="ensembleId" value={ensembleId} />
         <input type="hidden" name="eventId" value={eventId} />
 
-        <div class="field is-grouped">
-          <div class="control">
+        <Field grouped>
+          <Control>
             <Select name="type" label="Type" size="small" standalone>
               <option value="break">Break</option>
               <option value="other">Other</option>
             </Select>
-          </div>
-          <div class="control is-expanded">
+          </Control>
+          <Control expanded>
             <TextInput
               name="label"
               label="Label"
@@ -234,8 +236,8 @@ const {
               required
               standalone
             />
-          </div>
-          <div class="control">
+          </Control>
+          <Control>
             <TextInput
               name="length"
               label="Minutes (optional)"
@@ -246,14 +248,14 @@ const {
               placeholder="e.g. 10"
               standalone
             />
-          </div>
-          <div class="control" style="align-self: flex-end;">
+          </Control>
+          <Control style="align-self: flex-end;">
             <Button type="submit" color="info" size="small">
               <Icon icon="fa-plus" />
               <span>Add</span>
             </Button>
-          </div>
-        </div>
+          </Control>
+        </Field>
       </form>
     </>
   )}

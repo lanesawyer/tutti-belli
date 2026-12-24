@@ -1,5 +1,15 @@
 ---
-import { Box, Button, Icon, Image, Notification, TextInput, Title } from "astro-bulma";
+import {
+  Box,
+  Button,
+  Control,
+  Field,
+  Icon,
+  Image,
+  Notification,
+  TextInput,
+  Title,
+} from "astro-bulma";
 import { actions } from "astro:actions";
 
 interface Props {
@@ -110,9 +120,12 @@ const {
       <Image src={qrCodeDataUrl} alt="QR Code for check-in" class="is-inline-block" />
     </div>
 
-    <div class="field mt-4">
-      <label class="label">Check-in URL</label>
-      <div class="control">
+    <Field
+      class="mt-4"
+      label="Check-in URL"
+      help="Members can scan the QR code or visit this URL to check in"
+    >
+      <Control>
         <TextInput
           name="checkInUrl"
           type="text"
@@ -121,8 +134,7 @@ const {
           readonly
           standalone
         />
-      </div>
-      <p class="help">Members can scan the QR code or visit this URL to check in</p>
-    </div>
+      </Control>
+    </Field>
   </Box>
 )}

@@ -2,6 +2,8 @@
 import {
   Button,
   Buttons,
+  Control,
+  Field,
   Icon,
   Modal,
   Notification,
@@ -227,14 +229,14 @@ const { message, messageType } = actionMessage(
               help="To upload sheet music or a recording, open the song."
             />
 
-            <div class="field">
-              <div class="control">
+            <Field>
+              <Control>
                 <Button type="submit" color="primary" size="small">
                   <Icon icon="fa-plus" size="small" />
                   <span>Add Link</span>
                 </Button>
-              </div>
-            </div>
+              </Control>
+            </Field>
           </form>
         </>
       )}

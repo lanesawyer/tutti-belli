@@ -5,6 +5,8 @@ import {
   Buttons,
   Column,
   Columns,
+  Control,
+  Field,
   FileInput,
   Icon,
   IconText,
@@ -253,9 +255,8 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
         <input type="hidden" name="ensembleId" value={ensemble.id} />
         <input type="hidden" name="songId" value={songId} />
 
-        <div class="field">
-          <label class="label">Type *</label>
-          <div class="control">
+        <Field label="Type *">
+          <Control>
             <Buttons addons>
               <label class="button is-selected is-success" id="btn-sheet_music">
                 <input type="radio" name="category" value="sheet_music" checked hidden /> Sheet
@@ -269,12 +270,12 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
                 <input type="radio" name="category" value="link" hidden /> Link
               </label>
             </Buttons>
-          </div>
-        </div>
+          </Control>
+        </Field>
 
         <Columns multiline class="mt-2">
           <Column size="full" id="file-input-field">
-            <div class="field">
+            <Field>
               <FileInput
                 name="file"
                 id="file"
@@ -282,7 +283,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
                 accept=".pdf,.mp3,application/pdf,audio/mpeg"
                 help="PDF or MP3, max 50 MB"
               />
-            </div>
+            </Field>
           </Column>
           <Column size="full" id="url-input-field" style="display:none;">
             <TextInput
@@ -303,15 +304,15 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
             />
           </Column>
           <Column narrow>
-            <div class="field">
-              <label class="label">&nbsp;</label>
-              <div class="control">
+            <Field>
+              <Fragment slot="label">&nbsp;</Fragment>
+              <Control>
                 <Button type="submit" color="primary">
                   <Icon icon="fa-upload" />
                   <span>Upload</span>
                 </Button>
-              </div>
-            </div>
+              </Control>
+            </Field>
           </Column>
         </Columns>
       </form>

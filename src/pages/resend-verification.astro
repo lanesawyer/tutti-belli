@@ -1,6 +1,6 @@
 ---
 import SingleColumnLayout from "@layouts/SingleColumnLayout.astro";
-import { Button, Notification, TextInput, Title } from "astro-bulma";
+import { Button, Control, Field, Notification, TextInput, Title } from "astro-bulma";
 import { actions } from "astro:actions";
 import { redirectQuery } from "@lib/redirect";
 import { actionErrorMessage, actionUrl } from "@lib/action-result";
@@ -53,13 +53,13 @@ const loginUrl = `/login${redirectQuery(customRedirect)}`;
           required
         />
 
-        <div class="field">
-          <div class="control">
+        <Field>
+          <Control>
             <Button color="primary" fullwidth type="submit">
               Resend Verification Email
             </Button>
-          </div>
-        </div>
+          </Control>
+        </Field>
       </form>
 
       <div class="has-text-centered mt-4">

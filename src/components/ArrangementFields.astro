@@ -1,6 +1,6 @@
 ---
 /** The details of an arrangement, for submitting one and for editing it later. */
-import { Checkbox, TextInput, Textarea } from "astro-bulma";
+import { Checkbox, Control, Field, Textarea, TextInput } from "astro-bulma";
 import RuntimeInput from "@components/RuntimeInput.astro";
 
 interface Props {
@@ -27,9 +27,8 @@ const selected = new Set(arrangement?.parts.map((part) => part.id));
 <RuntimeInput {idPrefix} runTime={arrangement?.runTime} />
 
 {parts.length > 0 && (
-  <div class="field">
-    <label class="label">Parts</label>
-    <div class="control">
+  <Field label="Parts" help="Select which parts this arrangement is written for">
+    <Control>
       {parts.map((part) => (
         <Checkbox
           name="parts"
@@ -40,9 +39,8 @@ const selected = new Set(arrangement?.parts.map((part) => part.id));
           class="is-block mb-2"
         />
       ))}
-    </div>
-    <p class="help">Select which parts this arrangement is written for</p>
-  </div>
+    </Control>
+  </Field>
 )}
 
 <Textarea

@@ -7,6 +7,7 @@ import {
   Button,
   Buttons,
   Checkbox,
+  Field,
   Icon,
   Modal,
   Notification,
@@ -258,7 +259,7 @@ const colorOptions = [
         <Notification color="danger" light class="is-hidden mb-3" data-membership-error />
         <p class="mb-3">Select which members belong to this group and assign roles:</p>
         {allMembers.map((member) => (
-          <div class="field">
+          <Field>
             <div class="is-flex is-align-items-center" style="gap: 0.75rem;">
               <Checkbox
                 name="member"
@@ -275,7 +276,7 @@ const colorOptions = [
                 </Select>
               </span>
             </div>
-          </div>
+          </Field>
         ))}
 
         <div slot="footer">
