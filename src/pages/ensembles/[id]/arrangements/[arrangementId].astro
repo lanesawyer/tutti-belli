@@ -23,14 +23,9 @@ import { formatRuntime } from "@lib/songs";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
 import { getArrangementDetail, getArrangementPermissions, STATUS_TAGS } from "@lib/arrangements";
 
-const user = Astro.locals.user!;
-const page = await loadEnsemblePage(user, {
-  id: Astro.params.id,
-  method: Astro.request.method,
-  pathname: Astro.url.pathname,
-});
+const page = await loadEnsemblePage(Astro);
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { user, ensemble, canonicalId, isAdmin } = page;
 
 // Checked before loading the arrangement, which no longer exists after a delete.
 const deleteResult = Astro.getActionResult(actions.arrangements.delete);
@@ -84,14 +79,11 @@ const { message, messageType } = uploadError
 ---
 
 <EnsemblePageLayout
-  title={`${arrangement.title} - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle={arrangement.title}
   extraBreadcrumbs={[["Arrangements", `/ensembles/${canonicalId}/arrangements`]]}
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
+  {message}
+  {messageType}
 >
   <Buttons slot="action">
     {canEdit && (

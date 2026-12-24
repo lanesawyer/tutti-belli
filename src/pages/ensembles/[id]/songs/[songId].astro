@@ -27,16 +27,11 @@ import SongLinkFile from "@components/song/SongLinkFile.astro";
 import { actions } from "astro:actions";
 import { actionMessage, actionSucceeded } from "@lib/action-result";
 
-const user = Astro.locals.user!;
 const { songId } = Astro.params;
 
-const page = await loadEnsemblePage(user, {
-  id: Astro.params.id,
-  method: Astro.request.method,
-  pathname: Astro.url.pathname,
-});
+const page = await loadEnsemblePage(Astro);
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { user, ensemble, canonicalId, isAdmin } = page;
 
 const { song, parts, seasons, songPartsData, seasonSongsData, songFiles } = await getSongDetailData(
   ensemble.id,
@@ -79,14 +74,11 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
 ---
 
 <EnsemblePageLayout
-  title={`${song.name} - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle={song.name}
   extraBreadcrumbs={[["Songs", `/ensembles/${canonicalId}/songs`]]}
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
+  {message}
+  {messageType}
 >
   {isAdmin && (
     <Button slot="action" href={`/ensembles/${canonicalId}/songs`}>

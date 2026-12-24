@@ -6,15 +6,9 @@ import { Button, Buttons, Icon, Notification, Table, TextInput } from "astro-bul
 import { actions } from "astro:actions";
 import { actionMessage, rejectedForm } from "@lib/action-result";
 import { loadEnsemblePage, getEnsembleParts } from "@lib/ensemble";
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(
-  user,
-  { id: Astro.params.id, method: Astro.request.method, pathname: Astro.url.pathname },
-  { adminOnly: true },
-);
+const page = await loadEnsemblePage(Astro, { adminOnly: true });
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { ensemble } = page;
 
 const rejected = await rejectedForm(Astro, {
   addForm: actions.parts.add,
@@ -37,14 +31,11 @@ const nextSortOrder = parts.length > 0 ? Math.max(...parts.map((p) => p.sortOrde
 ---
 
 <EnsemblePageLayout
-  title={`Parts - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle="Parts"
   pageSubtitle={`Voice parts for ${ensemble.name}`}
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
+  {message}
+  {messageType}
 >
   <Button slot="action" color="primary" data-modal-open="add-modal">
     <Icon icon="fa-plus" />
