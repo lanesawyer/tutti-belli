@@ -1,0 +1,79 @@
+---
+/**
+ * Picks who is in a group or a season. A row opens it with a button that has
+ * `data-modal-open="members-modal"` and the record's ID in `data-members-of`. Every change is saved
+ * as it is made (`src/lib/membership-modal.ts`).
+ */
+import { Button, Checkbox, Field, Modal, Notification, Select } from "astro-bulma";
+import type { Membership } from "@lib/membership-modal";
+
+interface Props {
+  kind: "group" | "season";
+  title: string;
+  ensembleId: string;
+  members: { id: string; name: string }[];
+  /** Who is in each group or season now, by its ID */
+  memberships: Partial<Record<string, Membership[]>>;
+  /** Lets each member have a role, with these besides plain "Member" */
+  roles?: { value: string; label: string }[];
+}
+
+const { kind, title, ensembleId, members, memberships, roles } = Astro.props;
+// Only what the script needs, without the rest of the rows.
+const current = Object.fromEntries(
+  Object.entries(memberships).map(([id, list = []]) => [
+    id,
+    list.map(({ userId, role }) => ({ userId, role })),
+  ]),
+);
+---
+
+<Modal id="members-modal" {title}>
+  <Notification color="danger" light class="is-hidden mb-3" data-membership-error />
+  <p class="mb-3">
+    <slot />
+  </p>
+  <div
+    id="members-data"
+    data-kind={kind}
+    data-ensemble-id={ensembleId}
+    data-memberships={JSON.stringify(current)}
+  >
+    {members.map((member) => (
+      <Field>
+        <div class="is-flex is-align-items-center" style="gap: 0.75rem;">
+          <Checkbox
+            name="member"
+            id={`member-${member.id}`}
+            class="member-checkbox"
+            data-user-id={member.id}
+            label={member.name}
+            standalone
+          />
+          {roles && (
+            <span class="member-role-select" style="display: none;">
+              <Select name="role" standalone size="small" aria-label={`Role of ${member.name}`}>
+                <option value="">Member</option>
+                {roles.map((role) => (
+                  <option value={role.value}>{role.label}</option>
+                ))}
+              </Select>
+            </span>
+          )}
+        </div>
+      </Field>
+    ))}
+  </div>
+
+  <div slot="footer">
+    <Button type="button" id="close-members-btn" data-modal-close>
+      Done
+    </Button>
+  </div>
+</Modal>
+
+<script>
+  import { initMembershipModal } from "@lib/membership-modal";
+
+  document.addEventListener("astro:page-load", initMembershipModal);
+</script>

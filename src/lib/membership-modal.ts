@@ -1,26 +1,24 @@
 import { postAction } from "./post-action";
 
-interface Membership {
+export interface Membership {
   userId: string;
   role?: string | null;
 }
 
-interface Options {
-  /** Picks the action (`groups.setMember`) and the field naming what is being edited (`groupId`). */
-  kind: "group" | "season";
-  ensembleId: string;
-  /** Who is in each group or season, by its ID. Kept up to date as changes are saved. */
-  memberships: Record<string, Membership[]>;
-}
-
 /**
- * The "Manage members" dialog of the groups and seasons pages. Every change is saved as it is
- * made. One that can't be saved is put back and explained, so the dialog always shows what is
- * stored. The page behind it is reloaded on closing if anything changed.
+ * Runs `ManageMembersDialog`, on a page that has one. Every change is saved as it is made. One that
+ * can't be saved is put back and explained, so the dialog always shows what is stored. The page
+ * behind it is reloaded on closing if anything changed.
  */
-export function initMembershipModal({ kind, ensembleId, memberships }: Options): void {
+export function initMembershipModal(): void {
   const modal = document.getElementById("members-modal");
-  if (!modal) return;
+  const data = document.getElementById("members-data")?.dataset;
+  if (!modal || !data) return;
+  // Picks the action (`groups.setMember`) and the field naming what is being edited (`groupId`).
+  const kind = data.kind as "group" | "season";
+  const ensembleId = data.ensembleId ?? "";
+  // Who is in each group or season, by its ID. Kept up to date as changes are saved.
+  const memberships: Record<string, Membership[]> = JSON.parse(data.memberships || "{}");
   const errorBox = modal.querySelector<HTMLElement>("[data-membership-error]");
   const rows = [...modal.querySelectorAll<HTMLElement>("[data-user-id]")].map((el) => ({
     userId: el.dataset.userId ?? "",
@@ -76,12 +74,11 @@ export function initMembershipModal({ kind, ensembleId, memberships }: Options):
     saving = Promise.all([saving, request]).then(() => {});
   }
 
-  document.querySelectorAll<HTMLElement>(".manage-members-btn").forEach((btn) => {
+  document.querySelectorAll<HTMLElement>("[data-members-of]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      ownerId = btn.dataset[`${kind}Id`] ?? "";
+      ownerId = btn.dataset.membersOf ?? "";
       showError(null);
       rows.forEach(render);
-      modal.classList.add("is-active");
     });
   });
 
