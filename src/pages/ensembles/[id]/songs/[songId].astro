@@ -42,8 +42,7 @@ const { song, parts, seasons, songPartsData, seasonSongsData, songFiles } = awai
   ensemble.id,
   songId!,
 );
-if (!song || song.ensembleId !== ensemble.id)
-  return new Response("Song not found", { status: 404 });
+if (!song || song.ensembleId !== ensemble.id) return new Response(null, { status: 404 });
 
 const auditions = await getAuditions({
   ensembleId: ensemble.id,
@@ -57,7 +56,17 @@ if (actionSucceeded(Astro, [actions.songs.deleteFile])) {
 }
 
 const { message, messageType } = actionMessage(Astro, [[actions.songs.deleteFile, null]]);
-const fileError = Astro.url.searchParams.get("uploadError");
+
+const RESOURCE_TYPES = [
+  { value: "sheet_music", label: "Sheet Music" },
+  { value: "rehearsal_track", label: "Rehearsal Track" },
+  { value: "link", label: "Link" },
+];
+// A rejected upload comes back with what was sent, apart from the file.
+const query = Astro.url.searchParams;
+const fileError = query.get("uploadError");
+const sentCategory =
+  RESOURCE_TYPES.find((type) => type.value === query.get("category"))?.value ?? "sheet_music";
 
 const songParts = songPartsData.map((sp) => parts.find((p) => p.id === sp.partId)).filter(Boolean);
 const songSeasons = seasonSongsData
@@ -258,17 +267,18 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
         <Field label="Type *">
           <Control>
             <Buttons addons>
-              <label class="button is-selected is-success" id="btn-sheet_music">
-                <input type="radio" name="category" value="sheet_music" checked hidden /> Sheet
-                Music
-              </label>
-              <label class="button" id="btn-rehearsal_track">
-                <input type="radio" name="category" value="rehearsal_track" hidden /> Rehearsal
-                Track
-              </label>
-              <label class="button" id="btn-link">
-                <input type="radio" name="category" value="link" hidden /> Link
-              </label>
+              {RESOURCE_TYPES.map(({ value, label }) => (
+                <label class="button resource-type" id={`btn-${value}`}>
+                  <input
+                    type="radio"
+                    name="category"
+                    value={value}
+                    checked={value === sentCategory}
+                    class="is-sr-only"
+                  />
+                  {label}
+                </label>
+              ))}
             </Buttons>
           </Control>
         </Field>
@@ -292,6 +302,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
               label="URL *"
               type="url"
               placeholder="https://www.youtube.com/watch?v=..."
+              value={query.get("fileUrl") ?? ""}
             />
           </Column>
           <Column>
@@ -300,6 +311,7 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
               id="fileName"
               label="Display Name *"
               placeholder="e.g. Soprano Sheet Music"
+              value={query.get("fileName") ?? ""}
               required
             />
           </Column>
@@ -374,3 +386,12 @@ const linkFiles = songFiles.filter((f) => f.category === "link");
     </Button>
   )}
 </EnsemblePageLayout>
+
+<style>
+  /* The radio button itself is only there for the keyboard and screen readers. */
+  .resource-type:has(:focus-visible) {
+    outline: 2px solid var(--bulma-link);
+    outline-offset: 2px;
+    z-index: 4;
+  }
+</style>

@@ -37,8 +37,8 @@ test("admin can add a new song via the modal form", async ({ page }) => {
   // Submit the form (submit button is outside the form element, linked via form="addForm")
   await page.locator('button[type="submit"][form="addForm"]').click();
 
-  // After submission the action redirects back to the songs page (no _action param)
-  await expect(page).toHaveURL(/\/ensembles\/.+\/songs$/);
+  // The page says so, and has the new song in it
+  await expect(page.getByText("Song added.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Add Song" }).first()).toBeVisible();
   await expect(page.locator("body")).toContainText(songName);
 });
@@ -93,7 +93,7 @@ test("song file names render as text and deleting a file asks for confirmation",
   page.once("dialog", (dialog) => dialog.dismiss());
   await list.locator('button[type="submit"]').click();
   await expect(list.locator(".song-file-name")).toHaveText(fileName);
-  await expect(page).toHaveURL(/\/ensembles\/.+\/songs$/);
+  await expect(page).toHaveURL(/\/ensembles\/.+\/songs(\?|$)/);
 
   page.once("dialog", (dialog) => dialog.accept());
   await list.locator('button[type="submit"]').click();
@@ -119,7 +119,7 @@ test("admin can add a link to a song from the files dialog", async ({ page }) =>
   await page.fill("#addFileForm #fileName", "Reference Recording");
   await page.fill("#addFileForm #fileUrl", "https://example.com/recording");
   await page.locator('#addFileForm button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/ensembles\/.+\/songs$/);
+  await expect(page.getByText("File added.")).toBeVisible();
 
   await page.locator("tr").filter({ hasText: songName }).locator(".files-btn").click();
   const link = page.locator("#filesModalList .song-file-name");
@@ -162,7 +162,7 @@ test("a rejected song edit opens again with what was typed", async ({ page }) =>
 
   await page.fill("#editRunTimeSeconds", "15");
   await page.locator('button[type="submit"][form="editForm"]').click();
-  await expect(page).toHaveURL(/\/songs$/);
+  await expect(page.getByText("Song updated.")).toBeVisible();
   await expect(page.locator("tr", { hasText: `${songName} II` })).toContainText("0:15");
 });
 
@@ -189,7 +189,7 @@ test("a rejected link opens the files of its song again", async ({ page }) => {
 
   await page.fill("#fileUrl", "https://example.com/score");
   await page.locator('#addFileForm button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/songs$/);
+  await expect(page.getByText("File added.")).toBeVisible();
   await page.locator("tr", { hasText: songName }).getByTitle("Files").click();
   await expect(modal.locator(".song-file-name")).toHaveText("Not a web page");
 });
