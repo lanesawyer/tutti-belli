@@ -14,7 +14,7 @@ const { canonicalId } = Astro.props;
     <IconText icon="fa-cog">Admin Tools</IconText>
   </Title>
 
-  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;">
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem;">
     {ensembleAdminTools.map((tool) => (
       <a href={tool.href(canonicalId)} class="button admin-tool-btn">
         <i class={`fas ${tool.icon} mb-1`} style="font-size: 1.25rem;" />
