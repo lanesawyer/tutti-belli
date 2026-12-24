@@ -22,7 +22,7 @@ import SongFileList from "@components/song/SongFileList.astro";
 import { loadEnsemblePage } from "@lib/ensemble";
 import { formatRuntime, getSongsPageData, songFormFields } from "@lib/songs";
 import { actions } from "astro:actions";
-import { actionMessage, actionSucceeded, rejectedForm } from "@lib/action-result";
+import { actionMessage, rejectedForm } from "@lib/action-result";
 
 const user = Astro.locals.user!;
 
@@ -37,16 +37,19 @@ const { ensemble, canonicalId, isAdmin } = page;
 const { songs, parts, seasons } = await getSongsPageData(ensemble.id);
 
 const { add, edit, delete: deleteSong, addFile, deleteFile } = actions.songs;
-if (actionSucceeded(Astro, [add, edit, deleteSong, addFile, deleteFile])) {
-  return Astro.redirect(`/ensembles/${canonicalId}/songs`);
-}
 
 const rejected = isAdmin
   ? await rejectedForm(Astro, { addForm: add, editForm: edit, addFileForm: addFile })
   : null;
 const { message, messageType } = actionMessage(
   Astro,
-  [add, edit, deleteSong, addFile, deleteFile].map((action) => [action, null] as const),
+  [
+    [add, "Song added."],
+    [edit, "Song updated."],
+    [deleteSong, "Song deleted."],
+    [addFile, "File added."],
+    [deleteFile, "File deleted."],
+  ],
   rejected,
 );
 ---

@@ -18,7 +18,7 @@ async function createSong(page: any, songName: string) {
   await page.getByRole("button", { name: "Add Song" }).first().click();
   await page.fill('input[name="name"]', songName);
   await page.locator('button[type="submit"][form="addForm"]').click();
-  await expect(page).toHaveURL(/\/ensembles\/.+\/songs$/);
+  await expect(page.getByText("Song added.")).toBeVisible();
 
   await page.locator("a").filter({ hasText: songName }).first().click();
   await expect(page.locator("a", { hasText: "Back to Songs" })).toBeVisible();
@@ -40,7 +40,7 @@ test("song detail page loads and shows metadata", async ({ page }) => {
   await page.fill('input[name="name"]', songName);
   await page.fill('input[name="composer"]', "Test Composer");
   await page.locator('button[type="submit"][form="addForm"]').click();
-  await expect(page).toHaveURL(/\/ensembles\/.+\/songs$/);
+  await expect(page.getByText("Song added.")).toBeVisible();
 
   await page.locator("a").filter({ hasText: songName }).first().click();
   await expect(page).toHaveURL(/\/songs\/.+/);
