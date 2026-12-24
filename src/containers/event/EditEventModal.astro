@@ -3,6 +3,7 @@ import { Column, Columns, Select, Textarea, TextInput } from "astro-bulma";
 import { actions } from "astro:actions";
 import FormDialog from "@components/FormDialog.astro";
 import type { RejectedForm } from "@lib/action-result";
+import { EVENT_CATEGORIES, eventCategory } from "@lib/event-info";
 import type { getEvent } from "@lib/events";
 import type { getEnsembleGroups } from "@lib/groups";
 import { instantToZonedInputs } from "@lib/timezone";
@@ -35,7 +36,20 @@ const { date: dateValue, time: timeValue } = instantToZonedInputs(
 >
   <input type="hidden" name="eventId" value={event.id} />
 
-  <TextInput name="title" id="edit-title" label="Title" value={event.title} required />
+  <Columns>
+    <Column>
+      <TextInput name="title" id="edit-title" label="Title" value={event.title} required />
+    </Column>
+    <Column narrow>
+      <Select id="edit-category" name="category" label="Type">
+        {EVENT_CATEGORIES.map((c) => (
+          <option value={c.value} selected={c === eventCategory(event.category)}>
+            {c.label}
+          </option>
+        ))}
+      </Select>
+    </Column>
+  </Columns>
 
   <Textarea
     id="edit-description"

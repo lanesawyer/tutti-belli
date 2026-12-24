@@ -1,37 +1,25 @@
 ---
 import SingleColumnLayout from "@layouts/SingleColumnLayout.astro";
-import {
-  Button,
-  Control,
-  Field,
-  Notification,
-  Subtitle,
-  Textarea,
-  TextInput,
-  Title,
-} from "astro-bulma";
+import { Button, Control, Field, Subtitle, Textarea, TextInput, Title } from "astro-bulma";
 import { actions } from "astro:actions";
-import { actionErrorMessage } from "@lib/action-result";
+import FormError from "@components/FormError.astro";
+import { rejectedForm } from "@lib/action-result";
 
 const result = Astro.getActionResult(actions.admin.createEnsemble);
 if (result && !result.error) {
   return Astro.redirect(`/ensembles/${result.data.ensembleUrlId}`);
 }
 
-const error = result?.error ? actionErrorMessage(result.error) : "";
+const rejected = await rejectedForm(Astro, { createEnsembleForm: actions.admin.createEnsemble });
 ---
 
 <SingleColumnLayout title="Create Ensemble" width="medium">
   <Title>Create Ensemble</Title>
   <Subtitle as="p">Start your own ensemble. You'll be added as an admin automatically.</Subtitle>
 
-  {error && (
-    <Notification color="danger" light>
-      {error}
-    </Notification>
-  )}
+  <FormError form="createEnsembleForm" {rejected} />
 
-  <form method="POST" action={actions.admin.createEnsemble}>
+  <form id="createEnsembleForm" method="POST" action={actions.admin.createEnsemble}>
     <TextInput name="name" label="Ensemble Name" placeholder="e.g. Chamber Orchestra" required />
 
     <Field for="description">

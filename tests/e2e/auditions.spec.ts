@@ -83,3 +83,34 @@ test("admin posts an audition, a member signs up, and sees they were selected", 
   await auditionBox(page, title).getByRole("button", { name: "Delete Audition" }).click();
   await expect(page.locator(".notification.is-success")).toContainText("Audition deleted.");
 });
+
+test("a rejected audition opens again as it was sent, whether new or edited", async ({ page }) => {
+  const title = `Rejected ${Date.now()}`;
+  await page.goto(AUDITIONS_URL);
+  const create = page.locator("#newAuditionForm");
+  const showCreate = async () => {
+    if (!(await create.isVisible())) await page.getByText("New Audition").click();
+  };
+  await showCreate();
+  await create.locator("input[name='title']").fill("   ");
+  await create.locator("textarea[name='description']").fill("Bars 1 to 20");
+  await create.getByRole("button", { name: "Create Audition" }).click();
+  await expect(page.getByText("Title is required.")).toBeInViewport();
+  await expect(create.locator("textarea[name='description']")).toHaveValue("Bars 1 to 20");
+
+  await create.locator("input[name='title']").fill(title);
+  await create.getByRole("button", { name: "Create Audition" }).click();
+  await expect(page.getByText("Audition created.")).toBeVisible();
+
+  const box = page.locator(".box[id^='audition-']", { hasText: title });
+  await box.getByText("Edit or delete").click();
+  await box.locator("input[name='title']").fill("   ");
+  await box.locator("textarea[name='description']").fill("Bars 21 to 40");
+  await box.getByRole("button", { name: "Save" }).click();
+  await expect(box.getByText("Title is required.")).toBeInViewport();
+  await expect(box.locator("textarea[name='description']")).toHaveValue("Bars 21 to 40");
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await box.getByRole("button", { name: "Delete Audition" }).click();
+  await expect(page.getByText("Audition deleted.")).toBeVisible();
+});

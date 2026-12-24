@@ -193,3 +193,25 @@ test("an invite link can be copied", async ({ page }) => {
   await expect(page.locator("body")).toHaveAttribute("data-copied", url);
   await expect(copy).toHaveText("Copy", { useInnerText: true });
 });
+
+test("creating an ensemble keeps what was typed when it is rejected", async ({ page }) => {
+  await page.goto("/ensembles/new");
+  await page.fill("main input[name='name']", "   ");
+  await page.fill("main textarea[name='description']", "Meets on Tuesdays");
+  await page.click("main button[type='submit']");
+
+  await expect(page.locator("main .notification")).toContainText("Ensemble name is required.");
+  await expect(page.locator("main textarea[name='description']")).toHaveValue("Meets on Tuesdays");
+});
+
+test("an ensemble's settings keep what was typed when a slug is refused", async ({ page }) => {
+  await page.goto(`/ensembles/chamber-orchestra/edit`);
+  const form = page.locator("#ensembleForm");
+  await form.locator("input[name='slug']").fill("!!!");
+  await form.locator("textarea[name='description']").fill("Not saved yet");
+  await page.getByRole("button", { name: "Save Changes" }).click();
+
+  await expect(page.locator("main .notification")).toContainText("Invalid slug");
+  await expect(form.locator("input[name='slug']")).toHaveValue("!!!");
+  await expect(form.locator("textarea[name='description']")).toHaveValue("Not saved yet");
+});
