@@ -15,7 +15,7 @@ import {
 import FormDialog from "@components/FormDialog.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
-import { actionMessage, actionSucceeded, rejectedForm } from "@lib/action-result";
+import { actionMessage, rejectedForm } from "@lib/action-result";
 import MemberRow from "@components/MemberRow.astro";
 import {
   loadEnsemblePage,
@@ -42,14 +42,17 @@ const viewAsBlocked = isSiteAdmin(user) ? await getSiteAdminIds() : null;
 const canAddMembers = isSiteAdmin(user);
 const addResult = Astro.getActionResult(actions.members.add);
 
-const changes = [actions.members.remove, actions.members.promote, actions.members.demote];
-if (actionSucceeded(Astro, changes)) return Astro.redirect(`/ensembles/${canonicalId}/members`);
 const rejected = canAddMembers
   ? await rejectedForm(Astro, { addMemberForm: actions.members.add })
   : null;
-const { message: memberActionError } = actionMessage(
+const { message, messageType } = actionMessage(
   Astro,
-  [...changes, actions.members.add].map((action) => [action, null] as const),
+  [
+    [actions.members.remove, "Member removed."],
+    [actions.members.promote, "Member is now an ensemble admin."],
+    [actions.members.demote, "Member is no longer an ensemble admin."],
+    [actions.members.add, null],
+  ],
   rejected,
 );
 
@@ -82,6 +85,8 @@ const members = membersData;
   ensembleId={canonicalId}
   pageTitle="Manage Members"
   pageSubtitle={`Total Members: ${members.length}`}
+  message={message}
+  messageType={messageType}
   isAdmin
 >
   <Buttons slot="action">
@@ -105,11 +110,6 @@ const members = membersData;
     </Button>
   </Buttons>
 
-  {memberActionError && (
-    <Notification color="danger" light>
-      {memberActionError}
-    </Notification>
-  )}
   {addResult?.data && (
     <Notification color="success" light>
       <p>

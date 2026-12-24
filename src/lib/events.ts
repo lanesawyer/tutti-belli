@@ -281,6 +281,7 @@ export async function editEvent(params: {
   time: string;
   location?: string;
   durationMinutes: number;
+  category: EventCategory;
   groupId?: string | null;
   rsvpEnabled?: number | null;
 }) {
@@ -292,6 +293,7 @@ export async function editEvent(params: {
     time,
     location,
     durationMinutes,
+    category,
     groupId,
     rsvpEnabled,
   } = params;
@@ -310,6 +312,7 @@ export async function editEvent(params: {
       description: description?.trim() || "",
       scheduledAt,
       durationMinutes,
+      category,
       location: location?.trim() || "",
       groupId: groupId || null,
       rsvpEnabled: rsvpEnabled ?? null,

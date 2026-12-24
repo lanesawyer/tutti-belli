@@ -48,6 +48,14 @@ describe("getEnsembleBySlugOrId", () => {
     const result = await getEnsembleBySlugOrId("ensemble-two");
     expect(result!.name).toBe("Ensemble Two");
   });
+
+  it("prefers an ID over another ensemble's slug that looks the same", async () => {
+    const admin = await createUser({ role: "admin" });
+    const target = await createEnsemble(admin!.id, { name: "Target" });
+    await createEnsemble(admin!.id, { name: "Impostor", slug: target!.id });
+
+    expect((await getEnsembleBySlugOrId(target!.id))!.name).toBe("Target");
+  });
 });
 
 describe("findUniqueSlug", () => {
@@ -66,6 +74,11 @@ describe("findUniqueSlug", () => {
     const uuid = crypto.randomUUID();
     const slug = await findUniqueSlug("My Ensemble", uuid);
     expect(slug).toBe(uuid);
+  });
+
+  it("returns the uuid when the slug is reserved for a page", async () => {
+    const uuid = crypto.randomUUID();
+    expect(await findUniqueSlug("New", uuid)).toBe(uuid);
   });
 
   it("returns the uuid when the generated slug would be empty", async () => {

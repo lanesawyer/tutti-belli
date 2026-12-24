@@ -81,6 +81,7 @@ export const events = {
       time: z.string().trim().min(1, "Time is required."),
       location: z.string().optional(),
       durationMinutes: z.coerce.number().int().min(15).max(480).default(90),
+      category: z.enum(EVENT_CATEGORIES.map((c) => c.value)),
       groupId: z.string().optional(),
       rsvpEnabled: z.string().optional(),
     }),

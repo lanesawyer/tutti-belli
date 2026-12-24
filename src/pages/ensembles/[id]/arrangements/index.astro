@@ -6,7 +6,6 @@ import {
   Field,
   Icon,
   IconText,
-  Modal,
   Notification,
   Select,
   Table,
@@ -14,10 +13,11 @@ import {
   Title,
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
+import FormDialog from "@components/FormDialog.astro";
 import ArrangementFields from "@components/ArrangementFields.astro";
 import ArrangementFilePicker from "@components/ArrangementFilePicker.astro";
 import { actions } from "astro:actions";
-import { actionMessage, actionSucceeded } from "@lib/action-result";
+import { actionMessage } from "@lib/action-result";
 import { getEnsembleParts, loadEnsemblePage } from "@lib/ensemble";
 import { getEnsembleGroups } from "@lib/groups";
 import { formatRuntime } from "@lib/songs";
@@ -35,14 +35,10 @@ const { ensemble, canonicalId, isAdmin } = page;
 
 const canReview = isAdmin || (await canReviewArrangements(ensemble.id, user));
 
-if (actionSucceeded(Astro, [actions.arrangements.setReviewGroup])) {
-  return Astro.redirect(`/ensembles/${canonicalId}/arrangements`);
-}
-const { message: actionError } = actionMessage(Astro, [
-  [actions.arrangements.setReviewGroup, null],
-]);
-const message = actionError || (Astro.url.searchParams.get("submitError") ?? "");
-const messageType = message ? "danger" : undefined;
+const submitError = Astro.url.searchParams.get("submitError");
+const { message, messageType } = submitError
+  ? { message: submitError, messageType: "danger" as const }
+  : actionMessage(Astro, [[actions.arrangements.setReviewGroup, "Review group saved."]]);
 
 const arrangements = await getEnsembleArrangements(ensemble.id, canReview ? undefined : user.id);
 const parts = await getEnsembleParts(ensemble.id);
@@ -153,28 +149,19 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
   )}
 
   <Fragment slot="modals">
-    <Modal id="submit-modal" title="Submit Arrangement">
-      <form
-        id="submitArrangementForm"
-        method="POST"
-        action={`/ensembles/${canonicalId}/arrangements/submit`}
-        enctype="multipart/form-data"
-        data-submit-once
-      >
-        <input type="hidden" name="id" value={crypto.randomUUID()} />
-        <ArrangementFields idPrefix="submit" parts={parts} />
-        <ArrangementFilePicker id="submit-files" />
-      </form>
-
-      <div slot="footer">
-        <Button type="submit" form="submitArrangementForm" color="primary">
-          <Icon icon="fa-paper-plane" />
-          <span>Submit for Review</span>
-        </Button>
-        <Button type="button" data-modal-close>
-          Cancel
-        </Button>
-      </div>
-    </Modal>
+    <FormDialog
+      id="submit-modal"
+      title="Submit Arrangement"
+      formId="submitArrangementForm"
+      action={`/ensembles/${canonicalId}/arrangements/submit`}
+      enctype="multipart/form-data"
+      submitLabel="Submit for Review"
+      submitIcon="fa-paper-plane"
+      data-submit-once
+    >
+      <input type="hidden" name="id" value={crypto.randomUUID()} />
+      <ArrangementFields idPrefix="submit" parts={parts} />
+      <ArrangementFilePicker id="submit-files" />
+    </FormDialog>
   </Fragment>
 </EnsemblePageLayout>
