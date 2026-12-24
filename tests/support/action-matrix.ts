@@ -430,17 +430,6 @@ export const matrix: Record<string, MatrixEntry> = {
     foreign: { programEntryId: (w) => w.b.programEntry.id },
     verify: async (w) => expect(await find(EventProgram, w.a.programEntry.id)).toBeUndefined(),
   },
-  "events.updateProgramSongNotes": {
-    access: "ensembleAdmin",
-    fields: (w) => ({
-      ensembleId: w.a.ensemble.id,
-      programEntryId: w.a.programEntry.id,
-      notes: "From bar 12",
-    }),
-    foreign: { programEntryId: (w) => w.b.programEntry.id },
-    verify: async (w) =>
-      expect((await find(EventProgram, w.a.programEntry.id))?.notes).toBe("From bar 12"),
-  },
   "events.updateProgramEntry": {
     access: "ensembleAdmin",
     fields: (w) => ({
@@ -455,22 +444,6 @@ export const matrix: Record<string, MatrixEntry> = {
         notes: "Slower",
         length: 7,
       }),
-  },
-  "events.reorderProgramSongs": {
-    access: "ensembleAdmin",
-    fields: async (w) => {
-      await db
-        .update(EventProgram)
-        .set({ sortOrder: 5 })
-        .where(eq(EventProgram.id, w.a.programEntry.id));
-      return {
-        ensembleId: w.a.ensemble.id,
-        eventId: w.a.event.id,
-        orderedEntryIds: JSON.stringify([w.a.programEntry.id]),
-      };
-    },
-    foreign: { eventId: (w) => w.b.event.id },
-    verify: async (w) => expect((await find(EventProgram, w.a.programEntry.id))?.sortOrder).toBe(1),
   },
   "events.checkInByCode": {
     access: "authenticated",
@@ -633,31 +606,20 @@ export const matrix: Record<string, MatrixEntry> = {
       expect(user).toMatchObject({ name: "New Singer", role: "user", emailVerifiedAt: null });
     },
   },
-  "profile.updateName": {
-    access: "authenticated",
-    fields: () => ({ name: "Renamed User" }),
-    verify: async (w) => expect((await find(User, w.outsider.id))?.name).toBe("Renamed User"),
-  },
-  "profile.updatePhone": {
-    access: "authenticated",
-    fields: () => ({ phone: "555-123-4567" }),
-    verify: async (w) => expect((await find(User, w.outsider.id))?.phone).toBe("555-123-4567"),
-  },
   "profile.updateInfo": {
     access: "authenticated",
-    fields: () => ({ name: "Renamed User", phone: "555-123-4567" }),
+    fields: () => ({
+      name: "Renamed User",
+      phone: "555-123-4567",
+      avatar: new File([new Uint8Array(16)], "me.png", { type: "image/png" }),
+    }),
     verify: async (w) => {
       expect(await find(User, w.outsider.id)).toMatchObject({
         name: "Renamed User",
         phone: "555-123-4567",
+        avatarUrl: "/images/avatars/uploaded.png",
       });
     },
-  },
-  "profile.updateAvatar": {
-    access: "authenticated",
-    fields: () => ({ avatar: new File([new Uint8Array(16)], "me.png", { type: "image/png" }) }),
-    verify: async (w) =>
-      expect((await find(User, w.outsider.id))?.avatarUrl).toBe("/images/avatars/uploaded.png"),
   },
   "profile.updateParts": {
     access: "authenticated",
