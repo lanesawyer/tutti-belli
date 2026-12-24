@@ -6,6 +6,8 @@ import {
   Checkbox,
   Column,
   Columns,
+  Control,
+  Field,
   Icon,
   Modal,
   Notification,
@@ -187,14 +189,11 @@ const membershipsBySeasonId = seasonMemberships.reduce(
             </Column>
           </Columns>
 
-          <div class="field">
-            <div class="control">
+          <Field help="Only one season can be active at a time. New rehearsals use the active season.">
+            <Control>
               <Checkbox name="setActive" label="Set as active season" />
-            </div>
-            <p class="help">
-              Only one season can be active at a time. New rehearsals use the active season.
-            </p>
-          </div>
+            </Control>
+          </Field>
         </FormDialog>
 
         <FormDialog
@@ -219,11 +218,11 @@ const membershipsBySeasonId = seasonMemberships.reduce(
             </Column>
           </Columns>
 
-          <div class="field">
-            <div class="control">
+          <Field>
+            <Control>
               <Checkbox name="setActive" id="edit-setActive" label="Set as active season" />
-            </div>
-          </div>
+            </Control>
+          </Field>
         </FormDialog>
 
         <DeleteDialog
@@ -245,8 +244,8 @@ const membershipsBySeasonId = seasonMemberships.reduce(
         <Notification color="danger" light class="is-hidden mb-3" data-membership-error />
         <p class="mb-3">Select which members participate in this season:</p>
         {allMembers.map((member) => (
-          <div class="field">
-            <div class="control">
+          <Field>
+            <Control>
               <Checkbox
                 name="member"
                 id={`member-${member.id}`}
@@ -254,8 +253,8 @@ const membershipsBySeasonId = seasonMemberships.reduce(
                 data-user-id={member.id}
                 label={member.name}
               />
-            </div>
-          </div>
+            </Control>
+          </Field>
         ))}
 
         <div slot="footer">

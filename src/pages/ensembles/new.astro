@@ -1,6 +1,15 @@
 ---
 import SingleColumnLayout from "@layouts/SingleColumnLayout.astro";
-import { Button, Notification, Subtitle, TextInput, Textarea, Title } from "astro-bulma";
+import {
+  Button,
+  Control,
+  Field,
+  Notification,
+  Subtitle,
+  Textarea,
+  TextInput,
+  Title,
+} from "astro-bulma";
 import { actions } from "astro:actions";
 import { actionErrorMessage } from "@lib/action-result";
 
@@ -25,11 +34,11 @@ const error = result?.error ? actionErrorMessage(result.error) : "";
   <form method="POST" action={actions.admin.createEnsemble}>
     <TextInput name="name" label="Ensemble Name" placeholder="e.g. Chamber Orchestra" required />
 
-    <div class="field">
-      <label class="label" for="description">
+    <Field for="description">
+      <Fragment slot="label">
         Description <span class="has-text-grey-light">(optional)</span>
-      </label>
-      <div class="control">
+      </Fragment>
+      <Control>
         <Textarea
           standalone
           id="description"
@@ -37,20 +46,20 @@ const error = result?.error ? actionErrorMessage(result.error) : "";
           placeholder="A brief description of your ensemble"
           rows={3}
         />
-      </div>
-    </div>
+      </Control>
+    </Field>
 
-    <div class="field is-grouped">
-      <div class="control">
+    <Field grouped>
+      <Control>
         <Button color="primary" type="submit">
           Create Ensemble
         </Button>
-      </div>
-      <div class="control">
+      </Control>
+      <Control>
         <Button href="/ensembles" color="light">
           Cancel
         </Button>
-      </div>
-    </div>
+      </Control>
+    </Field>
   </form>
 </SingleColumnLayout>

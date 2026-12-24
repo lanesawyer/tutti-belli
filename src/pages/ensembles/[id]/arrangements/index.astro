@@ -2,6 +2,8 @@
 import {
   Box,
   Button,
+  Control,
+  Field,
   Icon,
   IconText,
   Modal,
@@ -73,25 +75,25 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
         feedback, and approve or decline them.
         {!reviewGroup && " No group is assigned yet, so only admins can review."}
       </p>
-      <form
-        method="POST"
-        action={actions.arrangements.setReviewGroup}
-        class="field has-addons mb-0"
-      >
+      <form method="POST" action={actions.arrangements.setReviewGroup}>
         <input type="hidden" name="ensembleId" value={ensemble.id} />
-        <Select name="groupId" aria-label="Review group" standalone>
-          <option value="">None (admins only)</option>
-          {groups.map((group) => (
-            <option value={group.id} selected={group.id === ensemble.arrangementReviewGroupId}>
-              {group.name}
-            </option>
-          ))}
-        </Select>
-        <div class="control">
-          <Button type="submit" color="info">
-            Save
-          </Button>
-        </div>
+        <Field addons>
+          <Control>
+            <Select name="groupId" aria-label="Review group" standalone>
+              <option value="">None (admins only)</option>
+              {groups.map((group) => (
+                <option value={group.id} selected={group.id === ensemble.arrangementReviewGroupId}>
+                  {group.name}
+                </option>
+              ))}
+            </Select>
+          </Control>
+          <Control>
+            <Button type="submit" color="info">
+              Save
+            </Button>
+          </Control>
+        </Field>
       </form>
     </Box>
   )}

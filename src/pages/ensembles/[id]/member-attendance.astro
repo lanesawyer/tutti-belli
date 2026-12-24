@@ -1,5 +1,5 @@
 ---
-import { Box, Button, Icon, Progress, Table, Tag } from "astro-bulma";
+import { Box, Button, Icon, Progress, Select, Table, Tag } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import Avatar from "@components/Avatar.astro";
 import { loadEnsemblePage } from "@lib/ensemble";
@@ -37,21 +37,15 @@ const selectedSeason = seasons.find((s) => s.id === seasonId);
   <Fragment slot="action">
     {seasons.length > 0 && (
       <div class="level-item">
-        <div class="field has-addons">
-          <div class="control">
-            <div class="select">
-              <select id="season-filter">
-                <option value="">All seasons</option>
-                {seasons.map((s) => (
-                  <option value={s.id} selected={s.id === seasonId}>
-                    {s.name}
-                    {s.isActive ? " (active)" : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
+        <Select name="seasonId" id="season-filter" aria-label="Season" standalone>
+          <option value="">All seasons</option>
+          {seasons.map((s) => (
+            <option value={s.id} selected={s.id === seasonId}>
+              {s.name}
+              {s.isActive ? " (active)" : ""}
+            </option>
+          ))}
+        </Select>
       </div>
     )}
     <div class="level-item">

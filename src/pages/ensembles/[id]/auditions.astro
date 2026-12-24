@@ -3,6 +3,8 @@ import {
   Box,
   Button,
   Buttons,
+  Control,
+  Field,
   Icon,
   IconText,
   Notification,
@@ -286,26 +288,28 @@ function whenLabel(instant: Date) {
                       <label class="label is-small" for={`${a.id}-userId`}>
                         Add someone who didn't sign up
                       </label>
-                      <div class="field has-addons">
-                        <Select
-                          id={`${a.id}-userId`}
-                          name="userId"
-                          size="small"
-                          required
-                          standalone
-                        >
-                          <option value="">Choose a member</option>
-                          {notSignedUp.map((m) => (
-                            <option value={m.id}>{m.name}</option>
-                          ))}
-                        </Select>
-                        <div class="control">
+                      <Field addons>
+                        <Control>
+                          <Select
+                            id={`${a.id}-userId`}
+                            name="userId"
+                            size="small"
+                            required
+                            standalone
+                          >
+                            <option value="">Choose a member</option>
+                            {notSignedUp.map((m) => (
+                              <option value={m.id}>{m.name}</option>
+                            ))}
+                          </Select>
+                        </Control>
+                        <Control>
                           <Button type="submit" size="small">
                             <Icon icon="fa-user-plus" />
                             <span>Add</span>
                           </Button>
-                        </div>
-                      </div>
+                        </Control>
+                      </Field>
                     </form>
                   )}
 

@@ -1,6 +1,6 @@
 ---
 import SingleColumnLayout from "@layouts/SingleColumnLayout.astro";
-import { Button, Notification, TextInput, Title } from "astro-bulma";
+import { Button, Control, Field, Notification, TextInput, Title } from "astro-bulma";
 import { actions } from "astro:actions";
 import { actionErrorMessage, actionUrl, submittedFields } from "@lib/action-result";
 import { getRedirectUrl, redirectQuery } from "@lib/redirect";
@@ -86,13 +86,13 @@ const submitted = await submittedFields(Astro.request);
           help={`Must be ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_BYTES} characters`}
         />
 
-        <div class="field">
-          <div class="control">
+        <Field>
+          <Control>
             <Button color="primary" fullwidth type="submit">
               Sign Up
             </Button>
-          </div>
-        </div>
+          </Control>
+        </Field>
       </form>
 
       <div class="has-text-centered mt-4">

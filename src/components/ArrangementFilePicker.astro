@@ -3,7 +3,7 @@
  * Picks any number of PDFs and MP3s for an arrangement version, such as a score plus a track for
  * each part, and names each one. `current` are the previous version's files, kept unless removed.
  */
-import { Checkbox, Delete, FileInput, TextInput } from "astro-bulma";
+import { Checkbox, Delete, Field, FileInput, TextInput } from "astro-bulma";
 import { MAX_UPLOAD_FILES, MAX_UPLOAD_MB } from "@lib/arrangement-files";
 
 interface Props {
@@ -21,8 +21,7 @@ const { id, current = [] } = Astro.props;
   class="mb-4"
 >
   {current.length > 0 && (
-    <div class="field">
-      <label class="label">Current files</label>
+    <Field label="Current files" help="Uncheck any that this version replaces or drops">
       {current.map((file) => (
         <Checkbox
           name="keep"
@@ -33,8 +32,7 @@ const { id, current = [] } = Astro.props;
           class="is-block mb-2"
         />
       ))}
-      <p class="help">Uncheck any that this version replaces or drops</p>
-    </div>
+    </Field>
   )}
 
   <FileInput

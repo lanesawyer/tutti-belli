@@ -3,6 +3,8 @@ import {
   Box,
   Button,
   Buttons,
+  Control,
+  Field,
   Icon,
   Notification,
   Select,
@@ -213,22 +215,22 @@ const activeBanner = await getActiveBanner();
       </Select>
     </form>
     <form method="POST" action={actions.admin.clearBanner} id="clear-banner-form"></form>
-    <div class="field is-grouped mt-4">
-      <div class="control">
+    <Field grouped class="mt-4">
+      <Control>
         <Button type="submit" form="set-banner-form" color="primary">
           <Icon icon="fa-bullhorn" />
           <span>{activeBanner ? "Update Banner" : "Set Banner"}</span>
         </Button>
-      </div>
+      </Control>
       {activeBanner && (
-        <div class="control">
+        <Control>
           <Button type="submit" form="clear-banner-form" color="danger" outlined>
             <Icon icon="fa-times" />
             <span>Clear Banner</span>
           </Button>
-        </div>
+        </Control>
       )}
-    </div>
+    </Field>
   </Box>
 
   <Fragment slot="modals">

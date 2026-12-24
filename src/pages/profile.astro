@@ -7,10 +7,12 @@ import {
   Columns,
   Container,
   Content,
+  Control,
+  Field,
   FileInput,
   Icon,
-  Image,
   IconText,
+  Image,
   Notification,
   Subtitle,
   Tag,
@@ -104,8 +106,7 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
               title="###-###-####"
             />
 
-            <div class="field">
-              <label class="label">Profile Picture</label>
+            <Field label="Profile Picture">
               {user.avatarUrl && (
                 <Checkbox
                   name="removeAvatar"
@@ -121,25 +122,24 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
                 ctaLabel={user.avatarUrl ? "Change avatar…" : "Upload avatar…"}
                 help="Max 2MB. Square images work best."
               />
-            </div>
+            </Field>
 
-            <div class="field">
-              <div class="control">
+            <Field>
+              <Control>
                 <Button type="submit" color="primary">
                   <Icon icon="fa-save" />
                   <span>Save</span>
                 </Button>
-              </div>
-            </div>
+              </Control>
+            </Field>
           </form>
 
           <hr />
 
-          <div class="field">
-            <label class="label">Email</label>
-            <div class="control">
+          <Field label="Email">
+            <Control>
               <TextInput name="email" type="email" value={user.email} disabled standalone />
-            </div>
+            </Control>
 
             {emailChangePending && (
               <Notification color="info" light class="mt-2">
@@ -168,8 +168,8 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
                     required
                     autocomplete="current-password"
                   />
-                  <div class="field has-addons">
-                    <div class="control is-expanded">
+                  <Field addons>
+                    <Control expanded>
                       <TextInput
                         name="newEmail"
                         type="email"
@@ -177,18 +177,18 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
                         required
                         standalone
                       />
-                    </div>
-                    <div class="control">
+                    </Control>
+                    <Control>
                       <Button type="submit" color="warning">
                         <Icon icon="fa-paper-plane" />
                         <span>Send Verification</span>
                       </Button>
-                    </div>
-                  </div>
+                    </Control>
+                  </Field>
                 </form>
               </Box>
             </details>
-          </div>
+          </Field>
         </Box>
       </Column>
 
@@ -231,7 +231,7 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
                       <form method="POST" action={actions.profile.updateParts}>
                         <input type="hidden" name="membershipId" value={membership.membershipId} />
 
-                        <div class="field">
+                        <Field>
                           {parts.map((part) => {
                             const currentParts =
                               partsByMembership.get(membership.membershipId) ?? [];
@@ -245,16 +245,16 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
                               />
                             );
                           })}
-                        </div>
+                        </Field>
 
-                        <div class="field">
-                          <div class="control">
+                        <Field>
+                          <Control>
                             <Button type="submit" color="primary">
                               <Icon icon="fa-save" />
                               <span>Update</span>
                             </Button>
-                          </div>
-                        </div>
+                          </Control>
+                        </Field>
                       </form>
                     )}
                   </Box>
@@ -364,8 +364,8 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
               Enter your password to confirm account deletion:
             </p>
             <form method="POST" action={actions.profile.deleteAccount}>
-              <div class="field has-addons">
-                <div class="control is-expanded">
+              <Field addons>
+                <Control expanded>
                   <TextInput
                     name="password"
                     type="password"
@@ -375,14 +375,14 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
                     autocomplete="current-password"
                     standalone
                   />
-                </div>
-                <div class="control">
+                </Control>
+                <Control>
                   <Button type="submit" color="danger">
                     <Icon icon="fa-trash-alt" />
                     <span>Delete Account</span>
                   </Button>
-                </div>
-              </div>
+                </Control>
+              </Field>
             </form>
           </Box>
         </details>
