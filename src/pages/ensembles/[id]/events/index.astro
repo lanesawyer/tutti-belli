@@ -100,14 +100,16 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
             <thead>
               <tr>
                 <th>Title</th>
-                <th>Type</th>
-                <th>Group</th>
+                <th class="is-hidden-mobile">Type</th>
+                <th class="is-hidden-mobile">Group</th>
                 <th>Date</th>
-                <th>Time</th>
-                <th>Location</th>
-                <th>Duration</th>
+                <th class="is-hidden-mobile">Time</th>
+                <th class="is-hidden-mobile">Location</th>
+                <th class="is-hidden-mobile">Duration</th>
                 <th>RSVP</th>
-                <th style="width: 160px;">Actions</th>
+                <th class:list={[!isAdmin && "is-hidden-mobile"]} style="width: 1%;">
+                  <span class="is-hidden-mobile">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -118,14 +120,19 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
                 return (
                   <tr>
                     <td>
-                      <strong>{event.title}</strong>
+                      <a
+                        href={`/ensembles/${canonicalId}/events/${event.id}`}
+                        class="has-text-weight-bold"
+                      >
+                        {event.title}
+                      </a>
                     </td>
-                    <td>
+                    <td class="is-hidden-mobile">
                       <Tag color={eventCategory(event.category).color}>
                         {eventCategory(event.category).label}
                       </Tag>
                     </td>
-                    <td>
+                    <td class="is-hidden-mobile">
                       {event.groupName ? (
                         <Tag color={event.groupColor as any} size="small">
                           {event.groupName}
@@ -134,10 +141,17 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
                         <span class="has-text-grey-light">—</span>
                       )}
                     </td>
-                    <td>{formatZonedDate(scheduledDate, ensemble.timezone)}</td>
-                    <td>{formatZonedTime(scheduledDate, ensemble.timezone)}</td>
-                    <td>{event.location || "-"}</td>
-                    <td>{formatDuration(event.durationMinutes)}</td>
+                    <td>
+                      {formatZonedDate(scheduledDate, ensemble.timezone)}{" "}
+                      <span class="is-hidden-tablet">
+                        {formatZonedTime(scheduledDate, ensemble.timezone)}
+                      </span>
+                    </td>
+                    <td class="is-hidden-mobile">
+                      {formatZonedTime(scheduledDate, ensemble.timezone)}
+                    </td>
+                    <td class="is-hidden-mobile">{event.location || "-"}</td>
+                    <td class="is-hidden-mobile">{formatDuration(event.durationMinutes)}</td>
                     <td>
                       {rsvpOn ? (
                         <Buttons size="small">
@@ -206,9 +220,13 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
                         <span class="has-text-grey-light">—</span>
                       )}
                     </td>
-                    <td>
-                      <Buttons size="small">
-                        <Button href={`/ensembles/${canonicalId}/events/${event.id}`} color="info">
+                    <td class:list={[!isAdmin && "is-hidden-mobile"]}>
+                      <Buttons size="small" class="is-flex-wrap-nowrap">
+                        <Button
+                          href={`/ensembles/${canonicalId}/events/${event.id}`}
+                          color="info"
+                          class="is-hidden-mobile"
+                        >
                           View
                         </Button>
                         {isAdmin && (
@@ -244,12 +262,14 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
             <thead>
               <tr>
                 <th>Title</th>
-                <th>Type</th>
-                <th>Group</th>
+                <th class="is-hidden-mobile">Type</th>
+                <th class="is-hidden-mobile">Group</th>
                 <th>Date</th>
-                <th>Time</th>
-                <th>Location</th>
-                <th style="width: 100px;">Actions</th>
+                <th class="is-hidden-mobile">Time</th>
+                <th class="is-hidden-mobile">Location</th>
+                <th class="is-hidden-mobile" style="width: 100px;">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -257,13 +277,15 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
                 const scheduledDate = new Date(event.scheduledAt);
                 return (
                   <tr>
-                    <td>{event.title}</td>
                     <td>
+                      <a href={`/ensembles/${canonicalId}/events/${event.id}`}>{event.title}</a>
+                    </td>
+                    <td class="is-hidden-mobile">
                       <Tag color={eventCategory(event.category).color} light>
                         {eventCategory(event.category).label}
                       </Tag>
                     </td>
-                    <td>
+                    <td class="is-hidden-mobile">
                       {event.groupName ? (
                         <Tag color={event.groupColor as any} size="small" light>
                           {event.groupName}
@@ -272,10 +294,17 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
                         <span class="has-text-grey-light">—</span>
                       )}
                     </td>
-                    <td>{formatZonedDate(scheduledDate, ensemble.timezone)}</td>
-                    <td>{formatZonedTime(scheduledDate, ensemble.timezone)}</td>
-                    <td>{event.location || "-"}</td>
                     <td>
+                      {formatZonedDate(scheduledDate, ensemble.timezone)}{" "}
+                      <span class="is-hidden-tablet">
+                        {formatZonedTime(scheduledDate, ensemble.timezone)}
+                      </span>
+                    </td>
+                    <td class="is-hidden-mobile">
+                      {formatZonedTime(scheduledDate, ensemble.timezone)}
+                    </td>
+                    <td class="is-hidden-mobile">{event.location || "-"}</td>
+                    <td class="is-hidden-mobile">
                       <Button href={`/ensembles/${canonicalId}/events/${event.id}`} size="small">
                         {isAdmin ? "Attendance" : "Details"}
                       </Button>

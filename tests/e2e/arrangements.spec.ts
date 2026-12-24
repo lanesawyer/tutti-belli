@@ -183,3 +183,22 @@ test("an admin can choose the review group", async ({ page }) => {
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/arrangements$/);
 });
+
+test("a rejected edit opens again as it was sent, and a saved one says so", async ({ page }) => {
+  await page.goto(ARRANGEMENTS_URL);
+  await submitArrangement(page, `Rejected edit ${Date.now()}`);
+  await expect(page).toHaveURL(DETAIL_URL);
+
+  const dialog = page.getByRole("dialog", { name: "Edit Details" });
+  await page.click("#edit-btn");
+  await dialog.locator("input[name='title']").fill("   ");
+  await dialog.locator("textarea[name='notes']").fill("Watch bar 12");
+  await dialog.getByRole("button", { name: "Save Changes" }).click();
+  await expect(dialog).toContainText("A title is required.");
+  await expect(dialog.locator("textarea[name='notes']")).toHaveValue("Watch bar 12");
+
+  await dialog.locator("input[name='title']").fill("Edited title");
+  await dialog.getByRole("button", { name: "Save Changes" }).click();
+  await expect(page.locator(".notification.is-success")).toContainText("Details updated.");
+  await expect(page.locator("h1.title")).toContainText("Edited title");
+});

@@ -14,17 +14,18 @@ const user = Astro.locals.user;
           Alpha
         </Tag>
       </a>
-      <a
-        role="button"
+      <button
+        type="button"
         class="navbar-burger"
         aria-label="menu"
         aria-expanded="false"
-        data-target="navbarMenu"
+        aria-controls="navbarMenu"
       >
         <span aria-hidden="true"></span>
         <span aria-hidden="true"></span>
         <span aria-hidden="true"></span>
-      </a>
+        <span aria-hidden="true"></span>
+      </button>
     </div>
 
     <div id="navbarMenu" class="navbar-menu">
@@ -74,6 +75,11 @@ const user = Astro.locals.user;
 </nav>
 
 <style>
+  /* Bulma's own color for it is the link blue, which barely shows on the dark bar. */
+  .navbar-burger {
+    color: var(--navbar-text);
+  }
+
   .navbar :global(.theme-toggle) {
     background: transparent;
     border: none;
@@ -110,18 +116,11 @@ const user = Astro.locals.user;
 
 <script>
   document.addEventListener("astro:page-load", () => {
-    // Mobile menu toggle
-    const $navbarBurgers = Array.prototype.slice.call(
-      document.querySelectorAll(".navbar-burger"),
-      0,
-    );
-    $navbarBurgers.forEach((el) => {
-      el.addEventListener("click", () => {
-        const target = el.dataset.target;
-        const $target = document.getElementById(target);
-        el.classList.toggle("is-active");
-        $target?.classList.toggle("is-active");
-      });
+    const burger = document.querySelector<HTMLElement>(".navbar-burger");
+    burger?.addEventListener("click", () => {
+      const isOpen = burger.classList.toggle("is-active");
+      burger.setAttribute("aria-expanded", String(isOpen));
+      document.getElementById("navbarMenu")?.classList.toggle("is-active", isOpen);
     });
   });
 </script>
