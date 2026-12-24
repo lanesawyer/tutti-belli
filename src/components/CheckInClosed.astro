@@ -1,0 +1,22 @@
+---
+/** In place of the check-in button, before or after the check-in window. */
+import { Button, Icon } from "astro-bulma";
+
+interface Props {
+  startMinutes: number;
+  endMinutes: number;
+  isTooEarly: boolean;
+}
+
+const { startMinutes, endMinutes, isTooEarly } = Astro.props;
+---
+
+<Button type="button" size="large" fullwidth disabled>
+  <Icon icon="fa-lock" />
+  <span>Check-in {isTooEarly ? "Not Yet Available" : "Closed"}</span>
+</Button>
+<p class="help mt-2 has-text-centered">
+  {isTooEarly
+    ? `Check-in opens ${startMinutes} minutes before event`
+    : `Check-in closed ${endMinutes} minutes after event start`}
+</p>

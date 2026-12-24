@@ -10,6 +10,8 @@ import {
   TextInput,
   Title,
 } from "astro-bulma";
+import CheckInClosed from "@components/CheckInClosed.astro";
+import CheckInWindow from "@components/CheckInWindow.astro";
 import { actions } from "astro:actions";
 
 interface Props {
@@ -22,7 +24,6 @@ interface Props {
   isUserCheckedIn: boolean;
   canCheckIn: boolean;
   isTooEarly: boolean;
-  isTooLate: boolean;
   checkInStartMinutes: number;
   checkInEndMinutes: number;
   checkInUrl: string;
@@ -38,7 +39,6 @@ const {
   isUserCheckedIn,
   canCheckIn,
   isTooEarly,
-  isTooLate,
   checkInStartMinutes,
   checkInEndMinutes,
   checkInUrl,
@@ -52,11 +52,7 @@ const {
   </Title>
 
   {!isPast && (
-    <Notification color="info" light class="mb-4">
-      <p class="has-text-weight-semibold">Check-in Window:</p>
-      <p>Opens {checkInStartMinutes} minutes before event</p>
-      <p>Closes {checkInEndMinutes} minutes after event start</p>
-    </Notification>
+    <CheckInWindow startMinutes={checkInStartMinutes} endMinutes={checkInEndMinutes} class="mb-4" />
   )}
 
   {isMember && !isPast && !isUserCheckedIn && canCheckIn && (
@@ -71,16 +67,7 @@ const {
   )}
 
   {isMember && !isPast && !isUserCheckedIn && !canCheckIn && !isAdmin && (
-    <div>
-      <Button type="button" size="large" fullwidth disabled>
-        <Icon icon="fa-lock" />
-        <span>Check-in {isTooEarly ? "Not Yet Available" : "Closed"}</span>
-      </Button>
-      <p class="help mt-2 has-text-centered">
-        {isTooEarly && `Check-in opens ${checkInStartMinutes} minutes before event`}
-        {isTooLate && `Check-in closed ${checkInEndMinutes} minutes after event start`}
-      </p>
-    </div>
+    <CheckInClosed startMinutes={checkInStartMinutes} endMinutes={checkInEndMinutes} {isTooEarly} />
   )}
 
   {isMember && !isPast && !isUserCheckedIn && !canCheckIn && isAdmin && (
