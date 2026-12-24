@@ -154,3 +154,23 @@ test("adding a new person without a name keeps the rest of the form", async ({ p
   await expect(page.locator('#addMemberForm input[name="email"]')).toHaveValue(email);
   await expect(page.locator('#addMemberForm select[name="role"]')).toHaveValue("admin");
 });
+
+test("the navbar menus open from the keyboard", async ({ page }) => {
+  await page.goto("/ensembles/chamber-orchestra");
+  const navbar = page.getByRole("navigation", { name: "main navigation" });
+
+  const settings = navbar.getByRole("link", { name: "Settings" });
+  await expect(settings).toBeHidden();
+  await navbar.getByRole("button", { name: "Chamber Orchestra" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(navbar.getByRole("link", { name: "Dashboard" })).toBeFocused();
+  await expect(settings).toBeVisible();
+
+  // The person's own menu is the last thing in the navbar.
+  await navbar.locator(".navbar-end .navbar-link").focus();
+  await expect(settings).toBeHidden();
+  await page.keyboard.press("Tab");
+  await expect(navbar.getByRole("link", { name: "Profile" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(navbar.getByRole("button", { name: "Logout" })).toBeFocused();
+});
