@@ -24,15 +24,9 @@ import { formatZonedDate, formatZonedTime } from "@lib/timezone";
 import { EVENT_CATEGORIES, eventCategory, isEventOver, isRsvpEnabled } from "@lib/event-info";
 import { getEventsPageData } from "@lib/events";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(user, {
-  id: Astro.params.id,
-  method: Astro.request.method,
-  pathname: Astro.url.pathname,
-});
+const page = await loadEnsemblePage(Astro);
 if (page.response) return page.response;
-const { ensemble, canonicalId, membership, isAdmin } = page;
+const { user, ensemble, canonicalId, membership, isAdmin } = page;
 // A site admin can open any ensemble, but only its members RSVP.
 const isMember = membership?.status === "active";
 
@@ -62,15 +56,7 @@ const upcomingEvents = allEvents.filter((e) => !isEventOver(e, now));
 const pastEvents = allEvents.filter((e) => isEventOver(e, now));
 ---
 
-<EnsemblePageLayout
-  title={`Events - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
-  pageTitle="Events"
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
->
+<EnsemblePageLayout {page} pageTitle="Events" {message} {messageType}>
   {isAdmin && activeSeason && (
     <Button slot="action" color="primary" data-modal-open="create-modal">
       <Icon icon="fa-plus" />

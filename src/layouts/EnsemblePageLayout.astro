@@ -2,30 +2,29 @@
 import PageLayout from "./PageLayout.astro";
 import EnsembleMenu from "@components/EnsembleMenu.astro";
 import { Breadcrumb } from "astro-bulma";
+import type { EnsemblePage } from "@lib/ensemble";
 
 interface Props {
-  title: string;
-  ensembleName: string;
-  ensembleId: string;
+  /** From `loadEnsemblePage` */
+  page: EnsemblePage;
   pageTitle: string;
+  /** For the browser tab, if "<pageTitle> - <ensemble>" doesn't fit */
+  title?: string;
   pageSubtitle?: string;
   /** Extra breadcrumb entries before the active page. Each is [label, href]. */
   extraBreadcrumbs?: [string, string][];
   message?: string;
   messageType?: "link" | "primary" | "info" | "success" | "warning" | "danger";
-  isAdmin?: boolean;
 }
 
 const {
-  title,
-  ensembleName,
-  ensembleId,
+  page: { ensemble, canonicalId, isAdmin },
   pageTitle,
+  title = `${pageTitle} - ${ensemble.name}`,
   pageSubtitle,
   extraBreadcrumbs = [],
   message,
   messageType,
-  isAdmin = false,
 } = Astro.props;
 ---
 
@@ -36,12 +35,12 @@ const {
   message={message}
   messageType={messageType}
 >
-  {isAdmin && <EnsembleMenu slot="navbar-start" name={ensembleName} canonicalId={ensembleId} />}
+  {isAdmin && <EnsembleMenu slot="navbar-start" name={ensemble.name} {canonicalId} />}
 
   <Breadcrumb
     slot="before"
     items={[
-      { label: ensembleName, href: `/ensembles/${ensembleId}` },
+      { label: ensemble.name, href: `/ensembles/${canonicalId}` },
       ...extraBreadcrumbs.map(([label, href]) => ({ label, href })),
       { label: pageTitle },
     ]}

@@ -117,45 +117,35 @@ Create the `.astro` file at the requested path. Use this structure:
 ```astro
 ---
 import { actions } from 'astro:actions';
-import { getEnsembleById } from '@lib/ensemble';  // adjust as needed
-import Layout from '@layouts/BaseLayout.astro';   // or SingleColumnLayout for simple pages
-import { Container, Section } from 'astro-bulma';
+import EnsemblePageLayout from '@layouts/EnsemblePageLayout.astro';
+import { actionMessage, rejectedForm } from '@lib/action-result';
+import { loadEnsemblePage } from '@lib/ensemble';
 // import any needed lib functions from @lib/<name>
 
-const { id } = Astro.params;
-const user = Astro.locals.user;
-if (!user) return Astro.redirect('/login');
+// Pass { adminOnly: true } if only ensemble admins may see the page.
+const page = await loadEnsemblePage(Astro);
+if (page.response) return page.response;
+const { user, ensemble, canonicalId, isAdmin } = page;
 
-const ensemble = await getEnsembleById(id!);
-if (!ensemble) return Astro.redirect('/');
+const rejected = await rejectedForm(Astro, { createForm: actions.<camelName>.create });
+const { message, messageType } = actionMessage(
+  Astro,
+  [[actions.<camelName>.create, '<PascalName> created.']],
+  rejected,
+);
 
-// Permission check (adjust for feature's permission level):
-// const member = await getEnsembleMember(ensemble.id, user.id);
-// if (!member) return Astro.redirect('/');
-
-// Read action results
-const createResult = Astro.getActionResult(actions.<camelName>.create);
-if (createResult && !createResult.error) {
-  return Astro.redirect(Astro.url.pathname);
-}
-
-// Fetch data
 // const items = await get<PascalName>s(ensemble.id);
 ---
 
-<Layout title="<PascalName>">
-  <Section>
-    <Container>
-      <!-- TODO: page content -->
-    </Container>
-  </Section>
-</Layout>
+<EnsemblePageLayout {page} pageTitle="<PascalName>" {message} {messageType}>
+  <!-- TODO: page content -->
+</EnsemblePageLayout>
 ```
 
 Rules:
 
 - **Never import `@db` in page frontmatter** — all DB access goes through `@lib/*` functions
-- Use `@layouts/BaseLayout.astro` for ensemble sub-pages, `@layouts/SingleColumnLayout.astro` for narrow forms
+- Every page under `ensembles/[id]/` starts with `loadEnsemblePage(Astro)` and uses `@layouts/EnsemblePageLayout.astro`. Use `@layouts/SingleColumnLayout.astro` for narrow forms elsewhere
 - Use `astro-bulma` components (`import { Box, Button, ... } from 'astro-bulma'`) — never raw Bulma HTML. CLAUDE.md has the full list. Key components:
   - `Box` instead of `<div class="box">`
   - `Button` instead of `<button>` or `<a class="button">`
@@ -164,7 +154,7 @@ Rules:
   - `Select` instead of `<div class="select"><select>`
   - `Table`, `Modal`, `Notification`, `Tag` as needed
 - `@components/*` holds app-specific components built on those (`MemberCard.astro`, `DashboardSection.astro`)
-- Redirect after successful action (`return Astro.redirect(...)`) to prevent double-submit
+- Say when an action worked with `actionMessage`, and give a rejected form back with `rejectedForm` (see "Request Handling Pattern" in CLAUDE.md)
 - All client-side `<script>` DOM manipulation must be inside `document.addEventListener('astro:page-load', () => { ... })`
 
 ## Step 6 — Write and run tests
