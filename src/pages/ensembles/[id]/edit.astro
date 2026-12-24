@@ -23,13 +23,7 @@ import { actionMessage, rejectedForm } from "@lib/action-result";
 import { loadEnsemblePage, getEnsembleLinks } from "@lib/ensemble";
 import { timeZoneOptions } from "@lib/timezone";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(
-  user,
-  { id: Astro.params.id, method: Astro.request.method, pathname: Astro.url.pathname },
-  { adminOnly: true },
-);
+const page = await loadEnsemblePage(Astro, { adminOnly: true });
 if (page.response) return page.response;
 const { ensemble, canonicalId } = page;
 
@@ -59,12 +53,10 @@ const { message, messageType } = actionMessage(
 
 <EnsemblePageLayout
   title={`Edit ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle="Edit Ensemble"
-  message={message}
-  messageType={messageType}
-  isAdmin
+  {message}
+  {messageType}
 >
   <Columns>
     <Column size="two-thirds">

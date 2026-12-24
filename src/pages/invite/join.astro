@@ -23,7 +23,7 @@ const user = Astro.locals.user;
 
 const result = Astro.getActionResult(actions.ensembles.join);
 if (result && !result.error) {
-  return Astro.redirect(`/ensembles/${result.data.ensembleId}?joined=pending`);
+  return Astro.redirect(`/ensembles/${result.data.ensembleId}`);
 }
 
 const error = result?.error ? actionErrorMessage(result.error) : "";

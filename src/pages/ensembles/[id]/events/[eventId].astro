@@ -30,15 +30,9 @@ import Program from "@containers/event/Program.astro";
 import EditEventModal from "@containers/event/EditEventModal.astro";
 import EditEntryModal from "@containers/event/EditEntryModal.astro";
 
-const user = Astro.locals.user!;
-
-const page = await loadEnsemblePage(user, {
-  id: Astro.params.id,
-  method: Astro.request.method,
-  pathname: Astro.url.pathname,
-});
+const page = await loadEnsemblePage(Astro);
 if (page.response) return page.response;
-const { ensemble, canonicalId, membership, isAdmin } = page;
+const { user, ensemble, canonicalId, membership, isAdmin } = page;
 // A site admin can open any ensemble, but only its members RSVP and check in.
 const isMember = membership?.status === "active";
 
@@ -104,14 +98,11 @@ const programLabel = isPerformance ? "Set List" : "Rehearsal Plan";
 ---
 
 <EnsemblePageLayout
-  title={`${event.title} - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle={event.title}
   extraBreadcrumbs={[["Events", `/ensembles/${canonicalId}/events`]]}
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
+  {message}
+  {messageType}
 >
   <Buttons slot="action">
     {isAdmin && (

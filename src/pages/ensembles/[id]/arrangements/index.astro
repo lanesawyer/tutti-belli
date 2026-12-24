@@ -24,14 +24,9 @@ import { formatRuntime } from "@lib/songs";
 import { formatZonedDate } from "@lib/timezone";
 import { canReviewArrangements, getEnsembleArrangements, STATUS_TAGS } from "@lib/arrangements";
 
-const user = Astro.locals.user!;
-const page = await loadEnsemblePage(user, {
-  id: Astro.params.id,
-  method: Astro.request.method,
-  pathname: Astro.url.pathname,
-});
+const page = await loadEnsemblePage(Astro);
 if (page.response) return page.response;
-const { ensemble, canonicalId, isAdmin } = page;
+const { user, ensemble, canonicalId, isAdmin } = page;
 
 const canReview = isAdmin || (await canReviewArrangements(ensemble.id, user));
 
@@ -47,14 +42,11 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
 ---
 
 <EnsemblePageLayout
-  title={`Arrangements - ${ensemble.name}`}
-  ensembleName={ensemble.name}
-  ensembleId={canonicalId}
+  {page}
   pageTitle="Arrangements"
   pageSubtitle="Submit arrangements for review before they join the music library"
-  message={message}
-  messageType={messageType}
-  isAdmin={isAdmin}
+  {message}
+  {messageType}
 >
   <Button slot="action" color="primary" data-modal-open="submit-modal">
     <Icon icon="fa-plus" />
