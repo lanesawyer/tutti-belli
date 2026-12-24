@@ -2,10 +2,10 @@
 import { actionMessage, rejectedForm } from "@lib/action-result";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
+import RowActions from "@components/RowActions.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import {
   Button,
-  Buttons,
   Checkbox,
   Field,
   Icon,
@@ -143,39 +143,27 @@ const colorOptions = [
               </td>
               {isAdmin && (
                 <td>
-                  <Buttons size="small">
+                  <div class="is-flex" style="gap: 0.75rem;">
                     <Button
-                      color="info"
+                      size="small"
                       class="manage-members-btn"
+                      title="Manage members"
                       aria-label={`Manage members of ${group.name}`}
                       data-group-id={group.id}
                     >
                       <Icon icon="fa-users" />
                     </Button>
-                    <Button
-                      color="warning"
-                      aria-label={`Edit ${group.name}`}
-                      data-modal-open="edit-modal"
-                      data-fill-form="editForm"
-                      data-fields={JSON.stringify({
-                        groupId: [group.id],
+                    <RowActions
+                      name={group.name}
+                      idField="groupId"
+                      id={group.id}
+                      edit={{
                         name: [group.name],
                         description: [group.description ?? ""],
                         color: [group.color],
-                      })}
-                    >
-                      <Icon icon="fa-edit" />
-                    </Button>
-                    <Button
-                      color="danger"
-                      aria-label={`Delete ${group.name}`}
-                      data-modal-open="delete-modal"
-                      data-fill-form="deleteForm"
-                      data-fields={JSON.stringify({ groupId: [group.id], name: [group.name] })}
-                    >
-                      <Icon icon="fa-trash" />
-                    </Button>
-                  </Buttons>
+                      }}
+                    />
+                  </div>
                 </td>
               )}
             </tr>
