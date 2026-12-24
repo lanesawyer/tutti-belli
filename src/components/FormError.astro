@@ -1,7 +1,8 @@
 ---
 /**
- * What was wrong with a form in a dialog, when it was the one rejected. Put it in the dialog: the
- * page then opens it again with the form as it was sent (`src/lib/fill-form.ts`).
+ * What was wrong with a form, when it was the one rejected. Put it in the form's dialog, or just
+ * above the fields of a form on the page: the browser then fills the form in again as it was sent,
+ * opening the dialog or `<details>` it is in (`src/lib/fill-form.ts`).
  */
 import { Notification } from "astro-bulma";
 import type { RejectedForm } from "@lib/action-result";

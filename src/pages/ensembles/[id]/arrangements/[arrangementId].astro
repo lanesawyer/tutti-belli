@@ -5,7 +5,6 @@ import {
   Buttons,
   Icon,
   IconText,
-  Modal,
   Notification,
   Tag,
   Textarea,
@@ -15,9 +14,10 @@ import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import ArrangementFields from "@components/ArrangementFields.astro";
 import ArrangementFilePicker from "@components/ArrangementFilePicker.astro";
 import ArrangementFiles from "@components/ArrangementFiles.astro";
+import FormDialog from "@components/FormDialog.astro";
 import Disclosure from "@components/Disclosure.astro";
 import { actions } from "astro:actions";
-import { actionMessage, actionSucceeded } from "@lib/action-result";
+import { actionMessage, rejectedForm } from "@lib/action-result";
 import { getEnsembleParts, loadEnsemblePage } from "@lib/ensemble";
 import { formatRuntime } from "@lib/songs";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
@@ -61,22 +61,26 @@ if (approveResult && !approveResult.error) {
   return Astro.redirect(`/ensembles/${canonicalId}/songs/${approveResult.data.songId}`);
 }
 
-const changes = [
-  actions.arrangements.comment,
-  actions.arrangements.decline,
-  actions.arrangements.reopen,
-  actions.arrangements.update,
-];
-if (actionSucceeded(Astro, changes)) return Astro.redirect(Astro.url.pathname);
-
-const { message: actionError } = actionMessage(
-  Astro,
-  [...changes, actions.arrangements.approve, actions.arrangements.delete].map(
-    (action) => [action, null] as const,
-  ),
-);
-const message = actionError || (Astro.url.searchParams.get("uploadError") ?? "");
-const messageType = message ? "danger" : undefined;
+// Only the dialogs that are on the page: approving, say, may have failed because it's already done.
+const rejected = await rejectedForm(Astro, {
+  ...(canEdit && { editForm: actions.arrangements.update }),
+  ...(canDecide && { declineForm: actions.arrangements.decline }),
+});
+const uploadError = Astro.url.searchParams.get("uploadError");
+const { message, messageType } = uploadError
+  ? { message: uploadError, messageType: "danger" as const }
+  : actionMessage(
+      Astro,
+      [
+        [actions.arrangements.comment, "Feedback posted."],
+        [actions.arrangements.decline, "Arrangement declined."],
+        [actions.arrangements.reopen, "Arrangement is back in review."],
+        [actions.arrangements.update, "Details updated."],
+        [actions.arrangements.approve, null],
+        [actions.arrangements.delete, null],
+      ],
+      rejected,
+    );
 ---
 
 <EnsemblePageLayout
@@ -277,117 +281,90 @@ const messageType = message ? "danger" : undefined;
 
   <Fragment slot="modals">
     {canEdit && (
-      <Modal id="edit-modal" title="Edit Details">
-        <form id="editForm" method="POST" action={actions.arrangements.update} data-submit-once>
-          <input type="hidden" name="ensembleId" value={ensemble.id} />
-          <input type="hidden" name="arrangementId" value={arrangement.id} />
-          <ArrangementFields idPrefix="edit" parts={ensembleParts} arrangement={arrangement} />
-        </form>
-
-        <div slot="footer">
-          <Button type="submit" form="editForm" color="primary">
-            Save Changes
-          </Button>
-          <Button type="button" data-modal-close>
-            Cancel
-          </Button>
-        </div>
-      </Modal>
+      <FormDialog
+        id="edit-modal"
+        title="Edit Details"
+        formId="editForm"
+        action={actions.arrangements.update}
+        ensembleId={ensemble.id}
+        submitLabel="Save Changes"
+        data-submit-once
+        {rejected}
+      >
+        <input type="hidden" name="arrangementId" value={arrangement.id} />
+        <ArrangementFields idPrefix="edit" parts={ensembleParts} arrangement={arrangement} />
+      </FormDialog>
     )}
 
     {canEdit && (
-      <Modal id="version-modal" title="Upload New Version">
-        <form
-          id="versionForm"
-          method="POST"
-          action={`/ensembles/${canonicalId}/arrangements/${arrangement.id}/upload`}
-          enctype="multipart/form-data"
-          data-submit-once
-        >
-          <input type="hidden" name="id" value={crypto.randomUUID()} />
-          <ArrangementFilePicker id="version-files" current={latestVersion?.files} />
-          <Textarea
-            name="notes"
-            label="What changed?"
-            rows={3}
-            placeholder="e.g. Rewrote the alto line based on feedback"
-          />
-        </form>
-
-        <div slot="footer">
-          <Button type="submit" form="versionForm" color="primary">
-            <Icon icon="fa-upload" />
-            <span>Upload Version</span>
-          </Button>
-          <Button type="button" data-modal-close>
-            Cancel
-          </Button>
-        </div>
-      </Modal>
+      <FormDialog
+        id="version-modal"
+        title="Upload New Version"
+        formId="versionForm"
+        action={`/ensembles/${canonicalId}/arrangements/${arrangement.id}/upload`}
+        enctype="multipart/form-data"
+        submitLabel="Upload Version"
+        submitIcon="fa-upload"
+        data-submit-once
+      >
+        <input type="hidden" name="id" value={crypto.randomUUID()} />
+        <ArrangementFilePicker id="version-files" current={latestVersion?.files} />
+        <Textarea
+          name="notes"
+          label="What changed?"
+          rows={3}
+          placeholder="e.g. Rewrote the alto line based on feedback"
+        />
+      </FormDialog>
     )}
 
     {canDecide && (
       <>
-        <Modal id="approve-modal" title="Approve Arrangement">
+        <FormDialog
+          id="approve-modal"
+          title="Approve Arrangement"
+          formId="approveForm"
+          action={actions.arrangements.approve}
+          ensembleId={ensemble.id}
+          submitLabel="Approve & Adopt"
+          submitColor="success"
+          submitIcon="fa-check"
+          data-submit-once
+        >
+          <input type="hidden" name="arrangementId" value={arrangement.id} />
+          <input type="hidden" name="versionId" value={latestVersion?.id} />
           <p>
             Approving <strong>{arrangement.title}</strong> will add it to the ensemble's song
             library along with the latest uploaded files
             {latestVersion && ` (v${latestVersion.versionNumber})`}.
           </p>
-          <form
-            id="approveForm"
-            method="POST"
-            action={actions.arrangements.approve}
-            data-submit-once
-          >
-            <input type="hidden" name="ensembleId" value={ensemble.id} />
-            <input type="hidden" name="arrangementId" value={arrangement.id} />
-            <input type="hidden" name="versionId" value={latestVersion?.id} />
-          </form>
+        </FormDialog>
 
-          <div slot="footer">
-            <Button type="submit" form="approveForm" color="success">
-              <Icon icon="fa-check" />
-              <span>Approve &amp; Adopt</span>
-            </Button>
-            <Button type="button" data-modal-close>
-              Cancel
-            </Button>
-          </div>
-        </Modal>
-
-        <Modal id="decline-modal" title="Decline Arrangement">
+        <FormDialog
+          id="decline-modal"
+          title="Decline Arrangement"
+          formId="declineForm"
+          action={actions.arrangements.decline}
+          ensembleId={ensemble.id}
+          submitLabel="Decline"
+          submitColor="danger"
+          submitIcon="fa-times"
+          data-submit-once
+          {rejected}
+        >
+          <input type="hidden" name="arrangementId" value={arrangement.id} />
           <p class="mb-4">
             Decline <strong>{arrangement.title}</strong>? The submitter can upload a new version to
             put it back in review.
           </p>
-          <form
-            id="declineForm"
-            method="POST"
-            action={actions.arrangements.decline}
-            data-submit-once
-          >
-            <input type="hidden" name="ensembleId" value={ensemble.id} />
-            <input type="hidden" name="arrangementId" value={arrangement.id} />
-            <Textarea
-              name="reason"
-              label="Reason *"
-              rows={3}
-              placeholder="What would need to change?"
-              required
-            />
-          </form>
-
-          <div slot="footer">
-            <Button type="submit" form="declineForm" color="danger">
-              <Icon icon="fa-times" />
-              <span>Decline</span>
-            </Button>
-            <Button type="button" data-modal-close>
-              Cancel
-            </Button>
-          </div>
-        </Modal>
+          <Textarea
+            name="reason"
+            label="Reason *"
+            rows={3}
+            placeholder="What would need to change?"
+            required
+          />
+        </FormDialog>
       </>
     )}
   </Fragment>

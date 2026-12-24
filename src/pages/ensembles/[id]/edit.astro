@@ -18,7 +18,8 @@ import {
 } from "astro-bulma";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
-import { actionMessage, actionSucceeded } from "@lib/action-result";
+import FormError from "@components/FormError.astro";
+import { actionMessage, rejectedForm } from "@lib/action-result";
 import { loadEnsemblePage, getEnsembleLinks } from "@lib/ensemble";
 import { timeZoneOptions } from "@lib/timezone";
 
@@ -33,21 +34,26 @@ if (page.response) return page.response;
 const { ensemble, canonicalId } = page;
 
 const updateResult = Astro.getActionResult(actions.ensembles.update);
-const linkChanges = [actions.ensembles.addLink, actions.ensembles.deleteLink];
 
 if (updateResult?.data) {
   const newSlug = updateResult.data.newSlug;
   return Astro.redirect(`/ensembles/${newSlug || ensemble.id}`);
 }
-if (actionSucceeded(Astro, linkChanges)) {
-  return Astro.redirect(`/ensembles/${canonicalId}/edit`);
-}
 
 const ensembleLinks = await getEnsembleLinks(ensemble.id);
 
+const rejected = await rejectedForm(Astro, {
+  ensembleForm: actions.ensembles.update,
+  "add-link-form": actions.ensembles.addLink,
+});
 const { message, messageType } = actionMessage(
   Astro,
-  [actions.ensembles.update, ...linkChanges].map((action) => [action, null] as const),
+  [
+    [actions.ensembles.update, null],
+    [actions.ensembles.addLink, "Link added."],
+    [actions.ensembles.deleteLink, "Link removed."],
+  ],
+  rejected,
 );
 ---
 
@@ -63,7 +69,14 @@ const { message, messageType } = actionMessage(
   <Columns>
     <Column size="two-thirds">
       <Box>
-        <form method="POST" enctype="multipart/form-data" action={actions.ensembles.update}>
+        <FormError form="ensembleForm" {rejected} />
+        <FormError form="add-link-form" {rejected} />
+        <form
+          id="ensembleForm"
+          method="POST"
+          enctype="multipart/form-data"
+          action={actions.ensembles.update}
+        >
           <input type="hidden" name="ensembleId" value={ensemble.id} />
           <TextInput name="name" label="Ensemble Name" value={ensemble.name} required />
           <Field label="URL Slug" for="slug">
@@ -77,8 +90,8 @@ const { message, messageType } = actionMessage(
               />
             </Control>
             <p class="help">
-              Used in URLs: <code>/ensembles/{ensemble.slug || ensemble.id}</code>. Lowercase
-              letters, numbers, and hyphens only. Leave blank to use the ID.
+              Used in URLs: <code>/ensembles/{canonicalId}</code>. Lowercase letters, numbers, and
+              hyphens only. Leave blank to use the ID.
             </p>
           </Field>
 
