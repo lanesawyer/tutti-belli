@@ -3,7 +3,9 @@ import {
   Box,
   Button,
   Buttons,
+  Control,
   CopyButton,
+  Field,
   Icon,
   Notification,
   Select,
@@ -125,8 +127,8 @@ const members = membersData;
               : " Send them this link"}{" "}
             (valid for 7 days):
           </p>
-          <div class="field has-addons">
-            <div class="control is-expanded">
+          <Field addons>
+            <Control expanded>
               <TextInput
                 name="setPasswordUrl"
                 aria-label="Link to set a password"
@@ -135,11 +137,11 @@ const members = membersData;
                 value={addResult.data.setPasswordUrl}
                 standalone
               />
-            </div>
-            <div class="control">
+            </Control>
+            <Control>
               <CopyButton value={addResult.data.setPasswordUrl} size="small" />
-            </div>
-          </div>
+            </Control>
+          </Field>
         </div>
       )}
     </Notification>
