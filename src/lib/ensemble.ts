@@ -331,6 +331,7 @@ export async function getUserEnsembles(userId: string) {
       name: Ensemble.name,
       description: Ensemble.description,
       role: EnsembleMember.role,
+      status: EnsembleMember.status,
       joinedAt: EnsembleMember.joinedAt,
     })
     .from(EnsembleMember)
