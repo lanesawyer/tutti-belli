@@ -43,3 +43,24 @@ test("deleting a user whose name contains quotes confirms with the exact name", 
   await row.getByRole("button", { name: "Delete" }).click();
   await expect(page.locator("tr").filter({ hasText: email })).toHaveCount(0);
 });
+
+test("changing a site admin or deleting an ensemble asks first, by name", async ({ page }) => {
+  await page.goto("/admin");
+  const messages: string[] = [];
+  page.on("dialog", (dialog) => {
+    messages.push(dialog.message());
+    return dialog.dismiss();
+  });
+
+  const person = page.locator("tr").filter({ hasText: "test@example.com" });
+  await person.getByRole("button", { name: "Make Admin" }).click();
+  await expect.poll(() => messages.at(-1)).toContain('Make "Test User" a site admin?');
+
+  const ensemble = page.locator("tr").filter({ hasText: "Chamber Orchestra" }).first();
+  await ensemble.getByRole("button", { name: "Delete" }).click();
+  await expect.poll(() => messages.at(-1)).toContain('Delete the ensemble "Chamber Orchestra"');
+
+  await page.reload();
+  await expect(person.getByRole("button", { name: "Make Admin" })).toBeVisible();
+  await expect(ensemble).toBeVisible();
+});
