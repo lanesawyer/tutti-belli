@@ -247,3 +247,22 @@ test("an event leads back to its ensemble and the list of events", async ({ page
   await breadcrumb.getByRole("link", { name: "Events", exact: true }).click();
   await expect(page).toHaveURL(/\/events$/);
 });
+
+test("the type of an event can be changed", async ({ page }) => {
+  await page.goto(`/ensembles/chamber-orchestra/events`);
+  await page.locator("tr", { hasText: "Weekly Rehearsal" }).getByRole("link").first().click();
+  const details = page.locator("#event-details");
+  const dialog = page.getByRole("dialog", { name: "Edit Event" });
+
+  for (const [from, to] of [
+    ["Rehearsal", "Sectional"],
+    ["Sectional", "Rehearsal"],
+  ]) {
+    await expect(details.getByText(from, { exact: true })).toBeVisible();
+    await page.click("#edit-event-btn");
+    await dialog.getByLabel("Type").selectOption({ label: to });
+    await dialog.getByRole("button", { name: "Save Changes" }).click();
+    await expect(page.getByText("Event updated successfully!")).toBeVisible();
+    await expect(details.getByText(to, { exact: true })).toBeVisible();
+  }
+});
