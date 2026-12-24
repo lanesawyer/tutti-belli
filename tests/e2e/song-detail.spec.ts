@@ -5,7 +5,7 @@
  * Uses the admin user's auth state. Relies on seed data: "Chamber Orchestra" ensemble
  * with admin@example.com as ensemble admin.
  */
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 async function createSong(page: any, songName: string) {
   await page.goto("/ensembles");
@@ -214,4 +214,32 @@ test("audio player renders for MP3 resources", async ({ page }) => {
   // Time displays
   await expect(page.locator(".audio-current")).toBeVisible();
   await expect(page.locator(".audio-duration")).toBeVisible();
+});
+
+async function openSong(page: Page) {
+  await page.goto("/ensembles/chamber-orchestra/songs");
+  await page.getByRole("link", { name: "Ave Maria" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ave Maria" })).toBeVisible();
+}
+
+test("a rejected song resource keeps its type, link and name", async ({ page }) => {
+  await openSong(page);
+  await page.locator("label#btn-link").click();
+  await page.fill("input[name='fileUrl']", "ftp://example.com/score");
+  await page.fill("input[name='fileName']", "Old score");
+  await page.getByRole("button", { name: "Upload" }).click();
+
+  await expect(page.locator("main .notification.is-danger")).toContainText("Links must start with");
+  await expect(page.locator("input[name='category'][value='link']")).toBeChecked();
+  await expect(page.locator("input[name='fileUrl']")).toHaveValue("ftp://example.com/score");
+  await expect(page.locator("input[name='fileName']")).toHaveValue("Old score");
+});
+
+test("the type of a song resource can be chosen by keyboard", async ({ page }) => {
+  await openSong(page);
+  await page.locator("input[name='category']:checked").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("input[name='category'][value='link']")).toBeChecked();
+  await expect(page.locator("input[name='fileUrl']")).toBeVisible();
 });
