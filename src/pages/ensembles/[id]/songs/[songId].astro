@@ -42,8 +42,7 @@ const { song, parts, seasons, songPartsData, seasonSongsData, songFiles } = awai
   ensemble.id,
   songId!,
 );
-if (!song || song.ensembleId !== ensemble.id)
-  return new Response("Song not found", { status: 404 });
+if (!song || song.ensembleId !== ensemble.id) return new Response(null, { status: 404 });
 
 const auditions = await getAuditions({
   ensembleId: ensemble.id,
