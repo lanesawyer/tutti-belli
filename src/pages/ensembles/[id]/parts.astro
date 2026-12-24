@@ -1,9 +1,10 @@
 ---
+import PartFields from "@components/PartFields.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
 import RowActions from "@components/RowActions.astro";
-import { Button, Icon, Notification, Table, TextInput } from "astro-bulma";
+import { Button, Icon, Notification, Table } from "astro-bulma";
 import { actions } from "astro:actions";
 import { actionMessage, rejectedForm } from "@lib/action-result";
 import { loadEnsemblePage, getEnsembleParts } from "@lib/ensemble";
@@ -96,22 +97,7 @@ const nextSortOrder = parts.length > 0 ? Math.max(...parts.map((p) => p.sortOrde
       submitLabel="Add Part"
       {rejected}
     >
-      <TextInput
-        name="name"
-        id="add-name"
-        label="Part Name *"
-        placeholder="e.g., Soprano, Alto, Tenor"
-        required
-      />
-      <TextInput
-        name="sortOrder"
-        id="add-sortOrder"
-        label="Sort Order"
-        type="number"
-        value={nextSortOrder}
-        min="0"
-        help="Lower numbers appear first in lists."
-      />
+      <PartFields idPrefix="add" sortOrder={nextSortOrder} />
     </FormDialog>
 
     <FormDialog
@@ -124,15 +110,7 @@ const nextSortOrder = parts.length > 0 ? Math.max(...parts.map((p) => p.sortOrde
       {rejected}
     >
       <input type="hidden" name="partId" />
-      <TextInput name="name" id="edit-name" label="Part Name *" required />
-      <TextInput
-        name="sortOrder"
-        id="edit-sortOrder"
-        label="Sort Order"
-        type="number"
-        min="0"
-        help="Lower numbers appear first in lists."
-      />
+      <PartFields idPrefix="edit" />
     </FormDialog>
 
     <DeleteDialog

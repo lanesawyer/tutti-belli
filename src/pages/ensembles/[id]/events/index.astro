@@ -1,20 +1,8 @@
 ---
-import {
-  Button,
-  Buttons,
-  Column,
-  Columns,
-  Icon,
-  Notification,
-  Select,
-  Table,
-  Tag,
-  Textarea,
-  TextInput,
-  Title,
-} from "astro-bulma";
+import { Button, Buttons, Icon, Notification, Table, Tag, Title } from "astro-bulma";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
+import EventFields from "@components/EventFields.astro";
 import RowActions from "@components/RowActions.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
@@ -22,7 +10,7 @@ import { actionMessage, rejectedForm } from "@lib/action-result";
 import { loadEnsemblePage } from "@lib/ensemble";
 import { formatDuration } from "@lib/format";
 import { formatZonedDate, formatZonedTime } from "@lib/timezone";
-import { EVENT_CATEGORIES, eventCategory, isEventOver, isRsvpEnabled } from "@lib/event-info";
+import { eventCategory, isEventOver, isRsvpEnabled } from "@lib/event-info";
 import { getEventsPageData } from "@lib/events";
 
 const user = Astro.locals.user!;
@@ -320,69 +308,7 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
         submitLabel="Schedule"
         {rejected}
       >
-        <Columns>
-          <Column>
-            <TextInput name="title" label="Title *" placeholder="Weekly Rehearsal" required />
-          </Column>
-          <Column narrow>
-            <Select id="category" name="category" label="Type *">
-              {EVENT_CATEGORIES.map((c) => (
-                <option value={c.value}>{c.label}</option>
-              ))}
-            </Select>
-          </Column>
-          {groups.length > 0 && (
-            <Column narrow>
-              <Select id="groupId" name="groupId" label="Group">
-                <option value="">— All Members —</option>
-                {groups.map((g) => (
-                  <option value={g.id}>{g.name}</option>
-                ))}
-              </Select>
-            </Column>
-          )}
-        </Columns>
-
-        <Select name="rsvpEnabled" label="RSVP" help="Whether members can RSVP for this event.">
-          <option value="">Default (based on type)</option>
-          <option value="1">Enabled</option>
-          <option value="0">Disabled</option>
-        </Select>
-
-        <TextInput name="location" label="Location" placeholder="Music Hall, Room 101" />
-
-        <Columns>
-          <Column>
-            <TextInput name="date" label="Date *" type="date" required />
-          </Column>
-          <Column>
-            <TextInput
-              name="time"
-              label="Time *"
-              type="time"
-              required
-              help={ensemble.timezone.replaceAll("_", " ")}
-            />
-          </Column>
-          <Column>
-            <TextInput
-              name="durationMinutes"
-              label="Duration (min)"
-              type="number"
-              value="90"
-              min="15"
-              max="480"
-            />
-          </Column>
-        </Columns>
-
-        <Textarea
-          id="description"
-          name="description"
-          label="Description"
-          placeholder="Optional notes about this event"
-          rows={3}
-        />
+        <EventFields idPrefix="create" {groups} timeZone={ensemble.timezone} />
       </FormDialog>
     )}
 

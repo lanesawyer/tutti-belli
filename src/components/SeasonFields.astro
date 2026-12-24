@@ -1,0 +1,33 @@
+---
+/** The details of a season, for creating one and for editing it. */
+import { Checkbox, Column, Columns, Control, Field, TextInput } from "astro-bulma";
+
+interface Props {
+  idPrefix: string;
+}
+
+const { idPrefix } = Astro.props;
+---
+
+<TextInput
+  name="name"
+  id={`${idPrefix}-name`}
+  label="Season Name *"
+  placeholder="e.g., Fall 2026, Spring 2027"
+  required
+/>
+
+<Columns>
+  <Column>
+    <TextInput name="startDate" id={`${idPrefix}-startDate`} label="Start Date" type="date" />
+  </Column>
+  <Column>
+    <TextInput name="endDate" id={`${idPrefix}-endDate`} label="End Date" type="date" />
+  </Column>
+</Columns>
+
+<Field help="Only one season can be active at a time. New rehearsals use the active season.">
+  <Control>
+    <Checkbox name="setActive" id={`${idPrefix}-setActive`} label="Set as active season" />
+  </Control>
+</Field>

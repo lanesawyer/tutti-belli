@@ -1,9 +1,10 @@
 ---
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
+import AnnouncementFields from "@components/AnnouncementFields.astro";
 import RowActions from "@components/RowActions.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
-import { Button, Checkbox, Icon, Notification, Table, Tag, Textarea, TextInput } from "astro-bulma";
+import { Button, Icon, Notification, Table, Tag } from "astro-bulma";
 import { formatZonedDate } from "@lib/timezone";
 import { actions } from "astro:actions";
 import { actionMessage, rejectedForm } from "@lib/action-result";
@@ -125,11 +126,7 @@ const announcements = await getEnsembleAnnouncements(ensemble.id);
           submitIcon="fa-bullhorn"
           {rejected}
         >
-          <TextInput name="title" id="create-title" label="Title *" required />
-
-          <Textarea id="create-content" name="content" label="Content *" rows={6} required />
-
-          {ensemble.discordWebhookUrl && <Checkbox name="postToDiscord" label="Post to Discord" />}
+          <AnnouncementFields idPrefix="create" hasDiscord={!!ensemble.discordWebhookUrl} />
         </FormDialog>
 
         <FormDialog
@@ -142,12 +139,7 @@ const announcements = await getEnsembleAnnouncements(ensemble.id);
           {rejected}
         >
           <input type="hidden" name="announcementId" />
-
-          <TextInput name="title" id="edit-title" label="Title *" required />
-
-          <Textarea id="edit-content" name="content" label="Content *" rows={6} required />
-
-          {ensemble.discordWebhookUrl && <Checkbox name="postToDiscord" label="Post to Discord" />}
+          <AnnouncementFields idPrefix="edit" hasDiscord={!!ensemble.discordWebhookUrl} />
         </FormDialog>
 
         <DeleteDialog

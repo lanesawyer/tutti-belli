@@ -1,0 +1,37 @@
+---
+/** The details of a season task, for creating one and for editing it. */
+import { Textarea, TextInput } from "astro-bulma";
+
+interface Props {
+  idPrefix: string;
+  sortOrder?: number;
+}
+
+const { idPrefix, sortOrder } = Astro.props;
+---
+
+<TextInput
+  name="title"
+  id={`${idPrefix}-title`}
+  label="Title *"
+  placeholder="e.g., Sign code of conduct"
+  required
+/>
+
+<Textarea
+  id={`${idPrefix}-description`}
+  name="description"
+  label="Description"
+  rows={2}
+  placeholder="Optional details about this task"
+/>
+
+<TextInput
+  name="sortOrder"
+  id={`${idPrefix}-sortOrder`}
+  label="Sort Order"
+  type="number"
+  value={sortOrder}
+  min="0"
+  help="Lower numbers appear first."
+/>

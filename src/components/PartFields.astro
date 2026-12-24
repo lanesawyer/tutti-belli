@@ -1,0 +1,28 @@
+---
+/** The details of a voice part, for adding one and for editing it. */
+import { TextInput } from "astro-bulma";
+
+interface Props {
+  idPrefix: string;
+  sortOrder?: number;
+}
+
+const { idPrefix, sortOrder } = Astro.props;
+---
+
+<TextInput
+  name="name"
+  id={`${idPrefix}-name`}
+  label="Part Name *"
+  placeholder="e.g., Soprano, Alto, Tenor"
+  required
+/>
+<TextInput
+  name="sortOrder"
+  id={`${idPrefix}-sortOrder`}
+  label="Sort Order"
+  type="number"
+  value={sortOrder}
+  min="0"
+  help="Lower numbers appear first in lists."
+/>

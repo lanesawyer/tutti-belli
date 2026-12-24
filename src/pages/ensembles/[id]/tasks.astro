@@ -1,19 +1,10 @@
 ---
-import {
-  Button,
-  Icon,
-  Notification,
-  Subtitle,
-  Table,
-  Tag,
-  Textarea,
-  TextInput,
-  Title,
-} from "astro-bulma";
+import { Button, Icon, Notification, Subtitle, Table, Tag, Title } from "astro-bulma";
 import DeleteDialog from "@components/DeleteDialog.astro";
 import FormDialog from "@components/FormDialog.astro";
 import RowActions from "@components/RowActions.astro";
 import TaskCompletions from "@containers/TaskCompletions.astro";
+import TaskFields from "@components/TaskFields.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import { actions } from "astro:actions";
 import { actionMessage, rejectedForm } from "@lib/action-result";
@@ -177,32 +168,7 @@ const nextSortOrder =
       {rejected}
     >
       <input type="hidden" name="seasonId" value={currentSeason?.id ?? ""} />
-
-      <TextInput
-        name="title"
-        id="create-title"
-        label="Title *"
-        placeholder="e.g., Sign code of conduct"
-        required
-      />
-
-      <Textarea
-        id="create-description"
-        name="description"
-        label="Description"
-        rows={2}
-        placeholder="Optional details about this task"
-      />
-
-      <TextInput
-        name="sortOrder"
-        id="create-sortOrder"
-        label="Sort Order"
-        type="number"
-        value={nextSortOrder}
-        min="0"
-        help="Lower numbers appear first."
-      />
+      <TaskFields idPrefix="create" sortOrder={nextSortOrder} />
     </FormDialog>
 
     <FormDialog
@@ -215,19 +181,7 @@ const nextSortOrder =
       {rejected}
     >
       <input type="hidden" name="taskId" />
-
-      <TextInput name="title" id="edit-title" label="Title *" required />
-
-      <Textarea id="edit-description" name="description" label="Description" rows={2} />
-
-      <TextInput
-        name="sortOrder"
-        id="edit-sortOrder"
-        label="Sort Order"
-        type="number"
-        min="0"
-        help="Lower numbers appear first."
-      />
+      <TaskFields idPrefix="edit" />
     </FormDialog>
 
     <DeleteDialog
