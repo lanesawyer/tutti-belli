@@ -40,6 +40,7 @@ describe("event times", () => {
       time: "09:00",
       title: "Moved",
       durationMinutes: 60,
+      category: "rehearsal",
     });
 
     expect((await onlyEvent(ensembleId)).scheduledAt.toISOString()).toBe(
