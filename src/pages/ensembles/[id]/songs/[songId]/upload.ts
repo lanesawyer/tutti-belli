@@ -44,9 +44,10 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
   );
 
   if (result.error) {
-    return redirect(
-      `/ensembles/${id}/songs/${songId}?uploadError=${encodeURIComponent(result.error)}`,
-    );
+    // Everything but the file goes back too, so the form can be filled in again.
+    const query = new URLSearchParams({ uploadError: result.error, category, fileName });
+    if (fileUrl) query.set("fileUrl", fileUrl);
+    return redirect(`/ensembles/${id}/songs/${songId}?${query}`);
   }
 
   return redirect(`/ensembles/${id}/songs/${songId}`);

@@ -13,7 +13,7 @@ import {
 } from "@lib/ensemble";
 import { validateImageFile } from "@lib/upload";
 import { uploadImage } from "@lib/storage";
-import { generateSlug } from "@lib/slug";
+import { generateSlug, isReservedSlug } from "@lib/slug";
 import { randomCode } from "@lib/codes";
 
 // These render as <a href> for every member, so only web URLs are allowed (no javascript: etc.).
@@ -107,6 +107,12 @@ export const ensembles = {
           throw new ActionError({
             code: "BAD_REQUEST",
             message: "Invalid slug — use only letters, numbers, and hyphens.",
+          });
+        }
+        if (isReservedSlug(normalized, input.ensembleId)) {
+          throw new ActionError({
+            code: "BAD_REQUEST",
+            message: `The slug "${normalized}" can't be used. Choose another.`,
           });
         }
         if (await isSlugTaken(normalized, input.ensembleId)) {
