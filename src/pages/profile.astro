@@ -136,7 +136,7 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
 
           <hr />
 
-          <Field label="Email">
+          <Field label="Email" for="email">
             <Control>
               <TextInput name="email" type="email" value={user.email} disabled standalone />
             </Control>
@@ -173,6 +173,7 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
                       <TextInput
                         name="newEmail"
                         type="email"
+                        aria-label="New email address"
                         placeholder="new@example.com"
                         required
                         standalone
