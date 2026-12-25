@@ -1,15 +1,5 @@
 ---
-import {
-  Button,
-  Column,
-  Columns,
-  Icon,
-  IconText,
-  Image,
-  Notification,
-  Subtitle,
-  Title,
-} from "astro-bulma";
+import { Column, Columns, IconText, Image, Notification, Subtitle, Title } from "astro-bulma";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import EnsembleMenu from "@components/EnsembleMenu.astro";
 import InviteCodeWidget from "@containers/InviteCodeWidget.astro";
@@ -138,11 +128,6 @@ const hasSidebar = isAdmin || !!ensemble.discordLink || links.length > 0 || myTa
         <SeasonRepertoire ensembleId={ensemble.id} canonicalId={canonicalId} isAdmin={isAdmin} />
 
         <EnsembleMembers ensembleId={ensemble.id} canonicalId={canonicalId} isAdmin={isAdmin} />
-
-        <Button href="/ensembles">
-          <Icon icon="fa-arrow-left" />
-          <span>Back to Ensembles</span>
-        </Button>
       </Column>
 
       {hasSidebar && (
