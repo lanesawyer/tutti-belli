@@ -30,10 +30,9 @@ const { user, ensemble, canonicalId, isAdmin } = page;
 
 const canReview = isAdmin || (await canReviewArrangements(ensemble.id, user));
 
-const submitError = Astro.url.searchParams.get("submitError");
-const { message, messageType } = submitError
-  ? { message: submitError, messageType: "danger" as const }
-  : actionMessage(Astro, [[actions.arrangements.setReviewGroup, "Review group saved."]]);
+const { message, messageType } = actionMessage(Astro, [
+  [actions.arrangements.setReviewGroup, "Review group saved."],
+]);
 
 const arrangements = await getEnsembleArrangements(ensemble.id, canReview ? undefined : user.id);
 const parts = await getEnsembleParts(ensemble.id);
@@ -146,10 +145,9 @@ const reviewGroup = groups.find((g) => g.id === ensemble.arrangementReviewGroupI
       title="Submit Arrangement"
       formId="submitArrangementForm"
       action={`/ensembles/${canonicalId}/arrangements/submit`}
-      enctype="multipart/form-data"
       submitLabel="Submit for Review"
       submitIcon="fa-paper-plane"
-      data-submit-once
+      upload
     >
       <input type="hidden" name="id" value={crypto.randomUUID()} />
       <ArrangementFields idPrefix="submit" parts={parts} />
