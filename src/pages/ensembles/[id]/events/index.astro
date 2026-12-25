@@ -7,10 +7,12 @@ import RowActions from "@components/RowActions.astro";
 import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
 import RsvpButton from "@components/RsvpButton.astro";
 import { actions } from "astro:actions";
-import { actionMessage, rejectedForm } from "@lib/action-result";
+import Calendar from "@containers/event/Calendar.astro";
+import { actionMessage, actionUrl, rejectedForm } from "@lib/action-result";
+import { isMonth } from "@lib/calendar";
 import { loadEnsemblePage } from "@lib/ensemble";
 import { formatDuration } from "@lib/format";
-import { formatZonedDate, formatZonedTime } from "@lib/timezone";
+import { formatZonedDate, formatZonedTime, instantToZonedInputs } from "@lib/timezone";
 import { eventCategory, isEventOver, isRsvpEnabled } from "@lib/event-info";
 import { getEventsPageData } from "@lib/events";
 
@@ -42,17 +44,35 @@ const { message, messageType } = actionMessage(
 );
 
 const now = new Date();
+const today = instantToZonedInputs(now, ensemble.timezone).date;
+// `?month=2026-12` shows the calendar; anything else in it, this month.
+const requestedMonth = Astro.url.searchParams.get("month");
+const month =
+  requestedMonth === null || isMonth(requestedMonth) ? requestedMonth : today.slice(0, 7);
 const upcomingEvents = allEvents.filter((e) => !isEventOver(e, now));
 const pastEvents = allEvents.filter((e) => isEventOver(e, now));
 ---
 
 <EnsemblePageLayout {page} pageTitle="Events" {message} {messageType}>
-  {isAdmin && activeSeason && (
-    <Button slot="action" color="primary" data-modal-open="create-modal">
-      <Icon icon="fa-plus" />
-      <span>Schedule Event</span>
-    </Button>
-  )}
+  <Buttons slot="action">
+    {month ? (
+      <Button href={`/ensembles/${canonicalId}/events`}>
+        <Icon icon="fa-list" />
+        <span>List</span>
+      </Button>
+    ) : (
+      <Button href={`?month=${today.slice(0, 7)}`}>
+        <Icon icon="fa-calendar-alt" />
+        <span>Calendar</span>
+      </Button>
+    )}
+    {isAdmin && activeSeason && (
+      <Button color="primary" data-modal-open="create-modal">
+        <Icon icon="fa-plus" />
+        <span>Schedule Event</span>
+      </Button>
+    )}
+  </Buttons>
 
   {isAdmin && !activeSeason && (
     <Notification color="warning" light>
@@ -61,7 +81,9 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
     </Notification>
   )}
 
-  {allEvents.length === 0 ? (
+  {month ? (
+    <Calendar {canonicalId} {month} {today} events={allEvents} timeZone={ensemble.timezone} />
+  ) : allEvents.length === 0 ? (
     <Notification color="info" light>
       No events scheduled yet.
     </Notification>
@@ -252,7 +274,7 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
         id="create-modal"
         title="Schedule Event"
         formId="createForm"
-        action={actions.events.create}
+        action={actionUrl(actions.events.create, { month })}
         ensembleId={ensemble.id}
         submitLabel="Schedule"
         {rejected}
