@@ -28,6 +28,7 @@ import {
   createSeason,
   createPart,
   createMemberPart,
+  createEquipment,
   createEvent,
   createEventProgramEntry,
   createGroup,
@@ -67,6 +68,7 @@ async function fullEnsemble(adminId: string, memberId: string) {
     memberId,
   );
   await createArrangement(ensembleId, memberId);
+  await createEquipment(ensembleId);
   const task = await createTask(ensembleId, { seasonId: season!.id });
   await createTaskCompletion(task!.id, memberId, adminId);
   await db.insert(Attendance).values({

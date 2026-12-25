@@ -30,6 +30,17 @@ const lists = [
     title: "name",
     fields: { startDate: "2031-09-01", endDate: "2032-05-31" },
   },
+  {
+    page: "equipment",
+    create: "Add Equipment",
+    title: "name",
+    fields: {
+      quantity: "3",
+      location: "Van",
+      condition: "needs_repair",
+      notes: "Frayed.\nStill works.",
+    },
+  },
 ];
 
 for (const { page: path, create, title, fields } of lists) {
@@ -47,11 +58,11 @@ for (const { page: path, create, title, fields } of lists) {
     await field("createForm", title).fill(name);
     for (const [key, value] of Object.entries(fields)) {
       const input = field("createForm", key);
-      if (key === "color") await input.selectOption(value);
+      if (key === "color" || key === "condition") await input.selectOption(value);
       else await input.fill(value);
     }
     await submit("createForm");
-    await expect(success).toContainText("created");
+    await expect(success).toContainText(/created|added/);
 
     // The dialog has everything about the row. Only spaces is not a name.
     await row.getByRole("button", { name: `Edit ${name}` }).click();

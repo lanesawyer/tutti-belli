@@ -39,3 +39,9 @@ test("unauthenticated access to a protected API route redirects to login", async
   await page.goto("/ensembles");
   await expect(page).toHaveURL(/\/login/);
 });
+
+test("a member gets 403 on the equipment page", async ({ page }) => {
+  const response = await page.goto("/ensembles/chamber-orchestra/equipment");
+  expect(response?.status()).toBe(403);
+  await expect(page.locator("body")).not.toContainText("Keyboard");
+});

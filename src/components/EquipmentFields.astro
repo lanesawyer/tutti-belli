@@ -1,0 +1,50 @@
+---
+/** The details of a piece of equipment, for adding one and for editing it. */
+import { Select, Textarea, TextInput } from "astro-bulma";
+import { EQUIPMENT_CONDITIONS } from "@lib/equipment";
+
+interface Props {
+  idPrefix: string;
+}
+
+const { idPrefix } = Astro.props;
+---
+
+<TextInput
+  name="name"
+  id={`${idPrefix}-name`}
+  label="Name *"
+  placeholder="e.g., Keyboard, XLR cable (25 ft)"
+  required
+/>
+
+<TextInput
+  name="quantity"
+  id={`${idPrefix}-quantity`}
+  label="Quantity *"
+  type="number"
+  value={1}
+  min="1"
+  required
+/>
+
+<TextInput
+  name="location"
+  id={`${idPrefix}-location`}
+  label="Kept At"
+  placeholder="e.g., Rehearsal room closet"
+/>
+
+<Select id={`${idPrefix}-condition`} name="condition" label="Condition" fullwidth>
+  {Object.entries(EQUIPMENT_CONDITIONS).map(([value, { label }]) => (
+    <option value={value}>{label}</option>
+  ))}
+</Select>
+
+<Textarea
+  id={`${idPrefix}-notes`}
+  name="notes"
+  label="Notes"
+  rows={3}
+  placeholder="e.g., the model, or what has to be packed with it"
+/>

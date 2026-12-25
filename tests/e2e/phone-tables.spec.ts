@@ -8,6 +8,7 @@ test.use({ viewport: { width: 375, height: 800 } });
 for (const { path, details } of [
   { path: "songs", details: "Franz Biebl" },
   { path: "members", details: "test@example.com" },
+  { path: "equipment", details: "Rehearsal room closet" },
 ]) {
   test(`the table of ${path} fits, with the details under the name`, async ({ page }) => {
     await page.goto(`/ensembles/chamber-orchestra/${path}`);

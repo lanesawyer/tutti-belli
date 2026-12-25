@@ -108,7 +108,7 @@ Every action that isn't for visitors starts with `const user = requireUser(conte
 
 ### Database Schema
 
-Defined in `db/schema.ts` (drizzle `sqliteTable` definitions, 33 tables). Seed data in `db/seed.ts`. Key relationships:
+Defined in `db/schema.ts` (drizzle `sqliteTable` definitions, 34 tables). Seed data in `db/seed.ts`. Key relationships:
 
 - **User** → **EnsembleMember** → **Ensemble** (many-to-many with role/status)
 - **Ensemble** → **Part** (voice parts like Soprano, Alto, etc.)
@@ -118,7 +118,7 @@ Defined in `db/schema.ts` (drizzle `sqliteTable` definitions, 33 tables). Seed d
 - **Ensemble** → **Group** → **GroupMembership** (arbitrary member groupings)
 - **Ensemble** → **Audition** → **AuditionSignup** (optionally linked to a song)
 - **Ensemble** → **Arrangement** → **ArrangementVersion** → **ArrangementComment** (plus **ArrangementPart** and **ArrangementFile**, any number of named PDFs and MP3s per version; `Ensemble.arrangementReviewGroupId` is the group that reviews them, and approving one creates a **Song**)
-- **Ensemble** → **Announcement**, **EnsembleInvite**
+- **Ensemble** → **Announcement**, **EnsembleInvite**, **Equipment** (an inventory for admins; nobody checks anything out)
 - **User** → **PasswordResetToken**
 
 All primary keys are text UUIDs generated with `crypto.randomUUID()`. Date columns are TEXT storing ISO-8601 strings, surfaced as `Date` via a drizzle `customType` (matching the old Astro DB storage format — do not change to integer timestamps).

@@ -16,6 +16,7 @@ import {
   EnsembleInvite,
   EnsembleLink,
   EnsembleMember,
+  Equipment,
   Event,
   EventProgram,
   EventRsvp,
@@ -457,6 +458,38 @@ export const matrix: Record<string, MatrixEntry> = {
         .get();
       expect(attendance).toBeDefined();
     },
+  },
+
+  "equipment.create": {
+    access: "ensembleAdmin",
+    fields: (w) => ({
+      ensembleId: w.a.ensemble.id,
+      name: "Microphone",
+      quantity: "4",
+      location: "  ",
+      condition: "needs_repair",
+    }),
+    verify: async () =>
+      expect(
+        await db.select().from(Equipment).where(eq(Equipment.name, "Microphone")).get(),
+      ).toMatchObject({ quantity: 4, location: null, condition: "needs_repair", notes: null }),
+  },
+  "equipment.update": {
+    access: "ensembleAdmin",
+    fields: (w) => ({
+      ensembleId: w.a.ensemble.id,
+      equipmentId: w.a.equipment.id,
+      name: "Laptop",
+      quantity: "1",
+    }),
+    foreign: { equipmentId: (w) => w.b.equipment.id },
+    verify: async (w) => expect((await find(Equipment, w.a.equipment.id))?.name).toBe("Laptop"),
+  },
+  "equipment.delete": {
+    access: "ensembleAdmin",
+    fields: (w) => ({ ensembleId: w.a.ensemble.id, equipmentId: w.a.equipment.id }),
+    foreign: { equipmentId: (w) => w.b.equipment.id },
+    verify: async (w) => expect(await find(Equipment, w.a.equipment.id)).toBeUndefined(),
   },
 
   "groups.create": {

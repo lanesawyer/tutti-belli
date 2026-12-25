@@ -12,6 +12,7 @@ import {
   Event,
   EventProgram,
   Announcement,
+  Equipment,
   Group,
   GroupMembership,
   Song,
@@ -247,6 +248,26 @@ Thank you for being part of our musical community!`,
   // Create sample groups
   const sectionLeadersGroupId = crypto.randomUUID();
   const boardMembersGroupId = crypto.randomUUID();
+
+  await db.insert(Equipment).values([
+    {
+      id: crypto.randomUUID(),
+      ensembleId,
+      name: "Keyboard",
+      location: "Rehearsal room closet",
+      notes: "Pack the stand, the pedal and the power supply with it.",
+    },
+    {
+      id: crypto.randomUUID(),
+      ensembleId,
+      name: "Microphone",
+      quantity: 4,
+      location: "Rehearsal room closet",
+      condition: "needs_repair",
+      notes: "One of them cuts out.",
+    },
+    { id: crypto.randomUUID(), ensembleId, name: "XLR cable", quantity: 6 },
+  ]);
 
   await db.insert(Group).values([
     {
