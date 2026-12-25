@@ -24,8 +24,9 @@ test("the calendar shows a month at a time and leads to its events", async ({ pa
   await expect(page.locator("#event-details")).toBeVisible();
 });
 
-test("an event scheduled from the calendar shows up on its day", async ({ page }, workerInfo) => {
-  const title = `Calendar ${workerInfo.project.name} ${Date.now()}`;
+test("an event scheduled from the calendar shows up on its day", async ({ page }) => {
+  // Short words: a long one would widen the list of events, which events-phone.spec.ts measures.
+  const title = `Gala ${Date.now().toString(36)}`;
   await page.goto(`${EVENTS_URL}?month=2031-05`);
   await expect(page.getByRole("heading", { name: "May 2031" })).toBeVisible();
   await page.getByRole("button", { name: "Schedule Event" }).click();
