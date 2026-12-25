@@ -16,20 +16,30 @@ interface Props {
 }
 
 const { member, ensembleId, canonicalId, currentUserId, timeZone, viewAsBlocked } = Astro.props;
+const role =
+  member.role === "admin"
+    ? ({ label: "Admin", color: "warning" } as const)
+    : ({ label: "Member", color: "info" } as const);
 ---
 
 <tr>
-  <td>
+  <td class="is-hidden-mobile">
     <Avatar name={member.name} avatarUrl={member.avatarUrl} size={48} />
   </td>
-  <td>{member.name}</td>
-  <td>{member.email}</td>
   <td>
-    <Tag color={member.role === "admin" ? "warning" : "info"}>
-      {member.role === "admin" ? "Admin" : "Member"}
-    </Tag>
+    {member.name}
+    <div class="is-hidden-tablet">
+      <p class="is-size-7 mb-1" style="overflow-wrap: anywhere;">
+        {member.email}
+      </p>
+      <Tag color={role.color}>{role.label}</Tag>
+    </div>
   </td>
-  <td>{formatZonedDate(member.joinedAt, timeZone)}</td>
+  <td class="is-hidden-mobile">{member.email}</td>
+  <td class="is-hidden-mobile">
+    <Tag color={role.color}>{role.label}</Tag>
+  </td>
+  <td class="is-hidden-mobile">{formatZonedDate(member.joinedAt, timeZone)}</td>
   {member.id !== currentUserId && (
     <td>
       <Buttons size="small">

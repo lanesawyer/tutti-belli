@@ -5,7 +5,7 @@
  * Any other attribute, such as `data-submit-once`, goes on the form.
  */
 import type { HTMLAttributes } from "astro/types";
-import { Button, Buttons, Icon, Modal } from "astro-bulma";
+import { Button, Buttons, Icon, Modal, Notification } from "astro-bulma";
 import FormError from "@components/FormError.astro";
 import type { RejectedForm } from "@lib/action-result";
 
@@ -20,6 +20,11 @@ interface Props extends Omit<HTMLAttributes<"form">, "id" | "title" | "method"> 
   submitIcon?: string;
   /** From `rejectedForm`, to open the dialog again with what was sent */
   rejected?: RejectedForm | null;
+  /**
+   * For a form with files: sends it without leaving the page, so an error keeps what was typed and
+   * picked. `action` is a route that answers with an `UploadAnswer` (`src/lib/send-upload.ts`).
+   */
+  upload?: boolean;
 }
 
 const {
@@ -31,13 +36,26 @@ const {
   submitColor = "primary",
   submitIcon,
   rejected,
+  upload,
   ...form
 } = Astro.props;
 ---
 
 <Modal {id} {title}>
   <FormError form={formId} {rejected} />
-  <form id={formId} method="POST" {...form}>
+  {upload && (
+    <Notification color="danger" light class="is-hidden mb-4" role="alert" data-upload-error />
+  )}
+  <form
+    id={formId}
+    method="POST"
+    {...(upload && {
+      enctype: "multipart/form-data",
+      "data-upload": true,
+      "data-submit-once": true,
+    })}
+    {...form}
+  >
     {ensembleId && <input type="hidden" name="ensembleId" value={ensembleId} />}
     <slot />
   </form>

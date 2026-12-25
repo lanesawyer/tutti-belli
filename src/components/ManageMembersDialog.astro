@@ -52,7 +52,13 @@ const current = Object.fromEntries(
           />
           {roles && (
             <span class="member-role-select" style="display: none;">
-              <Select name="role" standalone size="small" aria-label={`Role of ${member.name}`}>
+              <Select
+                id={`role-${member.id}`}
+                name="role"
+                standalone
+                size="small"
+                aria-label={`Role of ${member.name}`}
+              >
                 <option value="">Member</option>
                 {roles.map((role) => (
                   <option value={role.value}>{role.label}</option>

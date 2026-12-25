@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { guardResubmit, installSubmitOnceHandler } from "../../src/lib/submit-once.ts";
+import {
+  allowResubmit,
+  guardResubmit,
+  installSubmitOnceHandler,
+} from "../../src/lib/submit-once.ts";
 
 function submitEvent(dataset: Record<string, string> | undefined) {
   const add = vi.fn();
@@ -37,5 +41,14 @@ describe("guardResubmit", () => {
     const addEventListener = vi.fn();
     installSubmitOnceHandler({ addEventListener });
     expect(addEventListener).toHaveBeenCalledWith("submit", expect.any(Function), true);
+  });
+
+  it("lets a form go again after it failed", () => {
+    const remove = vi.fn();
+    const event = submitEvent({ submitOnce: "" });
+    guardResubmit(event);
+    allowResubmit({ ...event, submitter: { classList: { remove } } as unknown as EventTarget });
+    expect(remove).toHaveBeenCalledWith("is-loading");
+    expect(guardResubmit(event)).toBe(true);
   });
 });

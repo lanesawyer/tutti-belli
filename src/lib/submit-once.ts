@@ -23,6 +23,12 @@ export function guardResubmit(event: SubmitOnceEvent): boolean {
   return true;
 }
 
+/** Lets the form of this submit go again, when it failed without leaving the page. */
+export function allowResubmit(event: Pick<SubmitOnceEvent, "target" | "submitter">): void {
+  delete (event.target as HTMLFormElement).dataset.submitting;
+  (event.submitter as HTMLElement | null | undefined)?.classList.remove("is-loading");
+}
+
 // Capture phase, to run before ClientRouter's own submit listener. Install after the confirm
 // handler, so a cancelled confirm never marks the form.
 export function installSubmitOnceHandler(doc: Pick<Document, "addEventListener">): void {
