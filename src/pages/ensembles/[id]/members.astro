@@ -50,16 +50,16 @@ const { message, messageType } = actionMessage(
   rejected,
 );
 
-const membersData = await getEnsembleMembersWithUsers(ensemble.id);
+const members = await getEnsembleMembersWithUsers(ensemble.id);
 const allParts = await getEnsembleParts(ensemble.id);
-const membershipIds = membersData.map((m) => m.membershipId);
+const membershipIds = members.map((m) => m.membershipId);
 const memberPartRows = await getMemberPartAssignments(membershipIds);
 
-const membersByPart = new Map<string, typeof membersData>();
+const membersByPart = new Map<string, typeof members>();
 const membersWithPartIds = new Set<string>();
 
 for (const mp of memberPartRows) {
-  const member = membersData.find((m) => m.membershipId === mp.membershipId);
+  const member = members.find((m) => m.membershipId === mp.membershipId);
   if (!member) continue;
   membersWithPartIds.add(mp.membershipId);
   if (!membersByPart.has(mp.partId)) {
@@ -68,9 +68,21 @@ for (const mp of memberPartRows) {
   membersByPart.get(mp.partId)!.push(member);
 }
 
-const membersWithoutPart = membersData.filter((m) => !membersWithPartIds.has(m.membershipId));
+const membersWithoutPart = members.filter((m) => !membersWithPartIds.has(m.membershipId));
 
-const members = membersData;
+// One table for each part, or a single one if the ensemble has no parts.
+const tables = [
+  ...allParts.map((part) => ({
+    name: part.name,
+    className: "has-text-primary is-vcentered",
+    members: membersByPart.get(part.id) ?? [],
+  })),
+  {
+    name: allParts.length > 0 ? "No Part Assigned" : null,
+    className: "is-vcentered",
+    members: membersWithoutPart,
+  },
+].filter((table) => table.members.length > 0);
 ---
 
 <EnsemblePageLayout
@@ -139,103 +151,37 @@ const members = membersData;
   )}
 
   <Box>
-    {allParts.length > 0 ? (
-      <>
-        {allParts.map((part) => {
-          const partMembers = membersByPart.get(part.id) || [];
-          if (partMembers.length === 0) return null;
-
-          return (
-            <div class="mb-5">
-              <Table
-                title={`${part.name} (${partMembers.length})`}
-                className="has-text-primary is-vcentered"
-              >
-                <thead>
-                  <tr>
-                    <th style="width: 60px;" />
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Joined</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {partMembers.map((member) => (
-                    <MemberRow
-                      member={member}
-                      ensembleId={ensemble.id}
-                      canonicalId={canonicalId}
-                      currentUserId={user.id}
-                      timeZone={ensemble.timezone}
-                      viewAsBlocked={viewAsBlocked}
-                    />
-                  ))}
-                </tbody>
-              </Table>
-            </div>
-          );
-        })}
-
-        {membersWithoutPart.length > 0 && (
-          <div class="mb-5">
-            <Table
-              title={`No Part Assigned (${membersWithoutPart.length})`}
-              className="is-vcentered"
-            >
-              <thead>
-                <tr>
-                  <th style="width: 60px;" />
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Joined</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {membersWithoutPart.map((member) => (
-                  <MemberRow
-                    member={member}
-                    ensembleId={ensemble.id}
-                    canonicalId={canonicalId}
-                    currentUserId={user.id}
-                    timeZone={ensemble.timezone}
-                    viewAsBlocked={viewAsBlocked}
-                  />
-                ))}
-              </tbody>
-            </Table>
-          </div>
-        )}
-      </>
-    ) : (
-      <Table className="is-vcentered">
-        <thead>
-          <tr>
-            <th style="width: 60px;" />
-            <th>Name</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th>Joined</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {members.map((member) => (
-            <MemberRow
-              member={member}
-              ensembleId={ensemble.id}
-              canonicalId={canonicalId}
-              currentUserId={user.id}
-              timeZone={ensemble.timezone}
-              viewAsBlocked={viewAsBlocked}
-            />
-          ))}
-        </tbody>
-      </Table>
-    )}
+    {tables.map((table) => (
+      <div class="mb-5">
+        <Table
+          title={table.name ? `${table.name} (${table.members.length})` : undefined}
+          className={table.className}
+        >
+          <thead>
+            <tr>
+              <th class="is-hidden-mobile" style="width: 60px;" />
+              <th>Name</th>
+              <th class="is-hidden-mobile">Email</th>
+              <th class="is-hidden-mobile">Role</th>
+              <th class="is-hidden-mobile">Joined</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {table.members.map((member) => (
+              <MemberRow
+                member={member}
+                ensembleId={ensemble.id}
+                canonicalId={canonicalId}
+                currentUserId={user.id}
+                timeZone={ensemble.timezone}
+                viewAsBlocked={viewAsBlocked}
+              />
+            ))}
+          </tbody>
+        </Table>
+      </div>
+    ))}
   </Box>
 
   {canAddMembers && (

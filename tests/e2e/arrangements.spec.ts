@@ -136,6 +136,35 @@ test("clicking submit twice sends one arrangement, which shows up on the dashboa
   await memberContext.close();
 });
 
+test("a rejected upload keeps what was typed and picked", async ({ page }, workerInfo) => {
+  const title = `E2E rejected ${workerInfo.project.name} ${Date.now()}`;
+  await page.goto(ARRANGEMENTS_URL);
+  await page.getByRole("button", { name: "Submit Arrangement" }).click();
+  const modal = page.locator("#submit-modal");
+  const submit = page.locator('button[type="submit"][form="submitArrangementForm"]');
+  // A blank title gets past the browser, but not the server.
+  await modal.locator('input[name="title"]').fill("   ");
+  await modal.locator('textarea[name="notes"]').fill("Please check the alto line");
+  await page.setInputFiles("#submit-files", [pdf("score.pdf"), mp3("alto.mp3")]);
+  await modal.locator('input[name="labels"]').nth(1).fill("Alto track");
+  await submit.click();
+  await expect(modal.getByRole("alert")).toContainText(/title/i);
+  await expect(modal.locator('textarea[name="notes"]')).toHaveValue("Please check the alto line");
+  await expect(modal.locator('input[name="labels"]').nth(1)).toHaveValue("Alto track");
+
+  // Nor does losing the connection lose anything.
+  await modal.locator('input[name="title"]').fill(title);
+  await page.route("**/arrangements/submit", (route) => route.abort(), { times: 1 });
+  await submit.click();
+  await expect(modal.getByRole("alert")).toContainText("Check your connection");
+
+  await submit.click();
+  await expect(page).toHaveURL(DETAIL_URL);
+  await expect(page.locator("h1.title")).toHaveText(title);
+  await expect(page.locator("body")).toContainText("Please check the alto line");
+  await expect(page.locator("body")).toContainText("Alto track");
+});
+
 test("the submitter can edit the details", async ({ page }, workerInfo) => {
   const title = `E2E edit ${workerInfo.project.name} ${Date.now()}`;
   await submitArrangement(page, title);

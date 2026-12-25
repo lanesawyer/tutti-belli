@@ -7,9 +7,12 @@ import {
   pickedFiles,
   UPLOAD_TOO_LARGE,
 } from "@lib/arrangement-files";
+import type { UploadAnswer } from "@lib/send-upload";
 import { readUploadForm, type UploadForm } from "@lib/upload-form";
 
-export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
+const answer = (body: UploadAnswer, status = 200) => Response.json(body, { status });
+
+export const POST: APIRoute = async ({ params, locals, request }) => {
   const user = locals.user;
   if (!user) return new Response("Unauthorized", { status: 401 });
 
@@ -23,15 +26,13 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
     return new Response("Forbidden", { status: 403 });
   }
 
-  const fail = (error: string) =>
-    redirect(`/ensembles/${id}/arrangements?submitError=${encodeURIComponent(error)}`);
-  if (isUploadTooLarge(request)) return fail(UPLOAD_TOO_LARGE);
+  if (isUploadTooLarge(request)) return answer({ error: UPLOAD_TOO_LARGE }, 413);
 
   let form: UploadForm;
   try {
     form = await readUploadForm(request, MAX_REQUEST_BYTES);
   } catch {
-    return new Response("Invalid form data", { status: 400 });
+    return answer({ error: "The upload was cut off. Try again." }, 400);
   }
 
   // Blank or nonsense counts as unset; the form's own min/max catch honest mistakes.
@@ -53,7 +54,7 @@ export const POST: APIRoute = async ({ params, locals, request, redirect }) => {
     files: pickedFiles(formData),
   }).finally(cleanup);
 
-  if (result.error !== undefined) return fail(result.error);
+  if (result.error !== undefined) return answer({ error: result.error }, 400);
 
-  return redirect(`/ensembles/${id}/arrangements/${result.arrangementId}`);
+  return answer({ location: `/ensembles/${id}/arrangements/${result.arrangementId}` });
 };

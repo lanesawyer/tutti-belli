@@ -288,3 +288,20 @@ test("a member answers an invitation on the event page, changes it and takes it 
   await expect(page.getByText("Will you attend this event?")).toBeVisible();
   await context.close();
 });
+
+test("the fields that add a break to a rehearsal say what they are for", async ({ page }) => {
+  await page.goto("/ensembles/chamber-orchestra/events");
+  await page.getByRole("link", { name: "Weekly Rehearsal" }).click();
+  const form = page.locator("form").filter({ has: page.locator("#item-label") });
+  const label = `Tea ${Date.now()}`;
+  await form.getByLabel("Type").selectOption("break");
+  await form.getByLabel("Label").fill(label);
+  await form.getByLabel("Minutes (optional)").fill("10");
+  await form.getByRole("button", { name: "Add" }).click();
+
+  const row = page.getByRole("row", { name: new RegExp(label) });
+  await expect(row).toContainText("10 min");
+  page.once("dialog", (dialog) => dialog.accept());
+  await row.getByRole("button", { name: `Remove ${label}` }).click();
+  await expect(row).toHaveCount(0);
+});

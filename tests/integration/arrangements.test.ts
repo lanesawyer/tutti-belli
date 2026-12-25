@@ -872,17 +872,18 @@ describe("file routes", () => {
     const response = await call(submitRoute, submitter, params, fields);
     const created = (await db.select().from(Arrangement).get())!;
     expect(created).toMatchObject({ title: "New", runTime: 30, submittedBy: submitter.id });
-    expect(response.headers.get("Location")).toBe(
-      `/ensembles/${ensemble.id}/arrangements/${created.id}`,
-    );
+    expect(await response.json()).toEqual({
+      location: `/ensembles/${ensemble.id}/arrangements/${created.id}`,
+    });
     const [version] = (await getArrangementDetail(created.id))!.versions;
     expect(version.files.map((f) => f.label)).toEqual(["Score", "Alto track"]);
   });
 
-  it("submit sends errors back to the list", async () => {
+  it("submit answers with what was wrong", async () => {
     const { submitter, ensemble } = await setup();
     const response = await call(submitRoute, submitter, { id: ensemble.id }, { title: "No file" });
-    expect(response.headers.get("Location")).toContain("/arrangements?submitError=");
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toMatch(/at least one/i);
   });
 
   it("upload is for the submitter and admins, within the arrangement's own ensemble", async () => {
@@ -904,8 +905,8 @@ describe("file routes", () => {
     expect(await upload(null)).toBe(401);
     expect(await upload(reviewer)).toBe(403);
     expect(await upload(submitter, other.id)).toBe(404);
-    expect(await upload(submitter)).toBe(302);
-    expect(await upload(admin)).toBe(302);
+    expect(await upload(submitter)).toBe(200);
+    expect(await upload(admin)).toBe(200);
     expect((await getArrangementDetail(id))!.versions).toHaveLength(3);
   });
 

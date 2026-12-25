@@ -130,6 +130,8 @@ const { message, messageType } = actionMessage(
                     <Control expanded>
                       <TextInput
                         name="_link-display"
+                        id={`link-${link.id}`}
+                        aria-label={`Link ${link.label}`}
                         type="text"
                         value={`${link.label} — ${link.url}`}
                         static
@@ -144,6 +146,7 @@ const { message, messageType } = actionMessage(
                         color="danger"
                         light
                         title="Remove link"
+                        aria-label={`Remove the link ${link.label}`}
                         data-confirm={`Remove the link "${link.label}"?`}
                       >
                         <Icon icon="fa-times" />
@@ -160,6 +163,7 @@ const { message, messageType } = actionMessage(
                   name="label"
                   type="text"
                   form="add-link-form"
+                  aria-label="Link label"
                   placeholder="Label"
                   maxlength="50"
                   standalone
@@ -170,6 +174,7 @@ const { message, messageType } = actionMessage(
                   name="url"
                   type="url"
                   form="add-link-form"
+                  aria-label="Link URL"
                   placeholder="https://..."
                   standalone
                 />

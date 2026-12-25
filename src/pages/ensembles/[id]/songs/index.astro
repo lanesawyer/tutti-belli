@@ -78,11 +78,11 @@ const { message, messageType } = actionMessage(
       <thead>
         <tr>
           <th>Name</th>
-          <th>Composer</th>
-          <th>Arranger</th>
-          <th>Runtime</th>
-          <th>Parts</th>
-          <th>Seasons</th>
+          <th class="is-hidden-mobile">Composer</th>
+          <th class="is-hidden-mobile">Arranger</th>
+          <th class="is-hidden-mobile">Runtime</th>
+          <th class="is-hidden-mobile">Parts</th>
+          <th class="is-hidden-mobile">Seasons</th>
           <th style="width: 1%; white-space: nowrap;">Files</th>
         </tr>
       </thead>
@@ -93,11 +93,14 @@ const { message, messageType } = actionMessage(
               <a href={`/ensembles/${canonicalId}/songs/${song.id}`} class="has-text-weight-bold">
                 {song.name}
               </a>
+              {song.composer && (
+                <p class="has-text-grey is-size-7 is-hidden-tablet">{song.composer}</p>
+              )}
             </td>
-            <td>{song.composer || "-"}</td>
-            <td>{song.arranger || "-"}</td>
-            <td>{formatRuntime(song.runTime)}</td>
-            <td>
+            <td class="is-hidden-mobile">{song.composer || "-"}</td>
+            <td class="is-hidden-mobile">{song.arranger || "-"}</td>
+            <td class="is-hidden-mobile">{formatRuntime(song.runTime)}</td>
+            <td class="is-hidden-mobile">
               {song.parts.length > 0 ? (
                 <Tags>
                   {song.parts.map((part) => (
@@ -108,7 +111,7 @@ const { message, messageType } = actionMessage(
                 "-"
               )}
             </td>
-            <td>
+            <td class="is-hidden-mobile">
               {song.seasons.length > 0 ? (
                 <Tags>
                   {song.seasons.map((season) => (
