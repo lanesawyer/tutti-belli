@@ -61,21 +61,18 @@ const rejected = await rejectedForm(Astro, {
   ...(canEdit && { editForm: actions.arrangements.update }),
   ...(canDecide && { declineForm: actions.arrangements.decline }),
 });
-const uploadError = Astro.url.searchParams.get("uploadError");
-const { message, messageType } = uploadError
-  ? { message: uploadError, messageType: "danger" as const }
-  : actionMessage(
-      Astro,
-      [
-        [actions.arrangements.comment, "Feedback posted."],
-        [actions.arrangements.decline, "Arrangement declined."],
-        [actions.arrangements.reopen, "Arrangement is back in review."],
-        [actions.arrangements.update, "Details updated."],
-        [actions.arrangements.approve, null],
-        [actions.arrangements.delete, null],
-      ],
-      rejected,
-    );
+const { message, messageType } = actionMessage(
+  Astro,
+  [
+    [actions.arrangements.comment, "Feedback posted."],
+    [actions.arrangements.decline, "Arrangement declined."],
+    [actions.arrangements.reopen, "Arrangement is back in review."],
+    [actions.arrangements.update, "Details updated."],
+    [actions.arrangements.approve, null],
+    [actions.arrangements.delete, null],
+  ],
+  rejected,
+);
 ---
 
 <EnsemblePageLayout
@@ -294,10 +291,9 @@ const { message, messageType } = uploadError
         title="Upload New Version"
         formId="versionForm"
         action={`/ensembles/${canonicalId}/arrangements/${arrangement.id}/upload`}
-        enctype="multipart/form-data"
         submitLabel="Upload Version"
         submitIcon="fa-upload"
-        data-submit-once
+        upload
       >
         <input type="hidden" name="id" value={crypto.randomUUID()} />
         <ArrangementFilePicker id="version-files" current={latestVersion?.files} />
