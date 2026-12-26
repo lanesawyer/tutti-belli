@@ -1,0 +1,205 @@
+---
+/**
+ * A month of events. On a phone, where seven columns don't fit, it is a list of the days that have
+ * any.
+ */
+import { Button, Buttons, Icon, Tag, Title } from "astro-bulma";
+import { formatDay, formatMonth, monthDays, shiftMonth, WEEKDAYS } from "@lib/calendar";
+import { eventCategory, isEventOver } from "@lib/event-info";
+import type { getEventsPageData } from "@lib/events";
+import { formatZonedTime, instantToZonedInputs } from "@lib/timezone";
+
+interface Props {
+  canonicalId: string;
+  month: string;
+  /** Today in the ensemble's timezone */
+  today: string;
+  events: Awaited<ReturnType<typeof getEventsPageData>>["events"];
+  timeZone: string;
+}
+
+const { canonicalId, month, today, events, timeZone } = Astro.props;
+
+const eventsByDay = Object.groupBy(
+  events,
+  (event) => instantToZonedInputs(event.scheduledAt, timeZone).date,
+);
+const days = monthDays(month).map((date) => ({
+  date,
+  events: eventsByDay[date] ?? [],
+  isOutside: !date.startsWith(month),
+}));
+const isEmpty = days.every((day) => day.isOutside || day.events.length === 0);
+---
+
+<div
+  class="is-flex is-justify-content-space-between is-align-items-center mb-4"
+  style="flex-wrap: wrap; gap: 0.75rem;"
+>
+  <Title as="h2" size={4} class="mb-0">
+    {formatMonth(month)}
+  </Title>
+  <Buttons addons class="mb-0">
+    <Button href={`?month=${shiftMonth(month, -1)}`} aria-label="Previous month">
+      <Icon icon="fa-chevron-left" />
+    </Button>
+    <Button href={`?month=${today.slice(0, 7)}`}>Today</Button>
+    <Button href={`?month=${shiftMonth(month, 1)}`} aria-label="Next month">
+      <Icon icon="fa-chevron-right" />
+    </Button>
+  </Buttons>
+</div>
+
+{isEmpty && <p class="has-text-grey mb-4">No events this month.</p>}
+
+<div class="weekdays" aria-hidden="true">
+  {WEEKDAYS.map((weekday) => (
+    <span>{weekday}</span>
+  ))}
+</div>
+<ol class="days">
+  {days.map((day) => (
+    <li
+      class:list={["day", { outside: day.isOutside, empty: day.events.length === 0 }]}
+      aria-current={day.date === today ? "date" : undefined}
+    >
+      <time datetime={day.date}>
+        <span class="name">{formatDay(day.date)}</span>
+        <span class="number" aria-hidden="true">
+          {Number(day.date.slice(-2))}
+        </span>
+      </time>
+      {day.events.map((event) => {
+        const category = eventCategory(event.category);
+        return (
+          <Tag
+            as="a"
+            href={`/ensembles/${canonicalId}/events/${event.id}`}
+            color={category.color}
+            light={isEventOver(event)}
+            class="event"
+          >
+            <span>
+              {formatZonedTime(event.scheduledAt, timeZone)} <strong>{event.title}</strong>
+              <span class="is-sr-only">({category.label})</span>
+            </span>
+          </Tag>
+        );
+      })}
+    </li>
+  ))}
+</ol>
+
+<style>
+  .weekdays,
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .weekdays {
+    padding-bottom: 0.25rem;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .days {
+    gap: 1px;
+    padding: 1px;
+    background: var(--bulma-border);
+  }
+
+  .day {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-height: 6.5rem;
+    padding: 0.375rem;
+    background: var(--bulma-scheme-main);
+  }
+
+  .outside {
+    background: var(--bulma-scheme-main-bis);
+  }
+
+  .outside time {
+    color: var(--bulma-text-weak);
+  }
+
+  .number {
+    display: inline-block;
+    min-width: 1.75em;
+    line-height: 1.75;
+    text-align: center;
+  }
+
+  [aria-current] .number {
+    border-radius: 1em;
+    background: var(--bulma-link);
+    color: var(--bulma-link-invert);
+    font-weight: 600;
+  }
+
+  /* A tag is one line by default, which is too short for most titles. */
+  .event {
+    width: 100%;
+    height: auto;
+    justify-content: flex-start;
+    padding-block: 0.25rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .event strong {
+    color: inherit;
+  }
+
+  @media screen and (min-width: 769px) {
+    .name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  @media screen and (max-width: 768px) {
+    .weekdays,
+    .number,
+    .outside,
+    .empty {
+      display: none;
+    }
+
+    .days {
+      display: block;
+      padding: 0;
+      background: none;
+    }
+
+    .day {
+      min-height: 0;
+      padding: 0 0 1rem;
+      background: none;
+    }
+
+    .day.outside,
+    .day.empty {
+      display: none;
+    }
+
+    .name {
+      font-weight: 600;
+    }
+
+    [aria-current] .name {
+      color: var(--bulma-link-text);
+    }
+
+    .event {
+      font-size: 1rem;
+    }
+  }
+</style>
