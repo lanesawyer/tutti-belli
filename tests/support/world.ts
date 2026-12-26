@@ -7,6 +7,7 @@ import {
   createAttendance,
   createEnsemble,
   createEnsembleLink,
+  createEquipment,
   createEvent,
   createEventProgramEntry,
   createGroup,
@@ -77,6 +78,7 @@ async function createWorldEnsemble(label: string) {
   });
   const invite = await createInvite(ensemble.id, admin.id);
   const link = await createEnsembleLink(ensemble.id);
+  const equipment = await createEquipment(ensemble.id, { name: `Keyboard ${label}` });
 
   return {
     ensemble,
@@ -105,6 +107,7 @@ async function createWorldEnsemble(label: string) {
     arrangement,
     invite,
     link,
+    equipment,
   };
 }
 

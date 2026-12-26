@@ -1,0 +1,141 @@
+---
+import { actions } from "astro:actions";
+import { Button, Icon, Notification, Table, Tag } from "astro-bulma";
+import DeleteDialog from "@components/DeleteDialog.astro";
+import EquipmentFields from "@components/EquipmentFields.astro";
+import FormDialog from "@components/FormDialog.astro";
+import RowActions from "@components/RowActions.astro";
+import EnsemblePageLayout from "@layouts/EnsemblePageLayout.astro";
+import { actionMessage, rejectedForm } from "@lib/action-result";
+import { loadEnsemblePage } from "@lib/ensemble";
+import { EQUIPMENT_CONDITIONS, getEnsembleEquipment } from "@lib/equipment";
+
+const page = await loadEnsemblePage(Astro, { adminOnly: true });
+if (page.response) return page.response;
+const { ensemble } = page;
+
+const rejected = await rejectedForm(Astro, {
+  createForm: actions.equipment.create,
+  editForm: actions.equipment.update,
+});
+const { message, messageType } = actionMessage(
+  Astro,
+  [
+    [actions.equipment.create, "Equipment added successfully!"],
+    [actions.equipment.update, "Equipment updated successfully!"],
+    [actions.equipment.delete, "Equipment deleted successfully!"],
+  ],
+  rejected,
+);
+
+const equipment = await getEnsembleEquipment(ensemble.id);
+---
+
+<EnsemblePageLayout
+  {page}
+  pageTitle="Equipment"
+  pageSubtitle="What we use in rehearsals and performances"
+  {message}
+  {messageType}
+>
+  <Button slot="action" color="primary" data-modal-open="create-modal">
+    <Icon icon="fa-plus" />
+    <span>Add Equipment</span>
+  </Button>
+
+  {equipment.length === 0 ? (
+    <Notification color="info" light>
+      No equipment yet. Add the keyboard, microphones, cables and whatever else you use!
+    </Notification>
+  ) : (
+    <Table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th class="is-hidden-mobile">Quantity</th>
+          <th class="is-hidden-mobile">Kept At</th>
+          <th class="is-hidden-mobile">Condition</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {equipment.map((item) => {
+          const condition = EQUIPMENT_CONDITIONS[item.condition];
+          return (
+            <tr>
+              <td style="overflow-wrap: anywhere;">
+                <strong>{item.name}</strong>
+                <p class="is-hidden-tablet is-size-7">
+                  {[`Quantity: ${item.quantity}`, item.location].filter(Boolean).join(" · ")}
+                </p>
+                <Tag color={condition.color} light class="is-hidden-tablet">
+                  {condition.label}
+                </Tag>
+                {item.notes && (
+                  <p class="is-size-7 has-text-grey" style="white-space: pre-line;">
+                    {item.notes}
+                  </p>
+                )}
+              </td>
+              <td class="is-hidden-mobile">{item.quantity}</td>
+              <td class="is-hidden-mobile">{item.location ?? "-"}</td>
+              <td class="is-hidden-mobile">
+                <Tag color={condition.color} light>
+                  {condition.label}
+                </Tag>
+              </td>
+              <td>
+                <RowActions
+                  name={item.name}
+                  idField="equipmentId"
+                  id={item.id}
+                  edit={{
+                    name: [item.name],
+                    quantity: [String(item.quantity)],
+                    location: [item.location ?? ""],
+                    condition: [item.condition],
+                    notes: [item.notes ?? ""],
+                  }}
+                />
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </Table>
+  )}
+
+  <Fragment slot="modals">
+    <FormDialog
+      id="create-modal"
+      title="Add Equipment"
+      formId="createForm"
+      action={actions.equipment.create}
+      ensembleId={ensemble.id}
+      submitLabel="Add Equipment"
+      {rejected}
+    >
+      <EquipmentFields idPrefix="create" />
+    </FormDialog>
+
+    <FormDialog
+      id="edit-modal"
+      title="Edit Equipment"
+      formId="editForm"
+      action={actions.equipment.update}
+      ensembleId={ensemble.id}
+      submitLabel="Save Changes"
+      {rejected}
+    >
+      <input type="hidden" name="equipmentId" />
+      <EquipmentFields idPrefix="edit" />
+    </FormDialog>
+
+    <DeleteDialog
+      title="Delete Equipment"
+      action={actions.equipment.delete}
+      ensembleId={ensemble.id}
+      idField="equipmentId"
+    />
+  </Fragment>
+</EnsemblePageLayout>

@@ -97,6 +97,26 @@ export const Part = sqliteTable(
   (t) => [index("Part_ensembleId_idx").on(t.ensembleId)],
 );
 
+/** What the ensemble brings to rehearsals and performances: keyboards, microphones, cables. */
+export const Equipment = sqliteTable(
+  "Equipment",
+  {
+    id: text("id").primaryKey(),
+    ensembleId: text("ensembleId")
+      .notNull()
+      .references(() => Ensemble.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    quantity: integer("quantity").notNull().default(1),
+    location: text("location"), // where it's kept
+    condition: text("condition", { enum: ["good", "needs_repair", "missing"] })
+      .notNull()
+      .default("good"),
+    notes: text("notes"),
+    createdAt: date("createdAt").notNull().default(NOW),
+  },
+  (t) => [index("Equipment_ensembleId_idx").on(t.ensembleId)],
+);
+
 export const MemberPart = sqliteTable(
   "MemberPart",
   {

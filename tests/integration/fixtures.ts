@@ -25,6 +25,7 @@ import {
   EventProgram,
   Task,
   TaskCompletion,
+  Equipment,
   Group,
   GroupMembership,
   eq,
@@ -170,6 +171,12 @@ export async function createEvent(
   return db.select().from(Event).where(eq(Event.id, id)).get() as Promise<
     typeof Event.$inferSelect
   >;
+}
+
+export async function createEquipment(ensembleId: string, overrides: { name?: string } = {}) {
+  const id = crypto.randomUUID();
+  await db.insert(Equipment).values({ id, ensembleId, name: overrides.name ?? "Keyboard" });
+  return (await db.select().from(Equipment).where(eq(Equipment.id, id)).get())!;
 }
 
 export async function createGroup(

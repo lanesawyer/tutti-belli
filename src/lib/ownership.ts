@@ -12,6 +12,7 @@ import {
   EnsembleInvite,
   EnsembleLink,
   EnsembleMember,
+  Equipment,
   Event,
   EventProgram,
   Group,
@@ -29,6 +30,7 @@ export type OwnedKind =
   | "attendance"
   | "audition"
   | "auditionSignup"
+  | "equipment"
   | "event"
   | "group"
   | "invite"
@@ -69,6 +71,12 @@ function ownerQuery(kind: OwnedKind, id: string) {
         .select({ ensembleId: Audition.ensembleId })
         .from(Audition)
         .where(eq(Audition.id, id))
+        .get();
+    case "equipment":
+      return db
+        .select({ ensembleId: Equipment.ensembleId })
+        .from(Equipment)
+        .where(eq(Equipment.id, id))
         .get();
     case "event":
       return db.select({ ensembleId: Event.ensembleId }).from(Event).where(eq(Event.id, id)).get();
