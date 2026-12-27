@@ -29,7 +29,7 @@ const role =
   <td>
     {member.name}
     <div class="is-hidden-tablet">
-      <p class="is-size-7 mb-1" style="overflow-wrap: anywhere;">
+      <p class="is-size-7 mb-1" style="overflow-wrap: anywhere">
         {member.email}
       </p>
       <Tag color={role.color}>{role.label}</Tag>
@@ -44,7 +44,7 @@ const role =
     <td>
       <Buttons size="small">
         {viewAsBlocked && !viewAsBlocked.has(member.id) && (
-          <form method="POST" action="/view-as" style="display: inline;">
+          <form method="POST" action="/view-as" style="display: inline">
             <input type="hidden" name="userId" value={member.id} />
             <input type="hidden" name="returnTo" value={`/ensembles/${canonicalId}`} />
             <Button type="submit" color="link" size="small">
@@ -53,7 +53,7 @@ const role =
           </form>
         )}
         {member.role === "member" ? (
-          <form method="POST" action={actions.members.promote} style="display: inline;">
+          <form method="POST" action={actions.members.promote} style="display: inline">
             <input type="hidden" name="ensembleId" value={ensembleId} />
             <input type="hidden" name="membershipId" value={member.membershipId} />
             <Button type="submit" color="warning" size="small">
@@ -61,7 +61,7 @@ const role =
             </Button>
           </form>
         ) : (
-          <form method="POST" action={actions.members.demote} style="display: inline;">
+          <form method="POST" action={actions.members.demote} style="display: inline">
             <input type="hidden" name="ensembleId" value={ensembleId} />
             <input type="hidden" name="membershipId" value={member.membershipId} />
             <Button type="submit" color="info" size="small">
@@ -69,7 +69,7 @@ const role =
             </Button>
           </form>
         )}
-        <form method="POST" action={actions.members.remove} style="display: inline;">
+        <form method="POST" action={actions.members.remove} style="display: inline">
           <input type="hidden" name="ensembleId" value={ensembleId} />
           <input type="hidden" name="membershipId" value={member.membershipId} />
           <Button

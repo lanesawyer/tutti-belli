@@ -57,7 +57,7 @@ const endMs = startMs + durationMinutes * 60 * 1000;
         <div class="live-segment-label">remaining</div>
       </div>
     </div>
-    <div style="position: relative;">
+    <div style="position: relative">
       <div class="rehearsal-timeline">
         {timedEntries.map((entry) => {
           const pct = ((entry.length! / durationMinutes) * 100).toFixed(2);

@@ -20,18 +20,18 @@ const { id, name, category, uploaderName, uploadedOn, ensembleId, isAdmin } = As
 <div class="mb-4">
   <p
     class="has-text-weight-medium mb-1"
-    style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
+    style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap"
     title={name}
   >
     {name}
   </p>
-  <div class="is-flex is-align-items-center mb-2" style="gap: 0.5rem; flex-wrap: wrap;">
+  <div class="is-flex is-align-items-center mb-2" style="gap: 0.5rem; flex-wrap: wrap">
     <Tag color={categoryColor(category)} style="flex-shrink:0;">
       {categoryLabel(category)}
     </Tag>
     <span
       class="has-text-grey is-size-7"
-      style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"
+      style="flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"
     >
       {uploaderName} &middot; {uploadedOn}
     </span>

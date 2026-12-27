@@ -46,10 +46,10 @@ const { id, current = [] } = Astro.props;
   <ul class="mt-3" data-picked></ul>
 
   <template>
-    <li class="is-flex is-align-items-center mb-2" style="gap: 0.5rem;">
-      <div style="flex: 1; min-width: 0;">
+    <li class="is-flex is-align-items-center mb-2" style="gap: 0.5rem">
+      <div style="flex: 1; min-width: 0">
         <TextInput name="labels" aria-label="File name" standalone required />
-        <p class="help mt-0" data-file-name style="overflow-wrap: anywhere;"></p>
+        <p class="help mt-0" data-file-name style="overflow-wrap: anywhere"></p>
       </div>
       <Delete type="button" label="Remove file" />
     </li>

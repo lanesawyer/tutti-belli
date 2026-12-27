@@ -64,7 +64,7 @@ const membershipsByGroupId = Object.groupBy(groupMemberships, (m) => m.groupId);
           <th>Name</th>
           <th>Description</th>
           <th>Members</th>
-          {isAdmin && <th style="width: 160px;">Actions</th>}
+          {isAdmin && <th style="width: 160px">Actions</th>}
         </tr>
       </thead>
       <tbody>
@@ -107,7 +107,7 @@ const membershipsByGroupId = Object.groupBy(groupMemberships, (m) => m.groupId);
               </td>
               {isAdmin && (
                 <td>
-                  <div class="is-flex" style="gap: 0.75rem;">
+                  <div class="is-flex" style="gap: 0.75rem">
                     <Button
                       size="small"
                       class="manage-members-btn"

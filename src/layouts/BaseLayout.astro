@@ -32,7 +32,9 @@ const viewedUser = Astro.locals.viewingAs ? Astro.locals.user : null;
       referrerpolicy="no-referrer"
     />
     <ClientRouter />
-    <title>{title} - {APP_NAME}</title>
+    <title>
+      {title} - {APP_NAME}
+    </title>
     <style>
       :root {
         --navbar-text: #fff;
@@ -109,8 +111,8 @@ const viewedUser = Astro.locals.viewingAs ? Astro.locals.user : null;
       }
     </style>
   </head>
-  <body style="min-height: 100vh; display: flex; flex-direction: column;">
-    <div id="site-header" style="position: sticky; top: 0; z-index: 30;">
+  <body style="min-height: 100vh; display: flex; flex-direction: column">
+    <div id="site-header" style="position: sticky; top: 0; z-index: 30">
       {viewedUser && (
         <div id="view-as-banner" class="site-banner-link">
           <span>
@@ -133,7 +135,7 @@ const viewedUser = Astro.locals.viewingAs ? Astro.locals.user : null;
       </Header>
     </div>
 
-    <main class="section" style="flex: 1;">
+    <main class="section" style="flex: 1">
       <Container>
         <slot />
       </Container>

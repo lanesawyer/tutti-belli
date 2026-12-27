@@ -39,14 +39,21 @@ const youtubeId = getYouTubeId(url);
     <Disclosure label="Show Video" class="mt-2">
       <div
         class="mt-2"
-        style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden;"
+        style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden"
       >
         <iframe
           src={`https://www.youtube.com/embed/${youtubeId}`}
           title={name}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allow="
+            accelerometer;
+            autoplay;
+            clipboard-write;
+            encrypted-media;
+            gyroscope;
+            picture-in-picture;
+          "
           allowfullscreen
-          style="border: 0; position: absolute; top: 0; left: 0; width: 100%; height: 100%;"
+          style="border: 0; position: absolute; top: 0; left: 0; width: 100%; height: 100%"
         />
       </div>
     </Disclosure>

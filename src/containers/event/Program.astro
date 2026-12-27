@@ -74,12 +74,12 @@ const {
       <table class="table is-fullwidth is-striped">
         <thead>
           <tr>
-            <th style="width: 40px;">#</th>
+            <th style="width: 40px">#</th>
             <th>Item</th>
             <th>Composer</th>
-            {!isPerformance && <th style="width: 90px;">Minutes</th>}
+            {!isPerformance && <th style="width: 90px">Minutes</th>}
             <th>Notes</th>
-            {isAdmin && <th style="width: 100px;" />}
+            {isAdmin && <th style="width: 100px" />}
           </tr>
         </thead>
         <tbody>
@@ -110,7 +110,7 @@ const {
                 </td>
                 {isAdmin && (
                   <td>
-                    <span class="is-flex is-align-items-center" style="gap: 0.4rem;">
+                    <span class="is-flex is-align-items-center" style="gap: 0.4rem">
                       <Button
                         type="button"
                         size="small"
@@ -134,7 +134,7 @@ const {
                       <form
                         method="POST"
                         action={actions.events.removeProgramSong}
-                        style="display: inline;"
+                        style="display: inline"
                       >
                         <input type="hidden" name="ensembleId" value={ensembleId} />
                         <input type="hidden" name="programEntryId" value={entry.entryId} />

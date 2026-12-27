@@ -41,7 +41,7 @@ const current = Object.fromEntries(
   >
     {members.map((member) => (
       <Field>
-        <div class="is-flex is-align-items-center" style="gap: 0.75rem;">
+        <div class="is-flex is-align-items-center" style="gap: 0.75rem">
           <Checkbox
             name="member"
             id={`member-${member.id}`}
@@ -51,7 +51,7 @@ const current = Object.fromEntries(
             standalone
           />
           {roles && (
-            <span class="member-role-select" style="display: none;">
+            <span class="member-role-select" style="display: none">
               <Select
                 id={`role-${member.id}`}
                 name="role"

@@ -120,7 +120,7 @@ const rsvpNoResponseCount = allMembers.filter((m) => !rsvpByUserId.has(m.id)).le
                     <form
                       method="POST"
                       action={actions.events.removeAttendance}
-                      style="display: inline;"
+                      style="display: inline"
                     >
                       <input type="hidden" name="ensembleId" value={ensembleId} />
                       <input type="hidden" name="attendanceId" value={attendance.id} />
@@ -132,7 +132,7 @@ const rsvpNoResponseCount = allMembers.filter((m) => !rsvpByUserId.has(m.id)).le
                     <form
                       method="POST"
                       action={actions.events.addAttendance}
-                      style="display: inline;"
+                      style="display: inline"
                     >
                       <input type="hidden" name="ensembleId" value={ensembleId} />
                       <input type="hidden" name="eventId" value={eventId} />

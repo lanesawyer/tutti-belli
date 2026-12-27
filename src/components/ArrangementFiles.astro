@@ -22,11 +22,11 @@ const groups = [
   <Columns multiline class="mt-1 mb-0">
     {group.files.map((file) => (
       <Column class={group.audio && group.files.length > 1 ? "is-half-desktop" : "is-full"}>
-        <div class="is-flex is-align-items-center mb-1" style="gap: 0.5rem;">
+        <div class="is-flex is-align-items-center mb-1" style="gap: 0.5rem">
           <Icon icon={group.audio ? "fa-music" : "fa-file-pdf"} size="small" />
           <span
             class="has-text-weight-medium"
-            style="flex: 1; min-width: 0; overflow-wrap: anywhere;"
+            style="flex: 1; min-width: 0; overflow-wrap: anywhere"
           >
             {file.label}
             {file.isNew && (

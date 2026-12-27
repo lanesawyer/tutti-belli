@@ -66,7 +66,7 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
     <Columns>
       <Column size="half">
         <Box>
-          <div class="is-flex is-align-items-center mb-5" style="gap: 1rem;">
+          <div class="is-flex is-align-items-center mb-5" style="gap: 1rem">
             {user.avatarUrl ? (
               <Image
                 src={user.avatarUrl}
@@ -149,7 +149,7 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
             )}
 
             <details class="mt-3">
-              <summary style="cursor: pointer; display: inline-block;">
+              <summary style="cursor: pointer; display: inline-block">
                 <span class="button is-warning is-outlined is-small">
                   <Icon icon="fa-envelope" />
                   <span>Change Email Address</span>
@@ -303,7 +303,7 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
                     </Tag>
                   )}
                   {task.description && (
-                    <p class="is-size-7 has-text-grey" style="margin-left: 1.5rem;">
+                    <p class="is-size-7 has-text-grey" style="margin-left: 1.5rem">
                       {task.description}
                     </p>
                   )}
@@ -355,7 +355,7 @@ const tasksByEnsemble = await getUserTasksAcrossEnsembles(user.id);
 
       {user.role !== "admin" && (
         <details>
-          <summary class="button is-danger is-outlined" style="cursor: pointer;">
+          <summary class="button is-danger is-outlined" style="cursor: pointer">
             <Icon icon="fa-trash-alt" />
             <span>Delete My Account</span>
           </summary>

@@ -59,7 +59,7 @@ const membershipsBySeasonId = Object.groupBy(seasonMemberships, (m) => m.seasonI
           <th>Dates</th>
           <th>Members</th>
           <th>Status</th>
-          {isAdmin && <th style="width: 160px;">Actions</th>}
+          {isAdmin && <th style="width: 160px">Actions</th>}
         </tr>
       </thead>
       <tbody>
@@ -84,7 +84,7 @@ const membershipsBySeasonId = Object.groupBy(seasonMemberships, (m) => m.seasonI
               </td>
               {isAdmin && (
                 <td>
-                  <div class="is-flex" style="gap: 0.75rem;">
+                  <div class="is-flex" style="gap: 0.75rem">
                     <Button
                       size="small"
                       class="manage-members-btn"
