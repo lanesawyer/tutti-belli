@@ -74,6 +74,7 @@ Rules:
 - Plain `<script>` (Astro module scripts) are deduplicated and run once ever. Wrap their DOM work in `astro:page-load`.
 - Never register `astro:page-load` (or any other `document`/`window` listener) from a `<script is:inline>`. ClientRouter re-runs an inline script whenever its text is new (which `define:vars` causes whenever the data differs), and listeners on `document` survive navigation, so they pile up and keep running with stale data. Don't use `define:vars`: pass server data through `data-*` attributes (`JSON.stringify` for structured data) on an element in the page and read it inside the `astro:page-load` handler of a module script, bailing out early when that element is absent.
 - Event delegation on `document` (e.g. `document.addEventListener('click', ...)`) is the one exception — `document` persists across navigations, so those listeners survive without re-registration.
+- A link to a large download needs `data-astro-prefetch="false"` and `data-astro-reload`, or the router fetches the file on hover and again on click.
 - `<audio>` elements must have `audio.load()` called inside `astro:page-load` so the browser re-fetches the source after navigation.
 
 ### Request Handling Pattern
@@ -146,6 +147,10 @@ File-based routing under `src/pages/`. Ensemble pages live under `ensembles/[id]
 - `session.ts` — JWT creation, validation, user lookup from session
 - `arrangement-files.ts` — upload limits and checks for arrangement files, shared with the browser script
 - `arrangement-notifications.ts` — who gets emailed when something happens to an arrangement
+- `csv.ts` — CSV text and responses, safe to open in a spreadsheet app
+- `ensemble-export.ts` — the zip of everything in an ensemble. A new table that belongs to an ensemble goes in it, or on the list of tables left out in `tests/integration/ensemble-export.test.ts`, which fails until it's in one of them
+- `zip.ts` — streams a zip without holding it in memory
+- `file-names.ts` — safe, unique file names for downloads and zips
 - `submit-once.ts` — blocks a second submit of any form marked `data-submit-once`; use it on slow forms such as uploads
 - `send-upload.ts` — sends a form with files without leaving the page (`upload` on `FormDialog`), so an error keeps the files that were picked
 - `fill-form.ts` — fills a form from values by field name, in the browser: from a button (`data-fill-form`) or after an error (`data-rejected-form`)

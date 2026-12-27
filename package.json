@@ -31,6 +31,7 @@
     "bcryptjs": "3.0.3",
     "bulma": "1.0.4",
     "busboy": "1.6.0",
+    "client-zip": "2.6.0",
     "drizzle-orm": "0.45.4",
     "jsonwebtoken": "9.0.3",
     "qrcode": "1.5.4",

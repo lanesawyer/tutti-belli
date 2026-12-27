@@ -147,6 +147,8 @@ export async function getFileStream(
   contentRange?: string;
   status: number;
 } | null> {
+  if (process.env.STORAGE_DISABLED) return null; // Nothing was ever stored.
+
   const { client, bucket } = storage();
   let response;
   try {

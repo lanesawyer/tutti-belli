@@ -117,6 +117,26 @@ export async function loadEnsemblePage(
   return { user, ensemble, canonicalId, ...access };
 }
 
+/** The checks of a download for ensemble admins. Pass it the route's context. */
+export async function loadEnsembleForAdmin({
+  locals,
+  params,
+}: Pick<PageRequest, "locals" | "params">) {
+  const refuse = (message: string, status: number) => ({
+    ensemble: null,
+    response: new Response(message, { status }),
+  });
+  const user = locals.user;
+  if (!user) return refuse("Unauthorized", 401);
+
+  const ensemble = params.id ? await getEnsembleBySlugOrId(params.id) : null;
+  if (!ensemble) return refuse("Not found", 404);
+
+  const access = await getEnsembleAccess(user, ensemble.id);
+  if (!access?.isAdmin) return refuse("Forbidden", 403);
+  return { ensemble, response: null };
+}
+
 function redirect(location: string, status = 302) {
   return new Response(null, { status, headers: { Location: location } });
 }

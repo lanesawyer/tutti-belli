@@ -103,6 +103,11 @@ describe("csvResponse", () => {
     expect(disposition).toContain("my%20export.csv");
   });
 
+  it("starts with the marker Excel needs to read accented names", async () => {
+    const res = csvResponse("Name\r\nZoë", "test.csv");
+    expect([...new Uint8Array(await res.arrayBuffer()).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+  });
+
   it("response body contains the csv string", async () => {
     const csv = "Name,Email\r\nAlice,alice@example.com";
     const res = csvResponse(csv, "test.csv");
