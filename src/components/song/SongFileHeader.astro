@@ -18,7 +18,7 @@ interface Props {
 const { name, category, uploaderName, uploadedOn, href } = Astro.props;
 ---
 
-<div class="is-flex is-align-items-center" style="gap: 0.75rem;">
+<div class="is-flex is-align-items-center" style="gap: 0.75rem">
   <Tag
     color={categoryColor(category)}
     style="flex-shrink:0; min-width: 7rem; justify-content: center;"
@@ -29,7 +29,7 @@ const { name, category, uploaderName, uploadedOn, href } = Astro.props;
     <a
       href={href}
       class="has-text-weight-medium"
-      style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
+      style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"
       target="_blank"
       rel="noopener noreferrer"
     >
@@ -38,15 +38,15 @@ const { name, category, uploaderName, uploadedOn, href } = Astro.props;
   ) : (
     <span
       class="has-text-weight-medium"
-      style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
+      style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"
     >
       {name}
     </span>
   )}
-  <span class="has-text-grey is-size-7" style="flex-shrink:0; white-space:nowrap;">
+  <span class="has-text-grey is-size-7" style="flex-shrink: 0; white-space: nowrap">
     {uploaderName} &middot; {uploadedOn}
   </span>
-  <div class="is-flex is-align-items-center" style="gap: 0.5rem; flex-shrink: 0;">
+  <div class="is-flex is-align-items-center" style="gap: 0.5rem; flex-shrink: 0">
     <slot />
   </div>
 </div>

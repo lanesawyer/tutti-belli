@@ -105,7 +105,7 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
                 <th class="is-hidden-mobile">Location</th>
                 <th class="is-hidden-mobile">Duration</th>
                 <th>RSVP</th>
-                <th class:list={[!isAdmin && "is-hidden-mobile"]} style="width: 1%;">
+                <th class:list={[!isAdmin && "is-hidden-mobile"]} style="width: 1%">
                   <span class="is-hidden-mobile">Actions</span>
                 </th>
               </tr>
@@ -181,7 +181,7 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
                       )}
                     </td>
                     <td class:list={[!isAdmin && "is-hidden-mobile"]}>
-                      <div class="is-flex" style="gap: 0.75rem;">
+                      <div class="is-flex" style="gap: 0.75rem">
                         <Button
                           href={`/ensembles/${canonicalId}/events/${event.id}`}
                           size="small"
@@ -216,7 +216,7 @@ const pastEvents = allEvents.filter((e) => isEventOver(e, now));
                 <th>Date</th>
                 <th class="is-hidden-mobile">Time</th>
                 <th class="is-hidden-mobile">Location</th>
-                <th class="is-hidden-mobile" style="width: 100px;">
+                <th class="is-hidden-mobile" style="width: 100px">
                   Actions
                 </th>
               </tr>

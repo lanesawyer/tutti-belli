@@ -96,7 +96,7 @@ const activeBanner = await getActiveBanner();
                 <Button href={`/ensembles/${ensemble.id}`} color="info" size="small">
                   View
                 </Button>
-                <form method="POST" action={actions.admin.deleteEnsemble} style="display: inline;">
+                <form method="POST" action={actions.admin.deleteEnsemble} style="display: inline">
                   <input type="hidden" name="ensembleId" value={ensemble.id} />
                   <Button
                     type="submit"
@@ -145,14 +145,14 @@ const activeBanner = await getActiveBanner();
             {u.id !== user.id && (
               <Buttons size="small">
                 {u.role !== "admin" && (
-                  <form method="POST" action="/view-as" style="display: inline;">
+                  <form method="POST" action="/view-as" style="display: inline">
                     <input type="hidden" name="userId" value={u.id} />
                     <Button type="submit" color="link" size="small">
                       View as
                     </Button>
                   </form>
                 )}
-                <form method="POST" action={actions.admin.toggleAdmin} style="display: inline;">
+                <form method="POST" action={actions.admin.toggleAdmin} style="display: inline">
                   <input type="hidden" name="userId" value={u.id} />
                   <Button
                     type="submit"
@@ -167,7 +167,7 @@ const activeBanner = await getActiveBanner();
                     {u.role === "admin" ? "Remove Admin" : "Make Admin"}
                   </Button>
                 </form>
-                <form method="POST" action={actions.admin.deleteUser} style="display: inline;">
+                <form method="POST" action={actions.admin.deleteUser} style="display: inline">
                   <input type="hidden" name="userId" value={u.id} />
                   <Button
                     type="submit"

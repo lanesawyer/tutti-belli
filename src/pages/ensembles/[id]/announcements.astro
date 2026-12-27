@@ -59,7 +59,7 @@ const announcements = await getEnsembleAnnouncements(ensemble.id);
           <th>Title</th>
           <th>Posted By</th>
           <th>Date</th>
-          {isAdmin && <th style="width: 110px;">Actions</th>}
+          {isAdmin && <th style="width: 110px">Actions</th>}
         </tr>
       </thead>
       <tbody>
@@ -69,7 +69,15 @@ const announcements = await getEnsembleAnnouncements(ensemble.id);
               <strong>{announcement.title}</strong>
               <p
                 class="has-text-grey is-size-7 mt-1"
-                style="white-space: pre-wrap; max-width: 500px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;"
+                style="
+                  white-space: pre-wrap;
+                  max-width: 500px;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                  display: -webkit-box;
+                  -webkit-line-clamp: 2;
+                  -webkit-box-orient: vertical;
+                "
               >
                 {announcement.content}
               </p>

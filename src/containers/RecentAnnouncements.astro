@@ -34,7 +34,7 @@ const latestAnnouncements = await getEnsembleAnnouncements(ensembleId, 3);
     </Notification>
   ) : (
     <div class="ann-carousel">
-      <div class="ann-slides" style="height: 16rem; overflow-y: auto;">
+      <div class="ann-slides" style="height: 16rem; overflow-y: auto">
         {latestAnnouncements.map((announcement, i) => (
           <div class="ann-slide" data-index={i} style={i === 0 ? "" : "display:none"}>
             <Message color="link" style="margin-bottom: 0;">
@@ -42,7 +42,7 @@ const latestAnnouncements = await getEnsembleAnnouncements(ensembleId, 3);
               <small slot="header" class="has-text-weight-normal">
                 {formatZonedDate(announcement.createdAt, timeZone)}
               </small>
-              <p style="white-space: pre-wrap;">{announcement.content}</p>
+              <p style="white-space: pre-wrap">{announcement.content}</p>
               <p class="mt-2">
                 <small>
                   <em>— {announcement.creatorName ?? "Former member"}</em>
@@ -51,8 +51,8 @@ const latestAnnouncements = await getEnsembleAnnouncements(ensembleId, 3);
             </Message>
           </div>
         ))}
-        <div class="ann-slide" data-index={latestAnnouncements.length} style="display:none">
-          <div class="has-text-centered" style="padding: 2rem 1rem;">
+        <div class="ann-slide" data-index={latestAnnouncements.length} style="display: none">
+          <div class="has-text-centered" style="padding: 2rem 1rem">
             <p class="mb-4 has-text-grey">See all announcements from this ensemble.</p>
             <Button href={`/ensembles/${canonicalId}/announcements`} color="link">
               <Icon icon="fa-bullhorn" />

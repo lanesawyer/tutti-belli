@@ -65,7 +65,7 @@ const { events: upcomingEvents, programByEventId } = await getUpcomingEvents({
                 <IconText icon="fa-map-marker-alt">{event.location}</IconText>
               </p>
             )}
-            {event.description && <p style="white-space: pre-wrap;">{event.description}</p>}
+            {event.description && <p style="white-space: pre-wrap">{event.description}</p>}
             {(() => {
               const songs = programByEventId.get(event.id) ?? [];
               if (songs.length === 0) return null;

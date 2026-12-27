@@ -21,14 +21,14 @@ const { songName, files, ensembleId, isAdmin } = Astro.props;
 {files.length === 0 && <p class="has-text-grey">No files yet.</p>}
 
 {files.map((file) => (
-  <div class="is-flex is-align-items-center mb-2" style="gap: 0.5rem;">
+  <div class="is-flex is-align-items-center mb-2" style="gap: 0.5rem">
     <Tag color={categoryColor(file.category)} style="flex-shrink: 0;">
       {categoryLabel(file.category)}
     </Tag>
     <a
       href={songFileHref(file)}
       class="has-text-weight-medium song-file-name"
-      style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+      style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"
       {...(file.category === "link" && { target: "_blank", rel: "noopener noreferrer" })}
     >
       {file.name}
@@ -37,7 +37,7 @@ const { songName, files, ensembleId, isAdmin } = Astro.props;
       <form
         method="POST"
         action={actions.songs.deleteFile}
-        style="flex-shrink: 0;"
+        style="flex-shrink: 0"
         data-confirm={`Delete "${file.name}"?`}
       >
         <input type="hidden" name="ensembleId" value={ensembleId} />

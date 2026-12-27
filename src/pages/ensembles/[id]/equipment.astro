@@ -63,7 +63,7 @@ const equipment = await getEnsembleEquipment(ensemble.id);
           const condition = EQUIPMENT_CONDITIONS[item.condition];
           return (
             <tr>
-              <td style="overflow-wrap: anywhere;">
+              <td style="overflow-wrap: anywhere">
                 <strong>{item.name}</strong>
                 <p class="is-hidden-tablet is-size-7">
                   {[`Quantity: ${item.quantity}`, item.location].filter(Boolean).join(" · ")}
@@ -72,7 +72,7 @@ const equipment = await getEnsembleEquipment(ensemble.id);
                   {condition.label}
                 </Tag>
                 {item.notes && (
-                  <p class="is-size-7 has-text-grey" style="white-space: pre-line;">
+                  <p class="is-size-7 has-text-grey" style="white-space: pre-line">
                     {item.notes}
                   </p>
                 )}
