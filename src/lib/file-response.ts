@@ -1,3 +1,4 @@
+import { withStoredExtension } from "./file-names";
 import { getFileStream } from "./storage";
 
 /**
@@ -17,7 +18,10 @@ export async function storedFileResponse(
 
   const headers: Record<string, string> = {
     "Content-Type": contentType,
-    "Content-Disposition": contentDisposition(inline ? "inline" : "attachment", file.name),
+    "Content-Disposition": contentDisposition(
+      inline ? "inline" : "attachment",
+      withStoredExtension(file.name, file.url),
+    ),
     "Cache-Control": "private, max-age=300",
     "Accept-Ranges": "bytes",
     // Pages show PDFs in an <embed>, which the site-wide DENY would block.

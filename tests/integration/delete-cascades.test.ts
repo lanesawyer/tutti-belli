@@ -305,7 +305,11 @@ describe("deleting an account", () => {
     await createMembership(ensemble.id, user.id, { role: "admin" });
     await createMembership(ensemble.id, admin.id);
 
-    expect(await deleteAccount(user.id, "user", "pw123456")).toMatchObject({ type: "error" });
+    // They can't delete the ensemble themselves, so the message has to say who can.
+    expect(await deleteAccount(user.id, "user", "pw123456")).toEqual({
+      type: "error",
+      message: expect.stringContaining("ask a site administrator to delete the ensemble"),
+    });
     await expect(adminDeleteUser(user.id)).rejects.toThrow(UserError);
     expect(await db.select().from(User).where(eq(User.id, user.id)).get()).toBeDefined();
 

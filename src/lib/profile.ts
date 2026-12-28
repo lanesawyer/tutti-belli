@@ -509,6 +509,9 @@ async function deleteUserData(userId: string): Promise<void> {
   await deleteImage(deleted?.avatarUrl);
 }
 
+// Only site admins can delete an ensemble, so the person deleting their own account has to ask one.
+const LAST_ADMIN_SELF_DELETE_MESSAGE =
+  "You are the only admin of an ensemble. Make someone else an admin first, or ask a site administrator to delete the ensemble.";
 const LAST_ADMIN_DELETE_MESSAGE =
   "This account is the only admin of an ensemble. Make someone else an admin or delete the ensemble first.";
 
@@ -535,7 +538,7 @@ export async function deleteAccount(
   }
 
   if (await isLastAdminOfAnEnsemble(userId)) {
-    return { type: "error", message: LAST_ADMIN_DELETE_MESSAGE };
+    return { type: "error", message: LAST_ADMIN_SELF_DELETE_MESSAGE };
   }
 
   await deleteUserData(userId);

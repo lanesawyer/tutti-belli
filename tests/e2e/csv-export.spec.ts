@@ -36,7 +36,7 @@ test("members CSV export returns a downloadable CSV file", async ({ page }) => {
 
   const body = await response.text();
   const lines = body.split("\r\n");
-  expect(lines[0]).toBe("Name,Email,Role,Parts,Joined");
+  expect(lines[0]).toBe("\uFEFFName,Email,Role,Parts,Joined");
   expect(lines.length).toBeGreaterThan(1);
 });
 
@@ -57,7 +57,7 @@ test("attendance CSV export returns a downloadable CSV file", async ({ page }) =
 
   const body = await response.text();
   const lines = body.split("\r\n");
-  expect(lines[0]).toBe("Name,Email,Role,Attended,Total Events,Attendance %");
+  expect(lines[0]).toBe("\uFEFFName,Email,Role,Attended,Total Events,Attendance %");
   expect(lines.length).toBeGreaterThan(1);
 });
 
@@ -77,6 +77,6 @@ test("attendance CSV export respects seasonId filter", async ({ page }) => {
     expect(response.status()).toBe(200);
     expect(response.headers()["content-disposition"]).toContain("attachment");
     const lines = (await response.text()).split("\r\n");
-    expect(lines[0]).toBe("Name,Email,Role,Attended,Total Events,Attendance %");
+    expect(lines[0]).toBe("\uFEFFName,Email,Role,Attended,Total Events,Attendance %");
   }
 });

@@ -1,19 +1,13 @@
 import type { APIRoute } from "astro";
-import { getEnsembleBySlugOrId, getEnsembleAccess } from "@lib/ensemble";
+import { loadEnsembleForAdmin } from "@lib/ensemble";
 import { getMemberAttendanceStats, type MemberAttendanceStat } from "@lib/member-attendance";
 import { toCSV, csvResponse, type CsvColumn } from "@lib/csv";
 
-export const GET: APIRoute = async ({ params, locals, url }) => {
-  const user = locals.user;
-  if (!user) return new Response("Unauthorized", { status: 401 });
+export const GET: APIRoute = async (context) => {
+  const { ensemble, response } = await loadEnsembleForAdmin(context);
+  if (!ensemble) return response;
 
-  const ensemble = await getEnsembleBySlugOrId(params.id!);
-  if (!ensemble) return new Response("Not found", { status: 404 });
-
-  const access = await getEnsembleAccess(user, ensemble.id);
-  if (!access?.isAdmin) return new Response("Forbidden", { status: 403 });
-
-  const seasonId = url.searchParams.get("seasonId") ?? undefined;
+  const seasonId = context.url.searchParams.get("seasonId") ?? undefined;
   const stats = await getMemberAttendanceStats(ensemble.id, seasonId);
 
   const columns: CsvColumn<MemberAttendanceStat>[] = [

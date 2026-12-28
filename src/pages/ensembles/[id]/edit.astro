@@ -311,6 +311,30 @@ const { message, messageType } = actionMessage(
           </ul>
         </Content>
       </Box>
+      <Box>
+        <Title as="h2" size={5}>
+          Export Your Data
+        </Title>
+        <Content>
+          <p>
+            Download everything in this ensemble as a zip: spreadsheets of your members, events,
+            attendance, songs and the rest, with all your sheet music and recordings. Your data is
+            yours, so take a copy whenever you like.
+          </p>
+          <p class="help">
+            It includes members' email addresses and private feedback. Keep it somewhere safe.
+          </p>
+        </Content>
+        {/* Without these the router fetches the zip itself, on hover and again on click. */}
+        <Button
+          href={`/ensembles/${canonicalId}/export/all`}
+          data-astro-prefetch="false"
+          data-astro-reload
+        >
+          <Icon icon="fa-download" />
+          <span>Export Everything</span>
+        </Button>
+      </Box>
     </Column>
   </Columns>
 </EnsemblePageLayout>

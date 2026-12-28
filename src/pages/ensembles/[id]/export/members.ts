@@ -1,7 +1,6 @@
 import type { APIRoute } from "astro";
 import {
-  getEnsembleBySlugOrId,
-  getEnsembleAccess,
+  loadEnsembleForAdmin,
   getEnsembleMembersWithUsers,
   getEnsembleParts,
   getMemberPartAssignments,
@@ -12,15 +11,9 @@ type MemberRow = Awaited<ReturnType<typeof getEnsembleMembersWithUsers>>[number]
   parts: string;
 };
 
-export const GET: APIRoute = async ({ params, locals }) => {
-  const user = locals.user;
-  if (!user) return new Response("Unauthorized", { status: 401 });
-
-  const ensemble = await getEnsembleBySlugOrId(params.id!);
-  if (!ensemble) return new Response("Not found", { status: 404 });
-
-  const access = await getEnsembleAccess(user, ensemble.id);
-  if (!access?.isAdmin) return new Response("Forbidden", { status: 403 });
+export const GET: APIRoute = async (context) => {
+  const { ensemble, response } = await loadEnsembleForAdmin(context);
+  if (!ensemble) return response;
 
   const members = await getEnsembleMembersWithUsers(ensemble.id);
   const allParts = await getEnsembleParts(ensemble.id);

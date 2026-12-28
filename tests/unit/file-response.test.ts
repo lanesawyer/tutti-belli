@@ -42,6 +42,17 @@ describe("storedFileResponse", () => {
     expect(response.headers.get("Content-Security-Policy")).toBe("frame-ancestors 'self'");
   });
 
+  it("adds the extension that a typed name leaves out", async () => {
+    stubStream();
+    const response = await storedFileResponse(new Request("http://localhost/files/1"), {
+      url: "e/songs/1-soprano.pdf",
+      name: "Soprano Sheet Music",
+    });
+    expect(response.headers.get("Content-Disposition")).toContain(
+      'filename="Soprano Sheet Music.pdf"',
+    );
+  });
+
   it("passes a range request through", async () => {
     stubStream({ contentRange: "bytes 0-3/100", status: 206 });
     const response = await storedFileResponse(

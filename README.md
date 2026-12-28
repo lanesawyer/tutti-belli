@@ -9,6 +9,7 @@ A web app for running musical ensembles: members and voice parts, seasons, rehea
 - **Seasons**: group events, repertoire, tasks, and membership by season.
 - **Events**: rehearsals, performances, sectionals, and socials, with RSVPs and a running program of songs, breaks, and other items.
 - **Attendance**: members check in from the event page or by scanning a per-event QR code within the check-in window; admins can mark attendance by hand. Per-member attendance stats, exportable as CSV along with the member list.
+- **Data export**: admins can download everything in their ensemble as a zip of CSV spreadsheets and all uploaded sheet music and recordings, from the Edit Ensemble page.
 - **Repertoire**: songs with composer, arranger, runtime, and voice parts, plus sheet music (PDF), recordings (MP3), and links. Files live in S3-compatible storage and are served only to ensemble members.
 - **Arrangements**: members submit a score, recordings and a track for each part, a review group leaves feedback on each version and approves or declines it, everyone involved is emailed along the way, and approving it adds it to the song library.
 - **Equipment**: a list for admins of what the ensemble uses in rehearsals and performances, with how many there are, where they are kept and what needs repair.

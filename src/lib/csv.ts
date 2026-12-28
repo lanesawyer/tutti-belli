@@ -23,8 +23,13 @@ export function toCSV<T>(rows: T[], columns: CsvColumn<T>[]): string {
   return [header, ...body].join("\r\n");
 }
 
+/** Without this marker Excel doesn't read the file as UTF-8, and "Zoë" comes out as "ZoÃ«". */
+export function csvFile(csv: string): string {
+  return `\uFEFF${csv}`;
+}
+
 export function csvResponse(csv: string, filename: string): Response {
-  return new Response(csv, {
+  return new Response(csvFile(csv), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${encodeURIComponent(filename)}"`,
