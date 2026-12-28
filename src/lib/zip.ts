@@ -8,8 +8,9 @@ export interface ZipEntry {
 }
 
 /**
- * Streams a zip as it is read, so its size doesn't matter to the server's memory: the next entry
- * is only asked for once the previous one has been sent. Files aren't compressed, as PDFs, MP3s
+ * Streams a zip as it is read: the next entry is only asked for once the previous one has been
+ * read. Astro's Node server reads as fast as it can, though, and holds what a slow client hasn't
+ * taken yet in memory, so a very large zip can still use a lot of it. Files aren't compressed, as PDFs, MP3s
  * and images already are. An error from an entry breaks the download off, so the browser reports
  * it as failed instead of keeping a zip that is missing something.
  */

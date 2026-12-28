@@ -149,7 +149,7 @@ File-based routing under `src/pages/`. Ensemble pages live under `ensembles/[id]
 - `arrangement-notifications.ts` — who gets emailed when something happens to an arrangement
 - `csv.ts` — CSV text and responses, safe to open in a spreadsheet app
 - `ensemble-export.ts` — the zip of everything in an ensemble. A new table that belongs to an ensemble goes in it, or on the list of tables left out in `tests/integration/ensemble-export.test.ts`, which fails until it's in one of them
-- `zip.ts` — streams a zip without holding it in memory
+- `zip.ts` — streams a zip, reading one file at a time
 - `file-names.ts` — safe, unique file names for downloads and zips
 - `submit-once.ts` — blocks a second submit of any form marked `data-submit-once`; use it on slow forms such as uploads
 - `send-upload.ts` — sends a form with files without leaving the page (`upload` on `FormDialog`), so an error keeps the files that were picked

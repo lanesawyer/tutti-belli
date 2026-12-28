@@ -20,9 +20,3 @@ packageExtensions:
   "@astrojs/astro2tsx":
     dependencies:
       "@emnapi/runtime": 1.11.3
-
-# Astro's Node server doesn't wait for slow clients, so a large download would be held in memory.
-# No version on purpose: the patch then follows every upgrade, and the install fails if it no
-# longer applies. tests/unit/response-backpressure.test.ts says whether it is still needed.
-patchedDependencies:
-  astro: patches/astro.patch
